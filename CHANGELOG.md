@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-21
+
+- Docs: release status and install instructions.
+
 ## 0.1.0 - 2026-12-21
 
 - Add `xlpivot.add` for one or two row fields, up to two column fields, one or more value fields and up to two filter fields.

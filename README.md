@@ -1,16 +1,20 @@
 # xlpivot
 
+[![PyPI version](https://img.shields.io/pypi/v/xlpivot.svg)](https://pypi.org/project/xlpivot/)
+
+Package on PyPI: https://pypi.org/project/xlpivot/
+
 Add native, interactive Excel pivot tables to workbooks built with openpyxl.
 
 openpyxl keeps pivot tables in files it edits, but it has no supported way to create one. xlpivot adds that, and writes the numbers into the cells too, so tools that never open Excel still see the real totals.
 
-Status: pre-alpha. The core library works and is tested against Excel. It is not released yet.
+Status: alpha. Tested on Excel for Mac (16.110). Windows checks are in progress.
 
 ## Install
 
     pip install xlpivot
 
-xlpivot is not on PyPI yet. Until the first release, run `pip install .` in a clone of the repository. It needs Python 3.10 or newer and openpyxl 3.1 or newer.
+Requires Python 3.10+ and openpyxl 3.1+.
 
 ## Five-line example
 
@@ -35,7 +39,7 @@ A fuller call, with a column field and a filter:
         name="RevenueByRegion",
     )
 
-Options: `grand_total_row=False` and `grand_total_column=False` remove the totals, `style="PivotStyleMedium9"` picks a built-in style, and `refresh_on_open=True` makes Excel refresh when the file opens.
+Options: `grand_total_row=False` and `grand_total_column=False` remove the totals, `style="PivotStyleMedium9"` picks a built-in style, and `refresh_on_open=True` makes Excel refresh when the file opens. `refresh_on_open` defaults to `False`: Excel shows the stored values, which match a refresh in our checks, until someone refreshes.
 
 ## Before and after
 
