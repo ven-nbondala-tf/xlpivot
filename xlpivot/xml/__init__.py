@@ -47,3 +47,23 @@ def item(value: Any) -> str:
     if isinstance(value, dt.datetime):
         return f'<d v="{date_text(value)}"/>'
     return f'<n v="{num(value)}"/>'
+
+
+# Extension elements that Excel writes into every pivot. hideValuesRow stops Excel from adding
+# an extra "Values" header row when it refreshes a pivot.
+TABLE_EXT = (
+    "<extLst>"
+    '<ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"'
+    ' uri="{962EF5D1-5CA2-4c93-8EF4-DBF5C05439D2}">'
+    '<x14:pivotTableDefinition xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main"'
+    ' hideValuesRow="1"/></ext>'
+    '<ext xmlns:xpdl="http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout"'
+    ' uri="{747A6164-185A-40DC-8AA5-F01512510D54}"><xpdl:pivotTableDefinition16/></ext>'
+    "</extLst>"
+)
+CACHE_EXT = (
+    "<extLst>"
+    '<ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"'
+    ' uri="{725AE2AE-9491-48be-B2B4-4EB974FC3084}"><x14:pivotCacheDefinition/></ext>'
+    "</extLst>"
+)

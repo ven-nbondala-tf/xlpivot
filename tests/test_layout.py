@@ -168,3 +168,20 @@ def test_base_data_is_not_modified():
     wb = workbook()
     add(wb)
     assert [list(r) for r in wb["Data"].iter_rows(min_row=2, values_only=True)] == BASE
+
+
+def test_grand_total_flags_follow_excel_naming():
+    import io
+    import zipfile
+
+    def xml(**kw):
+        wb = workbook()
+        add(wb, columns=["Quarter"], **kw)
+        buf = io.BytesIO()
+        wb.save(buf)
+        return zipfile.ZipFile(buf).read("xl/pivotTables/pivotTable1.xml").decode()
+
+    bottom = xml(grand_total_row=False)
+    assert 'rowGrandTotals="0"' in bottom and "colGrandTotals" not in bottom
+    right = xml(grand_total_column=False)
+    assert 'colGrandTotals="0"' in right and "rowGrandTotals" not in right

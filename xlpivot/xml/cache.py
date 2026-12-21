@@ -9,6 +9,7 @@ from typing import Any
 from xlpivot.compute import distinct
 from xlpivot.source import Source
 from xlpivot.xml import (
+    CACHE_EXT,
     CREATED_VERSION,
     HEADER,
     MAIN_NS,
@@ -79,7 +80,7 @@ def definition_xml(source: Source, axis_fields: Iterable[str], refresh_on_open: 
         f"{refresh}>"
         f'<cacheSource type="worksheet">{where}</cacheSource>'
         f'<cacheFields count="{len(fields)}">{"".join(fields)}</cacheFields>'
-        "</pivotCacheDefinition>"
+        f"{CACHE_EXT}</pivotCacheDefinition>"
     )
     return xml.encode("utf-8")
 

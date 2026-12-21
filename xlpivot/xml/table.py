@@ -13,6 +13,7 @@ from xlpivot.xml import (
     MAIN_NS,
     MIN_REFRESHABLE_VERSION,
     REFRESHED_VERSION,
+    TABLE_EXT,
     esc,
 )
 
@@ -94,9 +95,11 @@ def table_xml(
         )
 
     totals = ""
-    if not spec.grand_total_column:
-        totals += ' rowGrandTotals="0"'
+    # Excel names these by what they total: rowGrandTotals is the bottom row, colGrandTotals the
+    # right-hand column. Confirmed by refreshing files in Excel.
     if not spec.grand_total_row:
+        totals += ' rowGrandTotals="0"'
+    if not spec.grand_total_column:
         totals += ' colGrandTotals="0"'
 
     xml = (
@@ -118,6 +121,6 @@ def table_xml(
         f'<dataFields count="{len(data)}">{"".join(data)}</dataFields>'
         f'<pivotTableStyleInfo name="{spec.style}" showRowHeaders="1" showColHeaders="1"'
         ' showRowStripes="0" showColStripes="0" showLastColumn="1"/>'
-        "</pivotTableDefinition>"
+        f"{TABLE_EXT}</pivotTableDefinition>"
     )
     return xml.encode("utf-8")

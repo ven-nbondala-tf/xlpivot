@@ -253,7 +253,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         columns=tuple(names[c] for c in cols),
         values=tuple(values),
         filters=tuple(names[p] for p in pages),
-        grand_total_row=root.get("colGrandTotals", "1") != "0",
-        grand_total_column=root.get("rowGrandTotals", "1") != "0",
+        grand_total_row=root.get("rowGrandTotals", "1") != "0",
+        grand_total_column=root.get("colGrandTotals", "1") != "0",
         captions=tuple(captions),
     )

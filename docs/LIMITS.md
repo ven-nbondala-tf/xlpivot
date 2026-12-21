@@ -13,9 +13,11 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 - Source values: text, numbers, dates and blanks. Dates must sit in a column that is not a row, column, filter or value field.
 - Several pivots in one workbook, including several on one source. Pivots on the same source share one cache.
 
-## Layouts checked against Excel
+## Checked against Excel
 
-Every layout xlpivot writes has been compared with a pivot that Excel itself saved. The comparison is part of the test suite. The checked layouts are:
+Every layout xlpivot writes has been checked in two ways.
+
+First, the XML is compared with a pivot that Excel itself saved. This is part of the test suite. It covers:
 
 - one row field with one value field
 - one row field with one column field and one value field
@@ -26,7 +28,9 @@ Every layout xlpivot writes has been compared with a pivot that Excel itself sav
 - an Excel table as the source
 - two pivots on one source
 
-The code that turns grand totals off, the pivot style option and the dates cache write what the file format describes. They have not been compared with a file saved by Excel yet.
+Second, files made by xlpivot were opened in Excel 16.110.2 on a Mac, and every pivot was refreshed. Excel changed no cell in any of 15 files, so the stored numbers equal what Excel calculates. These files also covered grand totals turned off (each one and both), a column field together with a filter field, average, count, min and max, a pivot style, `refresh_on_open`, a date column in the source, and four pivots on one source.
+
+That second check is run by hand, not by the test suite.
 
 ## Not supported yet
 

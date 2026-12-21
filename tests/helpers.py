@@ -63,10 +63,9 @@ _OPTIONAL = r'\s(xmlns:\w+|mc:Ignorable|xr:uid|refreshedBy|refreshedDate)="[^"]*
 
 
 def normal(xml: bytes | str) -> str:
-    """Drop what Excel adds and xlpivot leaves out on purpose, and the white space."""
+    """Drop the ids and dates Excel adds and xlpivot leaves out on purpose, and the white space."""
     s = xml.decode() if isinstance(xml, bytes) else xml
     s = re.sub(r"<\?xml[^>]*\?>\s*", "", s)
-    s = re.sub(r"<extLst>.*?</extLst>", "", s, flags=re.S)
     s = re.sub(_OPTIONAL, "", s)
     s = re.sub(r"cacheId=\"\d+\"", 'cacheId="N"', s)
     return re.sub(r">\s+<", "><", s).strip()
