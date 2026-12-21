@@ -36,7 +36,7 @@ First, the XML is compared with a pivot that Excel itself saved. This is part of
 
 Second, files made by xlpivot were opened in Excel 16.110.2 on a Mac, and every pivot was refreshed. Excel changed no cell in any of 15 files, so the stored numbers equal what Excel calculates. These files also covered grand totals turned off (each one and both), a column field together with a filter field, average, count, min and max, a pivot style, `refresh_on_open`, a date column in the source, and four pivots on one source.
 
-That second check is run by hand, not by the test suite. It has not yet been repeated for the layouts with two row fields, two column fields, two filter fields, a date row field, or a column field with two value fields. For those, the XML and the cell values are compared with files Excel saved.
+That second check is run by hand, not by the test suite. It was repeated for the layouts with two row fields (subtotals on and off), two column fields, two filter fields, a date row field, and a column field with two value fields. Excel changed no cell in any of 11 more files.
 
 ## Not supported yet
 
