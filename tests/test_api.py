@@ -22,15 +22,10 @@ def test_unsupported_message_is_plain():
     assert err.feature == "calculated fields"
 
 
-def test_add_checks_the_request_first():
+def test_unsupported_message_without_hint():
+    assert str(UnsupportedPivotFeature("slicers")) == "xlpivot does not support slicers yet."
+
+
+def test_add_checks_the_request_before_reading_anything():
     with pytest.raises(PivotValidationError):
         xlpivot.add(None, target="A3", rows=[], values={"Revenue": "sum"}, name="P")
-
-
-def test_add_and_save_are_not_ready_yet(tmp_path):
-    with pytest.raises(NotImplementedError):
-        xlpivot.add(None, target="A3", rows=["Region"], values={"Revenue": "sum"}, name="P")
-    with pytest.raises(NotImplementedError):
-        xlpivot.save(None, tmp_path / "x.xlsx")
-    with pytest.raises(NotImplementedError):
-        xlpivot.check(tmp_path / "x.xlsx")

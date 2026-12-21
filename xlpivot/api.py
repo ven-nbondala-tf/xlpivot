@@ -1,14 +1,65 @@
-"""The public functions: ``add`` queues a pivot on a workbook, ``save`` writes the file."""
+"""The public functions: ``add`` puts a pivot into a workbook, ``save`` writes the file."""
 
 from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
-from xlpivot.model import PivotSpec, build_spec
+from openpyxl.cell.cell import Cell
+from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.workbook.workbook import Workbook
+from openpyxl.worksheet.worksheet import Worksheet
 
-_NOT_READY = "Writing pivots is not implemented yet. This is the project scaffold."
+from xlpivot.compute import compute
+from xlpivot.errors import PivotValidationError
+from xlpivot.model import DEFAULT_STYLE, build_spec
+from xlpivot.source import read_source
+from xlpivot.xml.package import CachePart, TablePart
+
+MAX_ROW = 1_048_576
+MAX_COLUMN = 16_384
+
+
+@dataclass(frozen=True)
+class PivotInfo:
+    """What ``add`` returns: where the pivot went."""
+
+    name: str
+    sheet: str
+    location: str
+
+
+def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
+    if isinstance(target, Cell):
+        ws = target.parent
+        if not isinstance(ws, Worksheet):
+            raise PivotValidationError("The target cell must belong to a normal worksheet.")
+        return ws, target.row, target.column
+    if isinstance(target, str) and "!" in target:
+        wb = source.parent if isinstance(source, Worksheet) else None
+        if wb is None:
+            raise PivotValidationError(
+                "Pass the target as a cell, for example wb['Summary']['A3']."
+            )
+        sheet, ref = target.rsplit("!", 1)
+        ws = wb[sheet.strip("'")]
+        cell = ws[ref.replace("$", "")]
+        return ws, cell.row, cell.column
+    raise PivotValidationError("The target must be a cell, for example wb['Summary']['A3'].")
+
+
+def _workbook_pivots(wb: Workbook) -> list[Any]:
+    return [p for ws in wb.worksheets for p in ws._pivots]
+
+
+def _existing_box(p: Any) -> tuple[int, int, int, int]:
+    box = getattr(p, "box", None)
+    if box is not None:
+        return box  # type: ignore[no-any-return]
+    c0, r0, c1, r1 = range_boundaries(p.location.ref)
+    return r0, c0, r1, c1
 
 
 def add(
@@ -20,29 +71,93 @@ def add(
     values: Mapping[str, str],
     filters: Sequence[str] = (),
     name: str,
-    row_grand_totals: bool = True,
-    column_grand_totals: bool = True,
+    grand_total_row: bool = True,
+    grand_total_column: bool = True,
     subtotals: bool = True,
-) -> PivotSpec:
+    style: str = DEFAULT_STYLE,
+    refresh_on_open: bool = False,
+) -> PivotInfo:
     """Add a pivot table to a workbook.
 
-    ``source`` is a worksheet (its used range) or an Excel table name. ``target`` is the
-    top-left cell of the pivot. The request is checked first, so a wrong request fails before
-    anything is written.
+    ``source`` is a worksheet (its used range), a ``(worksheet, "A1:F13")`` pair, a string like
+    ``"Data!A1:F13"``, or the name of an Excel table. ``target`` is the top-left cell of the
+    pivot. The request is checked before anything is written to the workbook.
     """
-    build_spec(
+    spec = build_spec(
         name=name,
         rows=rows,
         columns=columns,
         values=values,
         filters=filters,
-        row_grand_totals=row_grand_totals,
-        column_grand_totals=column_grand_totals,
+        grand_total_row=grand_total_row,
+        grand_total_column=grand_total_column,
         subtotals=subtotals,
+        style=style,
     )
-    raise NotImplementedError(_NOT_READY)
+    ws, row0, col0 = _resolve_target(target, source)
+    wb = ws.parent
+    snapshot = read_source(source, wb)
+    for field in spec.fields():
+        snapshot.index(field)
+    layout = compute(spec, snapshot, row0)
+
+    top = row0 - (len(layout.page) + 1 if layout.page else 0)
+    bottom = row0 + layout.height - 1
+    right = col0 + layout.width - 1
+    if bottom > MAX_ROW or right > MAX_COLUMN:
+        raise PivotValidationError("The pivot does not fit on the sheet at this target.")
+    if snapshot.covers(ws.title, col0, top, right, bottom):
+        raise PivotValidationError(
+            "The pivot would overlap its source data. Choose a target outside the source range, "
+            "for example on another sheet."
+        )
+    pivots = _workbook_pivots(wb)
+    if any(p.name.casefold() == spec.name.casefold() for p in pivots):
+        raise PivotValidationError(f"The workbook already has a pivot named {spec.name!r}.")
+    for p in ws._pivots:
+        r0, c0, r1, c1 = _existing_box(p)
+        if not (right < c0 or col0 > c1 or bottom < r0 or top > r1):
+            raise PivotValidationError(f"The pivot would overlap the pivot {p.name!r}.")
+    for r in range(top, bottom + 1):
+        for c in range(col0, right + 1):
+            held = ws._cells.get((r, c))
+            if held is not None and held.value is not None:
+                raise PivotValidationError(
+                    f"Cell {get_column_letter(c)}{r} on {ws.title!r} already holds a value. "
+                    "Choose an empty area for the pivot."
+                )
+
+    caches: dict[tuple[str, str], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
+    cache = caches.get(snapshot.key)
+    if cache is not None:
+        old = cache.source
+        if old.headers != snapshot.headers or old.columns != snapshot.columns:
+            raise PivotValidationError(
+                "The source data changed between two xlpivot.add calls, so the pivots would "
+                "disagree. Add all pivots for one source before you change it."
+            )
+    else:
+        used = [getattr(p, "cacheId", 0) or 0 for p in pivots]
+        cache = CachePart(snapshot, max([0, *used]) + 1, refresh_on_open)
+        caches[snapshot.key] = cache
+    if refresh_on_open:
+        cache.refresh_on_open = True
+    for field in (*spec.rows, *spec.columns, *spec.filters):
+        cache.axis_fields.setdefault(field, None)
+
+    for i, line in enumerate(layout.grid):
+        for j, value in enumerate(line):
+            if value is not None:
+                ws.cell(row0 + i, col0 + j).value = value
+    for i, line in enumerate(layout.page):
+        for j, value in enumerate(line):
+            ws.cell(top + i, col0 + j).value = value
+
+    ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
+    ws.add_pivot(TablePart(spec, layout, cache, ref, (top, col0, bottom, right)))
+    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 
-def save(workbook: Any, path: str | os.PathLike[str]) -> None:
-    """Save the workbook with its pivots to ``path``."""
-    raise NotImplementedError(_NOT_READY)
+def save(workbook: Workbook, path: str | os.PathLike[str]) -> None:
+    """Save the workbook with its pivots to ``path``. Same as ``workbook.save(path)``."""
+    workbook.save(path)

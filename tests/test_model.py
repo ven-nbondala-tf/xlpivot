@@ -36,9 +36,9 @@ def test_name_length_limit():
         good(name="x" * 256)
 
 
-def test_needs_rows_or_columns():
-    with pytest.raises(PivotValidationError, match="row field or column field"):
-        good(rows=[])
+def test_needs_a_row_field():
+    with pytest.raises(PivotValidationError, match="at least one row field"):
+        good(rows=[], columns=["Quarter"])
 
 
 def test_needs_values():
@@ -59,3 +59,38 @@ def test_unknown_aggregation():
 def test_unsupported_aggregation_names_the_feature():
     with pytest.raises(UnsupportedPivotFeature, match="stddev"):
         good(values={"Revenue": "stddev"})
+
+
+@pytest.mark.parametrize(
+    ("kw", "feature"),
+    [
+        ({"rows": ["Region", "Product"]}, "more than one row field"),
+        ({"columns": ["Quarter", "Channel"]}, "more than one column field"),
+        (
+            {"columns": ["Quarter"], "values": {"Revenue": "sum", "Units": "sum"}},
+            "several value fields",
+        ),
+        ({"filters": ["Quarter", "Channel"]}, "more than one filter field"),
+        ({"values": {"Region": "count"}}, "also as a value"),
+    ],
+)
+def test_layouts_not_checked_against_excel_are_refused(kw, feature):
+    with pytest.raises(UnsupportedPivotFeature, match=feature):
+        good(**kw)
+
+
+@pytest.mark.parametrize(
+    "style", ["Fancy", "PivotStyleLight0", "PivotStyleDark29", "pivotstylelight1"]
+)
+def test_unknown_style(style):
+    with pytest.raises(PivotValidationError, match="Unknown pivot style"):
+        good(style=style)
+
+
+def test_known_style():
+    assert good(style="PivotStyleDark28").style == "PivotStyleDark28"
+
+
+def test_captions():
+    spec = good(values={"Revenue": "average"})
+    assert spec.caption(0) == "Average of Revenue"
