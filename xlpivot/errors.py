@@ -1,0 +1,26 @@
+"""Errors raised by xlpivot. Messages use plain English and name the thing that is wrong."""
+
+from __future__ import annotations
+
+
+class PivotError(Exception):
+    """Base class for every error xlpivot raises on purpose."""
+
+
+class PivotValidationError(PivotError, ValueError):
+    """The pivot request is wrong: a missing field, a clash, or a bad value."""
+
+
+class UnsupportedPivotFeature(PivotError):
+    """The request uses something this version of xlpivot does not write.
+
+    xlpivot never writes a pivot it is not sure is correct. It raises this error
+    and names the feature instead.
+    """
+
+    def __init__(self, feature: str, hint: str = "") -> None:
+        self.feature = feature
+        message = f"xlpivot does not support {feature} yet."
+        if hint:
+            message = f"{message} {hint}"
+        super().__init__(message)

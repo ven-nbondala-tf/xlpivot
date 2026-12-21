@@ -1,0 +1,17 @@
+# local only, never in git
+publish/
+_local/
+community/
+
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.DS_Store
