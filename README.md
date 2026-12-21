@@ -2,36 +2,92 @@
 
 Add native, interactive Excel pivot tables to workbooks built with openpyxl.
 
-Status: pre-alpha. The core library works. It is not released.
+openpyxl keeps pivot tables in files it edits, but it has no supported way to create one. xlpivot adds that, and writes the numbers into the cells too, so tools that never open Excel still see the real totals.
 
-Each pivot is written twice:
+Status: pre-alpha. The core library works and is tested against Excel. It is not released yet.
 
-1. As a real pivot definition, so Excel users get a working, interactive pivot table.
-2. As plain cell values computed in Python, so pandas, Spark, Google Sheets or any other reader sees the real totals without opening Excel first.
+## Install
 
-## Use
+    pip install xlpivot
+
+xlpivot is not on PyPI yet. Until the first release, run `pip install .` in a clone of the repository. It needs Python 3.10 or newer and openpyxl 3.1 or newer.
+
+## Five-line example
 
     import openpyxl, xlpivot
 
-    wb = openpyxl.load_workbook("sales.xlsx")
+    wb = openpyxl.load_workbook("sales.xlsx")          # has a "Data" sheet and a "Summary" sheet
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], rows=["Region"],
+                values={"Revenue": "sum"}, name="RevenueByRegion")
+    wb.save("sales.xlsx")
+
+Open `sales.xlsx` in Excel. The pivot sits at A3 on the Summary sheet, and the Fields pane works as with any pivot.
+
+A fuller call, with a column field and a filter:
+
     xlpivot.add(
         wb["Data"],                      # a worksheet, "Data!A1:F13", or an Excel table name
         target=wb["Summary"]["A5"],      # top-left cell of the pivot
         rows=["Region"],
         columns=["Quarter"],
         values={"Revenue": "sum"},       # sum, count, average, min, max
-        filters=["Channel"],             # optional filter field, shown above the pivot
+        filters=["Channel"],             # shown above the pivot, so leave two empty rows
         name="RevenueByRegion",
     )
-    wb.save("sales.xlsx")
 
-    print(xlpivot.check("sales.xlsx"))   # lists pivots, compares stored values with the source
+Options: `grand_total_row=False` and `grand_total_column=False` remove the totals, `style="PivotStyleMedium9"` picks a built-in style, and `refresh_on_open=True` makes Excel refresh when the file opens.
 
-Put the target at least two rows down when you use a filter, because the filter sits above the pivot.
+## Before and after
 
-Totals can be turned off with `grand_total_row=False` and `grand_total_column=False`. Choose a built-in style with `style="PivotStyleMedium9"`.
+Without xlpivot, a summary on a sheet is either typed values or formulas you maintain by hand.
 
-xlpivot raises `UnsupportedPivotFeature` for anything it does not write yet. See `docs/LIMITS.md`. A runnable example is in `examples/sales_pivot.py`.
+[Screenshot to add: the Data sheet with the raw rows]
+
+With xlpivot, the Summary sheet holds a pivot table. It has the numbers already, and Excel users can drag fields, filter and refresh.
+
+[Screenshot to add: the Summary sheet with the pivot and the Fields pane]
+
+The same file read by pandas shows the real totals, because the cells hold them:
+
+    >>> pandas.read_excel("sales.xlsx", sheet_name="Summary", header=None, skiprows=2, usecols="A:B")
+                0               1
+    0  Row Labels  Sum of Revenue
+    1        East             570
+    2       North             400
+    3        West             800
+    4 Grand Total            1770
+
+## What is supported
+
+- Sources: a worksheet's used range, an explicit range, or an Excel table.
+- One row field, up to one column field, one or more value fields, and one filter field.
+- sum, count, average, min and max.
+- Grand totals, which you can turn off.
+- Several pivots in one workbook, including several on one source. They share one cache.
+- Text, numbers, dates (in columns the pivot does not use) and blanks in the source.
+
+Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](docs/LIMITS.md) for the full list.
+
+## Check a file
+
+    report = xlpivot.check("sales.xlsx")
+    print(report)
+
+For each pivot, `check` reads the definition, reads the source range, recalculates the pivot, and compares the result with the numbers stored in the cells. A pivot is one of:
+
+- current: the stored numbers equal a fresh calculation
+- stale: they differ. The report lists the cells.
+- not checked: the pivot uses something xlpivot cannot calculate, such as a hidden item. The report says why.
+
+`report.ok` is true only when every pivot is current. This works on files made by Excel too, as long as the layout is one xlpivot supports.
+
+## Examples
+
+- [examples/sales_report_from_dataframe.py](examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
+- [examples/several_pivots_one_source.py](examples/several_pivots_one_source.py): four pivots on one source
+- [examples/excel_table_source.py](examples/excel_table_source.py): an Excel table as the source
+
+How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Development
 
