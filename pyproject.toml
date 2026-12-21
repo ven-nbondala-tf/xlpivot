@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Nagaraju Bondala" }]
 keywords = ["excel", "pivot", "pivot-table", "openpyxl", "xlsx"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
   "Operating System :: OS Independent",
   "Topic :: Office/Business :: Financial :: Spreadsheet",
   "Programming Language :: Python :: 3",

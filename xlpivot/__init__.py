@@ -4,7 +4,7 @@ from xlpivot.api import PivotInfo, add, save
 from xlpivot.check import CheckReport, PivotReport, check
 from xlpivot.errors import PivotError, PivotValidationError, UnsupportedPivotFeature
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 __all__ = [
     "CheckReport",
