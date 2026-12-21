@@ -66,7 +66,7 @@ The same file read by pandas shows the real totals, because the cells hold them:
 - Several pivots in one workbook, including several on one source. They share one cache.
 - Text, numbers, dates (in columns the pivot does not use) and blanks in the source.
 
-Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](docs/LIMITS.md) for the full list.
+Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
 
 ## Check a file
 
@@ -83,11 +83,11 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 
 ## Examples
 
-- [examples/sales_report_from_dataframe.py](examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
-- [examples/several_pivots_one_source.py](examples/several_pivots_one_source.py): four pivots on one source
-- [examples/excel_table_source.py](examples/excel_table_source.py): an Excel table as the source
+- [examples/sales_report_from_dataframe.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
+- [examples/several_pivots_one_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/several_pivots_one_source.py): four pivots on one source
+- [examples/excel_table_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/excel_table_source.py): an Excel table as the source
 
-How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
 
 ## Development
 
