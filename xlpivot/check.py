@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 
 from xlpivot.compute import compute
 from xlpivot.errors import PivotError, PivotValidationError
-from xlpivot.model import PivotSpec
+from xlpivot.model import PivotSpec, check_layout
 from xlpivot.source import read_source
 
 _M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -230,8 +230,8 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     rows = fields("rowFields")
     cols = [c for c in fields("colFields") if c != -2]
     pages = fields("pageFields")
-    if len(rows) != 1 or len(cols) > 1 or len(pages) > 1:
-        raise _NotChecked("the layout has several row, column or filter fields")
+    if not rows:
+        raise _NotChecked("the pivot has no row field")
     values: list[tuple[str, str]] = []
     captions: list[str] = []
     data = root.find(_M + "dataFields")
@@ -245,11 +245,14 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
             raise _NotChecked("a value is shown as a percentage or running total")
         values.append((names[int(d.get("fld", "0"))], how))
         captions.append(d.get("name", ""))
-    if cols and len(values) > 1:
-        raise _NotChecked("a column field together with several value fields")
+    box = root.find(_M + "pivotFields")
+    outer = list(box)[rows[0]] if box is not None else None
+    subtotals = not (len(rows) == 2 and outer is not None and outer.get("defaultSubtotal") == "0")
+    check_layout(rows, cols, len(values), pages, subtotals)
     return PivotSpec(
         name=root.get("name", ""),
-        rows=(names[rows[0]],),
+        rows=tuple(names[r] for r in rows),
+        subtotals=subtotals,
         columns=tuple(names[c] for c in cols),
         values=tuple(values),
         filters=tuple(names[p] for p in pages),

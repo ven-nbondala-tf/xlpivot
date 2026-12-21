@@ -60,11 +60,11 @@ The same file read by pandas shows the real totals, because the cells hold them:
 ## What is supported
 
 - Sources: a worksheet's used range, an explicit range, or an Excel table.
-- One row field, up to one column field, one or more value fields, and one filter field.
+- One or two row fields, up to two column fields, one or more value fields, and up to two filter fields. Not every combination is supported yet, see [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
 - sum, count, average, min and max.
 - Grand totals, which you can turn off.
 - Several pivots in one workbook, including several on one source. They share one cache.
-- Text, numbers, dates (in columns the pivot does not use) and blanks in the source.
+- Text, numbers, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
 
 Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
 

@@ -1,7 +1,7 @@
 """Compute a pivot in pure Python, laid out the way Excel lays it out after a refresh.
 
-The layouts here match pivots written by Excel itself: one row field, with or without one
-column field, one or several value fields, and an optional filter field above the pivot.
+The layouts here match pivots written by Excel itself: one or two row fields, up to two column
+fields, one or several value fields, and up to two filter fields above the pivot.
 """
 
 from __future__ import annotations
@@ -48,8 +48,8 @@ class Layout:
     height: int
     width: int
     grid: list[list[Any]]  # pivot area, row by row, relative to the target cell
-    row_items: list[Any]  # row field values in display order
-    col_items: list[Any]  # column field values in display order (empty without a column field)
+    row_groups: list[tuple[Any, list[Any]]]  # outer row item, then its inner items (two fields)
+    col_groups: list[tuple[Any, list[Any]]]  # the same for columns (empty without a column field)
     first_header_row: int
     first_data_row: int
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
@@ -92,22 +92,47 @@ def check_value_field(source: Source, field_name: str, how: str) -> None:
         )
 
 
-def check_axis_field(source: Source, field_name: str) -> None:
-    """Refuse axis fields whose Excel layout has not been checked against Excel."""
+def check_axis_field(source: Source, field_name: str, role: str, alone: bool) -> None:
+    """Refuse axis fields whose Excel layout has not been checked against Excel.
+
+    A date field is allowed as the only row field, when every value is a whole day.
+    """
     kinds = source.kinds[source.index(field_name)]
-    if "d" in kinds:
-        raise UnsupportedPivotFeature(
-            f"a date field as a row, column or filter ({field_name!r})",
-            "Excel may group dates. Use the date as a plain source column for now.",
-        )
+    if "d" not in kinds:
+        return
+    column = source.columns[source.index(field_name)]
+    plain = kinds == frozenset({"d"}) and all(v.time() == dt.time(0) for v in column)
+    if role == "row" and alone and plain:
+        return
+    raise UnsupportedPivotFeature(
+        f"a date field as a column, filter or second row field ({field_name!r})"
+        if role != "row" or not alone
+        else f"a date field with blanks or times as a row field ({field_name!r})",
+        "Excel may group dates. Use the date as the only row field, or as a plain source column.",
+    )
+
+
+def _groups(columns: list[list[Any]]) -> list[tuple[Any, list[Any]]]:
+    """Sorted outer items, each with the sorted inner items that occur with it."""
+    outer = sorted(distinct(columns[0]), key=sort_key)
+    if len(columns) == 1:
+        return [(o, []) for o in outer]
+    seen: dict[Any, dict[Any, None]] = {o: {} for o in outer}
+    for o, i in zip(columns[0], columns[1], strict=True):
+        seen[o][i] = None
+    return [(o, sorted(seen[o], key=sort_key)) for o in outer]
 
 
 def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     """Lay the pivot out. ``target_row`` is only used to check there is room for a filter."""
     for f, how in spec.values:
         check_value_field(source, f, how)
-    for f in (*spec.rows, *spec.columns, *spec.filters):
-        check_axis_field(source, f)
+    for f in spec.rows:
+        check_axis_field(source, f, "row", len(spec.rows) == 1)
+    for f in spec.columns:
+        check_axis_field(source, f, "column", False)
+    for f in spec.filters:
+        check_axis_field(source, f, "filter", False)
     for f, how in spec.values:
         caption = spec.data_caption(f, how)
         if caption in source.headers:
@@ -117,65 +142,97 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             )
 
     n = source.n_records
-    row_col = source.columns[source.index(spec.rows[0])]
-    row_items = sorted(distinct(row_col), key=sort_key)
-    col_items: list[Any] = []
-    col_col: list[Any] = []
-    if spec.columns:
-        col_col = source.columns[source.index(spec.columns[0])]
-        col_items = sorted(distinct(col_col), key=sort_key)
+    n_rows, n_cols, n_vals = len(spec.rows), len(spec.columns), len(spec.values)
+    row_cols = [source.columns[source.index(f)] for f in spec.rows]
+    col_cols = [source.columns[source.index(f)] for f in spec.columns]
     val_cols = [source.columns[source.index(f)] for f, _ in spec.values]
+    row_groups = _groups(row_cols)
+    col_groups = _groups(col_cols) if col_cols else []
 
-    def cell(records: list[int], k: int) -> Any:
+    # Records for every row prefix and column prefix. A prefix of length 0 is a grand total.
+    groups: dict[tuple[tuple[Any, ...], tuple[Any, ...]], list[int]] = {}
+    for i in range(n):
+        rk = tuple(c[i] for c in row_cols)
+        ck = tuple(c[i] for c in col_cols)
+        for a in range(n_rows + 1):
+            for b in range(n_cols + 1):
+                groups.setdefault((rk[:a], ck[:b]), []).append(i)
+
+    def cell(rp: tuple[Any, ...], cp: tuple[Any, ...], k: int) -> Any:
+        records = groups.get((rp, cp))
+        if not records:
+            return None
         f, how = spec.values[k]
         vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
-        return aggregate(how, vals, f) if records else None
+        return aggregate(how, vals, f)
 
-    by_row: dict[Any, list[int]] = {v: [] for v in row_items}
-    by_col: dict[Any, list[int]] = {v: [] for v in col_items}
-    by_both: dict[tuple[Any, Any], list[int]] = {}
-    for i in range(n):
-        by_row[row_col[i]].append(i)
-        if spec.columns:
-            by_col[col_col[i]].append(i)
-            by_both.setdefault((row_col[i], col_col[i]), []).append(i)
-    everything = list(range(n))
+    # Row entries: (label, row prefix, shows a value)
+    entries: list[tuple[Any, tuple[Any, ...], bool]] = []
+    for o, inners in row_groups:
+        if n_rows == 1:
+            entries.append((o, (o,), True))
+        else:
+            entries.append((o, (o,), spec.subtotals))
+            entries.extend((inn, (o, inn), True) for inn in inners)
+
+    # Data columns: (column prefix, value index, kind)
+    dcols: list[tuple[tuple[Any, ...], int, str]] = []
+    if n_cols == 0:
+        dcols = [((), k, "item") for k in range(n_vals)]
+    else:
+        for o, inners in col_groups:
+            if n_cols == 1:
+                dcols.extend(((o,), k, "item") for k in range(n_vals))
+            else:
+                dcols.extend(((o, inn), 0, "item") for inn in inners)
+                if spec.subtotals:
+                    dcols.append(((o,), 0, "sub"))
+        if spec.grand_total_column:
+            dcols.extend(((), k, "grand") for k in range(n_vals))
+    width = 1 + len(dcols)
 
     grid: list[list[Any]] = []
-    if not spec.columns:
-        k_values = len(spec.values)
-        head = ["Row Labels"] + [spec.caption(k) for k in range(k_values)]
-        grid.append(head)
-        for v in row_items:
-            grid.append([label(v)] + [cell(by_row[v], k) for k in range(k_values)])
-        if spec.grand_total_row:
-            grid.append(["Grand Total"] + [cell(everything, k) for k in range(k_values)])
-        first_header_row = 1 if k_values == 1 else 0
+    if n_cols == 0:
+        grid.append(["Row Labels"] + [spec.caption(k) for k in range(n_vals)])
+        first_header_row = 1 if n_vals == 1 else 0
         first_data_row = 1
     else:
-        f, how = spec.values[0]
-        width = 1 + len(col_items) + (1 if spec.grand_total_column else 0)
-        grid.append([spec.caption(0), "Column Labels"] + [None] * (width - 2))
-        head = ["Row Labels"] + [label(c) for c in col_items]
-        if spec.grand_total_column:
-            head.append("Grand Total")
-        grid.append(head)
-        for v in row_items:
-            line = [label(v)] + [cell(by_both.get((v, c), []), 0) for c in col_items]
-            if spec.grand_total_column:
-                line.append(cell(by_row[v], 0))
-            grid.append(line)
-        if spec.grand_total_row:
-            line = ["Grand Total"] + [cell(by_col[c], 0) for c in col_items]
-            if spec.grand_total_column:
-                line.append(cell(everything, 0))
-            grid.append(line)
+        pad = [None] * (width - 2)
+        grid.append([spec.caption(0) if n_vals == 1 else None, "Column Labels", *pad])
+        top: list[Any] = [None]
+        bottom: list[Any] = ["Row Labels"]
+        previous: Any = object()
+        for cp, k, kind in dcols:
+            if kind == "grand":
+                top.append("Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}")
+                bottom.append(None)
+                continue
+            if kind == "sub":
+                top.append(f"{label(cp[0])} Total")
+                bottom.append(None)
+                continue
+            if n_cols == 1:
+                top.append(label(cp[0]) if k == 0 else None)
+                bottom.append(spec.caption(k) if n_vals > 1 else None)
+            else:
+                top.append(label(cp[0]) if cp[0] != previous else None)
+                bottom.append(label(cp[1]))
+                previous = cp[0]
+        if n_cols == 1 and n_vals == 1:
+            # One header row only: the items sit beside "Row Labels".
+            grid.append(["Row Labels", *top[1:]])
+            first_data_row = 2
+        else:
+            grid.extend([top, bottom])
+            first_data_row = 3
         first_header_row = 1
-        first_data_row = 2
 
-    page: list[list[Any]] = []
-    for f in spec.filters:
-        page.append([f, "(All)"])
+    for lab, rp, show in entries:
+        grid.append([label(lab)] + [cell(rp, cp, k) if show else None for cp, k, _ in dcols])
+    if spec.grand_total_row:
+        grid.append(["Grand Total"] + [cell((), cp, k) for cp, k, _ in dcols])
+
+    page: list[list[Any]] = [[f, "(All)"] for f in spec.filters]
     if page and target_row < len(page) + 2:
         raise PivotValidationError(
             "Leave room above the pivot for the filter field: put the target at row "
@@ -186,8 +243,8 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         height=len(grid),
         width=max(len(r) for r in grid),
         grid=grid,
-        row_items=row_items,
-        col_items=col_items,
+        row_groups=row_groups,
+        col_groups=col_groups,
         first_header_row=first_header_row,
         first_data_row=first_data_row,
         page=page,

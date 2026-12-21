@@ -64,13 +64,29 @@ def test_unsupported_aggregation_names_the_feature():
 @pytest.mark.parametrize(
     ("kw", "feature"),
     [
-        ({"rows": ["Region", "Product"]}, "more than one row field"),
-        ({"columns": ["Quarter", "Channel"]}, "more than one column field"),
+        ({"rows": ["Region", "Product", "Channel"]}, "more than two row fields"),
+        ({"columns": ["Quarter", "Channel", "Product"]}, "more than two column fields"),
+        ({"filters": ["Quarter", "Channel", "Product"]}, "more than two filter fields"),
+        ({"rows": ["Region", "Product"], "columns": ["Quarter"]}, "two row fields together"),
         (
-            {"columns": ["Quarter"], "values": {"Revenue": "sum", "Units": "sum"}},
-            "several value fields",
+            {"rows": ["Region", "Product"], "values": {"Revenue": "sum", "Units": "sum"}},
+            "two row fields together",
         ),
-        ({"filters": ["Quarter", "Channel"]}, "more than one filter field"),
+        (
+            {
+                "columns": ["Quarter", "Channel"],
+                "values": {"Revenue": "sum", "Units": "sum"},
+            },
+            "two column fields together",
+        ),
+        ({"columns": ["Quarter", "Channel"], "subtotals": False}, "subtotals turned off"),
+        (
+            {
+                "columns": ["Quarter"],
+                "values": {"Revenue": "sum", "Units": "sum", "Product": "count"},
+            },
+            "a column field together with more than two value",
+        ),
         ({"values": {"Region": "count"}}, "also as a value"),
     ],
 )

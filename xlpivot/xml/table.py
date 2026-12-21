@@ -20,61 +20,113 @@ from xlpivot.xml import (
 _SUBTOTAL = {"count": "count", "average": "average", "min": "min", "max": "max"}
 
 
-def _items(column: list[Any]) -> str:
+def _items(column: list[Any], subtotal: bool = True) -> str:
     """Pivot items in display order. Each points at a shared item by its position."""
     shared = distinct(column)
     order = sorted(range(len(shared)), key=lambda j: sort_key(shared[j]))
-    inner = "".join(f'<item x="{j}"/>' for j in order) + '<item t="default"/>'
-    return f'<items count="{len(order) + 1}">{inner}</items>'
+    inner = "".join(f'<item x="{j}"/>' for j in order)
+    count = len(order)
+    if subtotal:
+        inner += '<item t="default"/>'
+        count += 1
+    return f'<items count="{count}">{inner}</items>'
 
 
-def _row_item(position: int, kind: str = "") -> str:
-    attr = f' t="{kind}"' if kind else ""
-    x = f' v="{position}"' if position else ""
-    return f"<i{attr}><x{x}/></i>"
+def _x(position: int) -> str:
+    return f'<x v="{position}"/>' if position else "<x/>"
+
+
+def _i(*positions: int, kind: str = "", level: int = 0, data: int = 0) -> str:
+    attrs = (f' t="{kind}"' if kind else "") + (f' r="{level}"' if level else "")
+    attrs += f' i="{data}"' if data else ""
+    return f"<i{attrs}>{''.join(_x(p) for p in positions)}</i>"
+
+
+def _positions(column: list[Any]) -> dict[Any, int]:
+    """Where each value sits among the sorted pivot items."""
+    return {v: p for p, v in enumerate(sorted(distinct(column), key=sort_key))}
 
 
 def table_xml(
-    spec: PivotSpec, source: Source, layout: Layout, cache_id: int, location_ref: str
+    spec: PivotSpec,
+    source: Source,
+    layout: Layout,
+    cache_id: int,
+    location_ref: str,
 ) -> bytes:
     """``pivotTableN.xml`` for the supported layouts."""
-    axis = {spec.rows[0]: "axisRow"}
-    if spec.columns:
-        axis[spec.columns[0]] = "axisCol"
-    for f in spec.filters:
-        axis[f] = "axisPage"
+    axis: dict[str, str] = {}
+    for names, kind in (
+        (spec.rows, "axisRow"),
+        (spec.columns, "axisCol"),
+        (spec.filters, "axisPage"),
+    ):
+        for f in names:
+            axis[f] = kind
     value_index = {source.index(f): k for k, (f, _) in enumerate(spec.values)}
+    outer_row = spec.rows[0] if len(spec.rows) == 2 and not spec.subtotals else None
 
     fields = []
-    for i, (name, column) in enumerate(zip(source.headers, source.columns, strict=True)):
+    for i, (name, column, kinds) in enumerate(
+        zip(source.headers, source.columns, source.kinds, strict=True)
+    ):
         attrs = ""
         if name in axis:
             attrs += f' axis="{axis[name]}"'
         if i in value_index:
             attrs += ' dataField="1"'
         if name in axis:
-            fields.append(f'<pivotField{attrs} showAll="0">{_items(column)}</pivotField>')
+            if "d" in kinds:
+                attrs += f' numFmtId="{source.numfmt_ids[i] if source.numfmt_ids else 14}"'
+            attrs += ' showAll="0"'
+            if name == outer_row:
+                attrs += ' defaultSubtotal="0"'
+            fields.append(f"<pivotField{attrs}>{_items(column, name != outer_row)}</pivotField>")
         else:
             fields.append(f'<pivotField{attrs} showAll="0"/>')
 
-    n_rows = len(layout.row_items)
-    row_items = [_row_item(p) for p in range(n_rows)]
+    n_vals = len(spec.values)
+    rpos = _positions(source.columns[source.index(spec.rows[0])])
+    row_items: list[str] = []
+    for outer, inners in layout.row_groups:
+        row_items.append(_i(rpos[outer]))
+        if inners:
+            ipos = _positions(source.columns[source.index(spec.rows[1])])
+            row_items.extend(_i(ipos[v], level=1) for v in inners)
     if spec.grand_total_row:
-        row_items.append(_row_item(0, "grand"))
+        row_items.append(_i(0, kind="grand"))
 
+    col_field_ids = [source.index(f) for f in spec.columns]
+    if n_vals > 1:
+        col_field_ids.append(-2)
     cols = ""
-    if spec.columns:
-        col_items = [_row_item(p) for p in range(len(layout.col_items))]
-        if spec.grand_total_column:
-            col_items.append(_row_item(0, "grand"))
-        cols = f'<colFields count="1"><field x="{source.index(spec.columns[0])}"/></colFields>'
-    elif len(spec.values) > 1:
-        col_items = ["<i><x/></i>"] + [
-            f'<i i="{k}"><x v="{k}"/></i>' for k in range(1, len(spec.values))
-        ]
-        cols = '<colFields count="1"><field x="-2"/></colFields>'
+    if col_field_ids:
+        inner = "".join(f'<field x="{c}"/>' for c in col_field_ids)
+        cols = f'<colFields count="{len(col_field_ids)}">{inner}</colFields>'
+
+    col_items: list[str] = []
+    if not spec.columns:
+        if n_vals > 1:
+            col_items = [_i(0)] + [_i(k, data=k) for k in range(1, n_vals)]
+        else:
+            col_items = ["<i/>"]
     else:
-        col_items = ["<i/>"]
+        opos = _positions(source.columns[source.index(spec.columns[0])])
+        for outer, inners in layout.col_groups:
+            if len(spec.columns) == 1:
+                if n_vals == 1:
+                    col_items.append(_i(opos[outer]))
+                else:
+                    col_items.append(_i(opos[outer], 0))
+                    col_items.extend(_i(k, level=1, data=k) for k in range(1, n_vals))
+            else:
+                ipos = _positions(source.columns[source.index(spec.columns[1])])
+                for n, v in enumerate(inners):
+                    col_items.append(_i(opos[outer], ipos[v]) if n == 0 else _i(ipos[v], level=1))
+                if spec.subtotals:
+                    col_items.append(_i(opos[outer], kind="default"))
+        if spec.grand_total_column:
+            col_items.extend(_i(0, kind="grand", data=k) for k in range(n_vals))
 
     page = ""
     loc_page = ""
@@ -102,6 +154,7 @@ def table_xml(
     if not spec.grand_total_column:
         totals += ' colGrandTotals="0"'
 
+    row_fields = "".join(f'<field x="{source.index(f)}"/>' for f in spec.rows)
     xml = (
         f'{HEADER}<pivotTableDefinition xmlns="{MAIN_NS}" name="{esc(spec.name)}"'
         f' cacheId="{cache_id}" applyNumberFormats="0" applyBorderFormats="0"'
@@ -113,7 +166,7 @@ def table_xml(
         f'<location ref="{location_ref}" firstHeaderRow="{layout.first_header_row}"'
         f' firstDataRow="{layout.first_data_row}" firstDataCol="1"{loc_page}/>'
         f'<pivotFields count="{len(fields)}">{"".join(fields)}</pivotFields>'
-        f'<rowFields count="1"><field x="{source.index(spec.rows[0])}"/></rowFields>'
+        f'<rowFields count="{len(spec.rows)}">{row_fields}</rowFields>'
         f'<rowItems count="{len(row_items)}">{"".join(row_items)}</rowItems>'
         f"{cols}"
         f'<colItems count="{len(col_items)}">{"".join(col_items)}</colItems>'

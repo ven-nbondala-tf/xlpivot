@@ -68,4 +68,5 @@ def normal(xml: bytes | str) -> str:
     s = re.sub(r"<\?xml[^>]*\?>\s*", "", s)
     s = re.sub(_OPTIONAL, "", s)
     s = re.sub(r"cacheId=\"\d+\"", 'cacheId="N"', s)
+    s = re.sub(r'numFmtId="1[6-9]\d"', 'numFmtId="C"', s)  # custom ids depend on the workbook
     return re.sub(r">\s+<", "><", s).strip()

@@ -58,7 +58,23 @@ def _blanks():
     return wb
 
 
+def _one(**kw):
+    def build():
+        wb = workbook(blanks() if kw.pop("blank_data", False) else None)
+        xlpivot.add(wb["Data"], target=wb["Summary"][kw.pop("at", "A5")], name="P1", **kw)
+        return wb
+
+    return build
+
+
 BUILDERS = {
+    "two-rows": _one(rows=["Region", "Product"], values=VALUES),
+    "two-rows-no-subtotals": _one(rows=["Region", "Product"], values=VALUES, subtotals=False),
+    "two-columns": _one(rows=["Region"], columns=["Quarter", "Channel"], values=VALUES),
+    "columns-two-values": _one(
+        rows=["Region"], columns=["Quarter"], values={"Revenue": "sum", "Units": "sum"}
+    ),
+    "two-filters": _one(rows=["Region"], values=VALUES, filters=["Product", "Channel"], at="A6"),
     "two-pivots": _two_pivots,
     "filter-and-columns": _filter_and_columns,
     "table": _table,

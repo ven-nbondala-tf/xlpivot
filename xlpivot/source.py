@@ -28,6 +28,8 @@ class Source:
     headers: list[str]
     columns: list[list[Any]]  # values: str, int, float, datetime or None
     kinds: list[frozenset[str]] = field(default_factory=list)  # of "s", "n", "d", "b"
+    formats: list[str] = field(default_factory=list)  # number format of each column
+    numfmt_ids: list[int] = field(default_factory=list)  # style id of each column's format
 
     @property
     def key(self) -> tuple[str, str]:
@@ -147,6 +149,10 @@ def read_source(source: Any, wb: Workbook) -> Source:
         columns=columns,
     )
     out.kinds = [_kinds(c, h) for c, h in zip(columns, headers, strict=True)]
+    for i, col in enumerate(range(c0, c1 + 1)):
+        first = next((r for r, v in enumerate(columns[i]) if v is not None), None)
+        fmt = ws.cell(r0 + 1 + first, col).number_format if first is not None else "General"
+        out.formats.append(fmt)
     return out
 
 

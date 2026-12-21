@@ -68,6 +68,46 @@ def _check_style(style: str) -> None:
         )
 
 
+def check_layout(
+    rows: Sequence[object],
+    columns: Sequence[object],
+    n_values: int,
+    filters: Sequence[object],
+    subtotals: bool,
+) -> None:
+    """Refuse a shape of pivot that has not been compared with a pivot made by Excel."""
+    if len(rows) > 2:
+        raise UnsupportedPivotFeature("more than two row fields", "Use at most two row fields.")
+    if len(columns) > 2:
+        raise UnsupportedPivotFeature(
+            "more than two column fields", "Use at most two column fields."
+        )
+    if len(filters) > 2:
+        raise UnsupportedPivotFeature(
+            "more than two filter fields", "Use at most two filter fields."
+        )
+    if len(rows) == 2 and (columns or n_values > 1):
+        raise UnsupportedPivotFeature(
+            "two row fields together with a column field or several value fields",
+            "With two row fields, use one value field and no column field.",
+        )
+    if len(columns) == 2 and n_values > 1:
+        raise UnsupportedPivotFeature(
+            "two column fields together with several value fields",
+            "Use one value field, or one column field.",
+        )
+    if len(columns) == 2 and not subtotals:
+        raise UnsupportedPivotFeature(
+            "subtotals turned off with two column fields",
+            "Subtotals can be turned off for two row fields only.",
+        )
+    if columns and n_values > 2:
+        raise UnsupportedPivotFeature(
+            "a column field together with more than two value fields",
+            "Use at most two value fields with a column field.",
+        )
+
+
 def build_spec(
     *,
     name: str,
@@ -127,18 +167,7 @@ def build_spec(
             )
         pairs.append((field, key))
 
-    # Layouts below are written only where a pivot made by Excel has been checked.
-    if len(rows) > 1:
-        raise UnsupportedPivotFeature("more than one row field", "Use one row field for now.")
-    if len(columns) > 1:
-        raise UnsupportedPivotFeature("more than one column field", "Use one column field for now.")
-    if columns and len(pairs) > 1:
-        raise UnsupportedPivotFeature(
-            "a column field together with several value fields",
-            "Use one value field, or remove the column field.",
-        )
-    if len(filters) > 1:
-        raise UnsupportedPivotFeature("more than one filter field", "Use one filter field for now.")
+    check_layout(rows, columns, len(pairs), filters, subtotals)
 
     return PivotSpec(
         name=name,

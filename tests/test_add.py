@@ -219,7 +219,7 @@ def test_dates_in_a_plain_column_are_cached():
     z = zipfile.ZipFile(buf)
     cache = z.read("xl/pivotCache/pivotCacheDefinition1.xml").decode()
     assert 'containsDate="1"' in cache and 'minDate="2024-01-01T00:00:00"' in cache
-    assert 'numFmtId="14"' in cache
+    assert 'numFmtId="164"' in cache  # the date format id in this workbook
     assert '<d v="2024-01-12T00:00:00"/>' not in cache
     assert '<d v="2024-01-12T00:00:00"/>' in z.read("xl/pivotCache/pivotCacheRecords1.xml").decode()
 
@@ -228,8 +228,8 @@ def test_dates_on_an_axis_are_refused():
     wb = workbook()
     for row in wb["Data"].iter_rows(min_row=2, min_col=2, max_col=2):
         row[0].value = dt.datetime(2024, 1, 1)
-    with pytest.raises(UnsupportedPivotFeature, match="date field as a row"):
-        add(wb, rows=["Quarter"])
+    with pytest.raises(UnsupportedPivotFeature, match="date field as a column"):
+        add(wb, rows=["Region"], columns=["Quarter"])
 
 
 def test_date_as_value_is_refused():

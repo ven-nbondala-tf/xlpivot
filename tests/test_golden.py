@@ -1,11 +1,14 @@
 """The XML xlpivot writes is compared with what Excel itself wrote for the same pivot."""
 
+import datetime as dt
 import io
+import json
 import pathlib
 import zipfile
 
+import openpyxl
 import pytest
-from helpers import as_table, blanks, mixed_codes, normal, workbook
+from helpers import BASE, HEAD, as_table, blanks, mixed_codes, normal, workbook
 
 import xlpivot
 
@@ -20,24 +23,49 @@ CASES = {
     "05": ({"rows": blanks()}, [dict(rows=["Region"], values=VALUES)]),
     "06": ({"rows": mixed_codes()}, [dict(rows=["Code"], values=VALUES)]),
     "08": ({"table": True}, [dict(rows=["Region"], values=VALUES)]),
+    "09": ({}, [dict(rows=["Region", "Product"], values=VALUES)]),
+    "10": ({}, [dict(rows=["Region", "Product"], values=VALUES, subtotals=False)]),
+    "11": ({}, [dict(rows=["Region"], columns=["Quarter", "Channel"], values=VALUES)]),
+    "12": ({"dates": True}, [dict(rows=["Date"], values=VALUES)]),
+    "13": (
+        {"target": "A4"},
+        [dict(rows=["Region"], values=VALUES, filters=["Product", "Channel"])],
+    ),
+    "14": (
+        {},
+        [dict(rows=["Region"], columns=["Quarter"], values={"Revenue": "sum", "Units": "sum"})],
+    ),
 }
 
 
-def build(case: str) -> zipfile.ZipFile:
+def build_bytes(case: str) -> bytes:
     opts, pivots = CASES[case]
     head = None
     if case == "06":
         head = ["Code", "Quarter", "Channel", "Product", "Revenue", "Units"]
-    wb = workbook(opts.get("rows"), head)
+    rows = opts.get("rows")
+    if opts.get("dates"):
+        head = [*HEAD, "Date"]
+        rows = [[*r, dt.datetime(2024, 1, 1) + dt.timedelta(days=i)] for i, r in enumerate(BASE)]
+    wb = workbook(rows, head)
+    if opts.get("dates"):
+        for cell in wb["Data"]["G"][1:]:
+            cell.number_format = "yyyy\\-mm\\-dd"
     source = wb["Data"]
     if opts.get("table"):
         as_table(wb)
         source = "SalesTable"
     for spec in pivots:
-        xlpivot.add(source, target=wb["Summary"]["A3"], name="PivotTable1", **spec)
+        xlpivot.add(
+            source, target=wb["Summary"][opts.get("target", "A3")], name="PivotTable1", **spec
+        )
     buf = io.BytesIO()
     wb.save(buf)
-    return zipfile.ZipFile(buf)
+    return buf.getvalue()
+
+
+def build(case: str) -> zipfile.ZipFile:
+    return zipfile.ZipFile(io.BytesIO(build_bytes(case)))
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -95,3 +123,19 @@ def test_package_wiring():
     )
     sheet_rels = [n for n in z.namelist() if n.startswith("xl/worksheets/_rels/")]
     assert any("pivotTable1.xml" in z.read(n).decode() for n in sheet_rels)
+
+
+@pytest.mark.parametrize("case", ["09", "10", "11", "12", "13", "14"])
+def test_cells_match_what_excel_calculated(case):
+    """The numbers and labels in the cells equal the ones in the file Excel saved."""
+    ws = openpyxl.load_workbook(io.BytesIO(build_bytes(case)))["Summary"]
+    want = json.loads((GOLDEN / case / "cells.json").read_text())
+    for r, row in enumerate(want):
+        for c, expected in enumerate(row):
+            actual = ws.cell(1 + r, 1 + c).value
+            if isinstance(actual, dt.datetime):
+                actual = actual.isoformat()
+            if expected is None:
+                assert actual is None, (case, r, c)
+            else:
+                assert actual == expected, (case, r, c)

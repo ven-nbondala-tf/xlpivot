@@ -6,11 +6,12 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 ## What is supported
 
 - Source: a worksheet's used range with a header row, an explicit range, or an Excel table by name.
-- Fields: one row field, up to one column field, one or more value fields, and one filter field.
+- Fields: one or two row fields, up to two column fields, one or more value fields, and up to two filter fields. See the shapes below for the combinations.
 - Aggregations: sum, count, average, min and max.
 - Grand totals: on by default, each one can be turned off.
 - Layout: a name, a target cell and one built-in pivot style.
-- Source values: text, numbers, dates and blanks. Dates must sit in a column that is not a row, column, filter or value field.
+- Source values: text, numbers, dates and blanks. A date column can be the only row field, when every value is a whole day with no blanks. Any other date column must not be a column, filter or value field.
+- Subtotals: with two row fields, each outer item shows a subtotal, and `subtotals=False` turns them off.
 - Several pivots in one workbook, including several on one source. Pivots on the same source share one cache.
 
 ## Checked against Excel
@@ -27,21 +28,26 @@ First, the XML is compared with a pivot that Excel itself saved. This is part of
 - numbers and text mixed in one row field
 - an Excel table as the source
 - two pivots on one source
+- two row fields, with subtotals on and with subtotals off
+- one row field with two column fields
+- a date column as the row field
+- two filter fields
+- one column field with two value fields
 
 Second, files made by xlpivot were opened in Excel 16.110.2 on a Mac, and every pivot was refreshed. Excel changed no cell in any of 15 files, so the stored numbers equal what Excel calculates. These files also covered grand totals turned off (each one and both), a column field together with a filter field, average, count, min and max, a pivot style, `refresh_on_open`, a date column in the source, and four pivots on one source.
 
-That second check is run by hand, not by the test suite.
+That second check is run by hand, not by the test suite. It has not yet been repeated for the layouts with two row fields, two column fields, two filter fields, a date row field, or a column field with two value fields. For those, the XML and the cell values are compared with files Excel saved.
 
 ## Not supported yet
 
 These raise `UnsupportedPivotFeature`.
 
-- More than one row field, and with it subtotals. The `subtotals` option is accepted and has no effect until then.
-- More than one column field.
-- A column field together with several value fields.
-- More than one filter field.
+- More than two row fields, more than two column fields, more than two filter fields.
+- Two row fields together with a column field or with several value fields.
+- Two column fields together with several value fields, or with `subtotals=False`.
+- A column field together with more than two value fields.
 - A field used both as a row, column or filter and as a value.
-- Dates as a row, column or filter field, and dates as a value.
+- Dates as a column field, a filter field, a second row field or a value, and a date row field with blanks or times of day.
 - Formulas in the source. Write the values first.
 - True or false values, error values, times and durations in the source.
 - Text longer than 255 characters in the source.

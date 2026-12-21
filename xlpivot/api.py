@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from openpyxl.cell.cell import Cell
+from openpyxl.styles import Alignment
+from openpyxl.styles.numbers import BUILTIN_FORMATS_REVERSE
 from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -48,6 +51,14 @@ def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
         cell = ws[ref.replace("$", "")]
         return ws, cell.row, cell.column
     raise PivotValidationError("The target must be a cell, for example wb['Summary']['A3'].")
+
+
+def _numfmt_id(wb: Workbook, fmt: str) -> int:
+    """The id the saved workbook gives to a number format, as pivot caches refer to it."""
+    builtin = BUILTIN_FORMATS_REVERSE.get(fmt)
+    if builtin is not None:
+        return int(builtin)
+    return 164 + int(wb._number_formats.add(fmt))
 
 
 def _workbook_pivots(wb: Workbook) -> list[Any]:
@@ -97,6 +108,7 @@ def add(
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
     snapshot = read_source(source, wb)
+    snapshot.numfmt_ids = [_numfmt_id(wb, fmt) for fmt in snapshot.formats]
     for field in spec.fields():
         snapshot.index(field)
     layout = compute(spec, snapshot, row0)
@@ -148,7 +160,11 @@ def add(
     for i, line in enumerate(layout.grid):
         for j, value in enumerate(line):
             if value is not None:
-                ws.cell(row0 + i, col0 + j).value = value
+                written = ws.cell(row0 + i, col0 + j)
+                written.value = value
+                if isinstance(value, dt.datetime):
+                    written.number_format = snapshot.formats[snapshot.index(spec.rows[0])]
+                    written.alignment = Alignment(horizontal="left")
     for i, line in enumerate(layout.page):
         for j, value in enumerate(line):
             ws.cell(top + i, col0 + j).value = value

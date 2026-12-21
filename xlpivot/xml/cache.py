@@ -49,7 +49,9 @@ def shared_attrs(column: list[Any], kinds: frozenset[str]) -> list[tuple[str, st
     if has_d:
         dates = [v for v in column if isinstance(v, dt.datetime)]
         attrs.append(("minDate", date_text(min(dates))))
-        attrs.append(("maxDate", date_text(max(dates))))
+        # Excel writes the day after the last date, as the end of the range.
+        last = max(dates).replace(hour=0, minute=0, second=0, microsecond=0)
+        attrs.append(("maxDate", date_text(last + dt.timedelta(days=1))))
     return attrs
 
 
@@ -61,7 +63,9 @@ def definition_xml(source: Source, axis_fields: Iterable[str], refresh_on_open: 
     else:
         where = f'<worksheetSource ref="{source.ref}" sheet="{esc(source.sheet)}"/>'
     fields = []
-    for name, column, kinds in zip(source.headers, source.columns, source.kinds, strict=True):
+    for i, (name, column, kinds) in enumerate(
+        zip(source.headers, source.columns, source.kinds, strict=True)
+    ):
         attrs = shared_attrs(column, kinds)
         body = ""
         if name in on_axis:
@@ -70,7 +74,7 @@ def definition_xml(source: Source, axis_fields: Iterable[str], refresh_on_open: 
             body = "".join(item(v) for v in shared)
         text = "".join(f' {k}="{v}"' for k, v in attrs)
         inner = f"<sharedItems{text}>{body}</sharedItems>" if body else f"<sharedItems{text}/>"
-        fmt = "14" if "d" in kinds else "0"
+        fmt = str(source.numfmt_ids[i] if source.numfmt_ids else 14) if "d" in kinds else "0"
         fields.append(f'<cacheField name="{esc(name)}" numFmtId="{fmt}">{inner}</cacheField>')
     refresh = ' refreshOnLoad="1"' if refresh_on_open else ""
     xml = (
