@@ -70,3 +70,48 @@ def normal(xml: bytes | str) -> str:
     s = re.sub(r"cacheId=\"\d+\"", 'cacheId="N"', s)
     s = re.sub(r'numFmtId="1[6-9]\d"', 'numFmtId="C"', s)  # custom ids depend on the workbook
     return re.sub(r">\s+<", "><", s).strip()
+
+
+def pivot_numbers(
+    rows_data: list[list[Any]],
+    rows: list[str],
+    columns: list[str],
+    values: list[tuple[str, str]],
+    *,
+    subtotals: bool = True,
+    grand_total_row: bool = True,
+    grand_total_column: bool = True,
+    head: list[str] | None = None,
+) -> list[float]:
+    """Every number a pivot shows, worked out with pandas from the test data alone.
+
+    This does not use xlpivot, so it is an independent source for the expected numbers.
+    """
+    import pandas as pd
+
+    df = pd.DataFrame(rows_data, columns=head or HEAD)
+    for f in (*rows, *columns):
+        df[f] = df[f].astype(object).where(df[f].notna(), "(blank)")
+    how = {"sum": "sum", "average": "mean", "count": "count", "min": "min", "max": "max"}
+
+    def prefixes(fields: list[str]) -> list[tuple[Any, ...]]:
+        if len(fields) < 2:
+            return [(v,) for v in df[fields[0]].unique()] if fields else [()]
+        out: list[tuple[Any, ...]] = []
+        for o in df[fields[0]].unique():
+            if subtotals:
+                out.append((o,))
+            out += [(o, i) for i in df[df[fields[0]] == o][fields[1]].unique()]
+        return out
+
+    rps = prefixes(rows) + ([()] if grand_total_row else [])
+    cps = prefixes(columns) + ([()] if columns and grand_total_column else [])
+    found: list[float] = []
+    for rp in rps:
+        for cp in cps:
+            sel = df
+            for f, v in (*zip(rows, rp, strict=False), *zip(columns, cp, strict=False)):
+                sel = sel[sel[f] == v]
+            if len(sel):
+                found += [float(sel[f].agg(how[h])) for f, h in values]
+    return sorted(found)
