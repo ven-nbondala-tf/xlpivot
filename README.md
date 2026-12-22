@@ -13,9 +13,7 @@ openpyxl keeps pivot tables in files it edits, but it has no supported way to cr
 
 openpyxl cannot create a pivot table, and XlsxWriter has no pivot API. The usual alternatives are paid libraries, or driving Excel itself through automation, which needs Excel installed on the machine that builds the file. xlpivot writes the pivot parts directly, so it runs anywhere Python runs, and the file opens in Excel as a normal pivot.
 
-Status: alpha. Tested on Excel for Mac (16.110). Windows checks are in progress.
-
-Tested with: Excel 16.110 for Mac (a manual refresh check of every layout), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel: in progress.
+Status: alpha. Tested with Excel 16.110 for Mac (a manual refresh check of every layout), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
 
 ## Install
 
@@ -104,6 +102,35 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 
 How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
 
+## Roadmap
+
+No dates, only an order. React with a thumbs-up on the matching issue to move something up, or open a feature request.
+
+**Next**
+
+- [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
+- [Two row fields together with a column field, or with several value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/6)
+- [A number format for value fields, such as currency or thousands separators](https://github.com/ven-nbondala-tf/xlpivot/issues/7)
+- [Sort items by value, or in descending order](https://github.com/ven-nbondala-tf/xlpivot/issues/8)
+
+**Later**
+
+- [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
+- [Three or more row or column fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
+- ["Show values as", such as % of grand total](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
+- [True/false values and times in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/12)
+- [Tabular and outline layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/13)
+
+**Before 1.0**
+
+- A stable API, with no breaking changes after 1.0
+- Every supported layout checked in Excel for Mac and Windows
+
+**Not planned**
+
+- .xls and .xlsb files
+- OLAP and Data Model sources
+
 ## Contributing
 
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/CONTRIBUTING.md). A new pivot layout needs a golden file saved by Excel, so open an issue first to agree on the layout.
@@ -124,8 +151,6 @@ For a security problem, see [SECURITY.md](https://github.com/ven-nbondala-tf/xlp
     python -m venv .venv
     .venv/bin/pip install -e ".[dev]"
     .venv/bin/pytest
-
-Supported Python versions: 3.10 to 3.13.
 
 ## License
 

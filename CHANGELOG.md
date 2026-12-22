@@ -11,7 +11,7 @@
 
 - `check` reads a source worksheet's bounds without creating cells, edits workbook XML with an XML parser, refuses files with duplicate part names, and stops reading when a part or the whole file unpacks to too much, and refuses compression methods that Excel files do not use.
 
-## 0.1.2 - 2026-12-21
+## 0.1.2 - 2026-12-21 (not published, included in 0.1.3)
 
 - Write `createdVersion="8"`, the value Excel writes for a pivot built through its menus. The macro-built references had 5, and nothing else differed. A pivot built through the menus also gives a date row label the source column's number format, as xlpivot does.
 - A group with no values at all now shows an empty cell for `sum` and `count`, not 0. Excel does the same after a refresh.
