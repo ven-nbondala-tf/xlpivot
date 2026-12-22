@@ -95,8 +95,9 @@ def test_item_order_numbers_then_text_without_case():
     rows = [["b", 1], ["B", 2], ["A", 3], [10, 4], [2, 5], ["a", 6]]
     wb = workbook(rows, ["Key", "Revenue"])
     add(wb, rows=["Key"])
-    labels = [r[0] for r in grid(wb["Summary"], "A4:A10")]
-    assert labels == [2, 10, "A", "a", "B", "b", "Grand Total"]
+    labels = [r[0] for r in grid(wb["Summary"], "A4:A8")]
+    # "b" and "B" are one item in Excel, and so are "A" and "a". The first spelling stays.
+    assert labels == [2, 10, "A", "b", "Grand Total"]
 
 
 @pytest.mark.parametrize(

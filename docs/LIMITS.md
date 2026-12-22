@@ -66,6 +66,7 @@ These raise `UnsupportedPivotFeature`.
 
 - The source is copied when you call `add`. Add every pivot for one source before you change the source.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
+- Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
 - `average`, `min` and `max` raise an error for a group that has no numbers. Excel shows an error or an empty cell there.
 - A pivot is not resized after it is written. Excel grows it when the source grows.

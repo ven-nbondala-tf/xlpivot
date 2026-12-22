@@ -167,6 +167,36 @@ def test_two_pivots(tmp_path):
             "calculated fields",
         ),
         (
+            "xl/pivotTables/pivotTable1.xml",
+            'dataCaption="Values"',
+            'dataCaption="Values" rowHeaderCaption="Area"',
+            "header was renamed",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            '<pivotField axis="axisRow" showAll="0">',
+            '<pivotField axis="axisRow" compact="0" outline="0" showAll="0">',
+            "not the compact one",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            '<pivotField axis="axisRow" showAll="0">',
+            '<pivotField axis="axisRow" sortType="descending" showAll="0">',
+            "descending",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            'dataCaption="Values"',
+            'dataCaption="Values" dataOnRows="1"',
+            "down the rows",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            '<rowFields count="1"><field x="0"/>',
+            '<rowFields count="2"><field x="0"/><field x="-2"/>',
+            "down the rows",
+        ),
+        (
             "xl/pivotCache/pivotCacheDefinition1.xml",
             'type="worksheet"',
             'type="external"',

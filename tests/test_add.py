@@ -7,6 +7,7 @@ import zipfile
 import openpyxl
 import pytest
 from helpers import as_table, workbook
+from openpyxl.worksheet.table import Table
 
 import xlpivot
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
@@ -362,3 +363,24 @@ def test_pivot_too_close_to_the_sheet_edge():
             values={"Revenue": "sum"},
             name="P",
         )
+
+
+def test_text_that_differs_only_in_case_is_one_item():
+    wb = workbook()
+    wb["Data"]["A3"].value = "east"
+    wb["Data"]["A4"].value = "EAST"
+    add(wb)
+    ws = wb["Summary"]
+    labels = [ws.cell(r, 1).value for r in range(4, 8)]
+    assert labels == ["East", "North", "West", "Grand Total"]
+    assert ws["B4"].value == 570  # all four East rows, as Excel groups them
+
+
+def test_pivot_over_an_excel_table_is_refused():
+    wb = workbook()
+    ws = wb["Summary"]
+    ws.append(["A", "B"])
+    ws.append([1, 2])
+    ws.add_table(Table(displayName="Notes", ref="A1:B2"))
+    with pytest.raises(PivotValidationError, match="Excel table 'Notes'"):
+        add(wb, target="B2")

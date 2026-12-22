@@ -140,6 +140,9 @@ def read_source(source: Any, wb: Workbook) -> Source:
         for i, v in enumerate(values):
             columns[i].append(v)
 
+    for column in columns:
+        _merge_case(column)
+
     out = Source(
         sheet=ws.title,
         ref=None if table else _ref(bounds),
@@ -154,6 +157,14 @@ def read_source(source: Any, wb: Workbook) -> Source:
         fmt = ws.cell(r0 + 1 + first, col).number_format if first is not None else "General"
         out.formats.append(fmt)
     return out
+
+
+def _merge_case(column: list[Any]) -> None:
+    """Text that differs only in case is one item in Excel. Keep the first spelling seen."""
+    first: dict[str, str] = {}
+    for i, v in enumerate(column):
+        if isinstance(v, str):
+            column[i] = first.setdefault(v.lower(), v)
 
 
 def _cell_value(cell: Any, header: str) -> Any:

@@ -123,6 +123,13 @@ def add(
             "The pivot would overlap its source data. Choose a target outside the source range, "
             "for example on another sheet."
         )
+    for table in ws.tables.values():
+        t0, t1, t2, t3 = range_boundaries(table.ref)
+        if not (right < t0 or col0 > t2 or bottom < t1 or top > t3):
+            raise PivotValidationError(
+                f"The pivot would overlap the Excel table {table.displayName!r}. "
+                "Excel does not allow that, so choose a target outside the table."
+            )
     pivots = _workbook_pivots(wb)
     if any(p.name.casefold() == spec.name.casefold() for p in pivots):
         raise PivotValidationError(f"The workbook already has a pivot named {spec.name!r}.")

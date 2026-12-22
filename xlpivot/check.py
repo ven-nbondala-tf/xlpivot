@@ -227,7 +227,23 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
                 raise _NotChecked("a filter field has one item selected")
     if any(f.get("formula") for f in cache.iter(_M + "cacheField")):
         raise _NotChecked("the pivot uses calculated fields")
+    if root.get("dataOnRows") == "1":
+        raise _NotChecked("the values are laid out down the rows")
+    for attr in ("rowHeaderCaption", "colHeaderCaption"):
+        if root.get(attr):
+            raise _NotChecked("a header was renamed")
+    if root.get("compact") == "0" or root.get("outline") == "0":
+        raise _NotChecked("the layout is not the compact one")
+    for pf in root.iter(_M + "pivotField"):
+        if pf.get("compact") == "0" or pf.get("outline") == "0":
+            raise _NotChecked("the layout is not the compact one")
+        if pf.get("sortType", "manual") not in ("manual", "ascending"):
+            raise _NotChecked("items are sorted in descending order")
+        if pf.get("subtotalTop") == "0" or pf.get("insertBlankRow") == "1":
+            raise _NotChecked("the layout has subtotals at the bottom or blank rows")
     rows = fields("rowFields")
+    if -2 in rows:
+        raise _NotChecked("the values are laid out down the rows")
     cols = [c for c in fields("colFields") if c != -2]
     pages = fields("pageFields")
     if not rows:
