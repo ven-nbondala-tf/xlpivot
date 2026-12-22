@@ -130,10 +130,13 @@ def test_empty_cross_cell_is_blank():
     assert grid(wb["Summary"], "A5:D6") == [["x", 1, None, 1], ["y", None, 2, 2]]
 
 
-def test_sum_of_blank_group_is_zero():
+def test_sum_and_count_of_blank_group_are_empty_cells():
+    """Excel leaves the cell empty. Confirmed by refreshing a file in Excel 16.110.2."""
     wb = workbook([["x", None], ["y", 5]], ["Key", "Revenue"])
-    add(wb, rows=["Key"])
-    assert wb["Summary"]["B4"].value == 0
+    add(wb, rows=["Key"], values=[("Revenue", "sum"), ("Revenue", "count")])
+    ws = wb["Summary"]
+    assert [ws["B4"].value, ws["C4"].value] == [None, None]
+    assert [ws["B5"].value, ws["C5"].value] == [5, 1]
 
 
 def test_average_of_blank_group_is_refused():

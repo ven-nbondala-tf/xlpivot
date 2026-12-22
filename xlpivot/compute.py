@@ -67,10 +67,12 @@ def _number(value: float | int) -> float | int:
 
 def aggregate(how: str, values: list[Any], field_name: str) -> Any:
     """Aggregate the non-blank values of one group the way Excel does."""
+    if how in ("count", "sum") and not values:
+        return None  # Excel leaves the cell empty when a group has no values at all
     if how == "count":
         return len(values)
     if how == "sum":
-        return _number(sum(values)) if values else 0
+        return _number(sum(values))
     if not values:
         raise UnsupportedPivotFeature(
             f"a group with no numbers for {how!r} of {field_name!r}",

@@ -72,7 +72,7 @@ These raise `UnsupportedPivotFeature`.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
 - Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
-- `average`, `min` and `max` raise an error for a group that has no numbers. Excel shows an error or an empty cell there.
+- A group with no values at all shows an empty cell for `sum` and `count`, as Excel does after a refresh. `average`, `min` and `max` raise an error for such a group, because their Excel display has not been checked.
 - A pivot is not resized after it is written. Excel grows it when the source grows.
 - The cache is written as Excel writes it, with the records included. The file does not refresh when it opens unless you pass `refresh_on_open=True`.
 
