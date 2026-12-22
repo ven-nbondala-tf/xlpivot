@@ -11,7 +11,7 @@ from typing import Any
 
 from openpyxl.cell.cell import Cell
 from openpyxl.styles import Alignment
-from openpyxl.styles.numbers import BUILTIN_FORMATS_REVERSE
+from openpyxl.styles.numbers import BUILTIN_FORMATS_REVERSE, is_date_format
 from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -64,11 +64,31 @@ def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
 
 
 def _numfmt_id(wb: Workbook, fmt: str) -> int:
-    """The id the saved workbook gives to a number format, as pivot caches refer to it."""
+    """The id the saved workbook gives to a number format, for caches and value fields."""
     builtin = BUILTIN_FORMATS_REVERSE.get(fmt)
     if builtin is not None:
         return int(builtin)
     return 164 + int(wb._number_formats.add(fmt))
+
+
+def _value_formats(
+    number_format: str | Sequence[str | None] | None, count: int
+) -> tuple[str | None, ...]:
+    """Resolve formats in value order, including two aggregations of the same column."""
+    if number_format is None or isinstance(number_format, str):
+        formats = (number_format,) * count
+    elif isinstance(number_format, Sequence) and len(number_format) == count:
+        formats = tuple(number_format)
+    else:
+        raise PivotValidationError("Pass one number_format or one entry per value field.")
+    for fmt in formats:
+        if fmt is None:
+            continue
+        if not isinstance(fmt, str) or not fmt.strip() or any(ord(ch) < 32 for ch in fmt):
+            raise PivotValidationError("Each number_format must be non-empty text or None.")
+        if is_date_format(fmt):
+            raise PivotValidationError("Use a numeric number_format, not a date or time format.")
+    return formats
 
 
 def _workbook_pivots(wb: Workbook) -> list[Any]:
@@ -97,12 +117,14 @@ def add(
     subtotals: bool = True,
     style: str = DEFAULT_STYLE,
     refresh_on_open: bool = False,
+    number_format: str | Sequence[str | None] | None = None,
 ) -> PivotInfo:
     """Add a pivot table to a workbook.
 
     ``source`` is a worksheet (its used range), a ``(worksheet, "A1:F13")`` pair, a string like
     ``"Data!A1:F13"``, or the name of an Excel table. ``target`` is the top-left cell of the
-    pivot. The request is checked before anything is written to the workbook.
+    pivot. Pass one Excel ``number_format`` for all values, or a sequence in ``values`` order
+    with ``None`` for fields to leave alone. The request is checked before anything is written.
     """
     spec = build_spec(
         name=name,
@@ -115,6 +137,7 @@ def add(
         subtotals=subtotals,
         style=style,
     )
+    formats = _value_formats(number_format, len(spec.values))
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
     snapshot = read_source(source, wb)
@@ -185,6 +208,9 @@ def add(
     for field in (*spec.rows, *spec.columns, *spec.filters):
         cache.axis_fields.setdefault(field, None)
 
+    layout.value_numfmt_ids = {
+        k: _numfmt_id(wb, fmt) for k, fmt in enumerate(formats) if fmt is not None
+    }
     for i, line in enumerate(layout.grid):
         for j, value in enumerate(line):
             if value is not None:
@@ -193,6 +219,10 @@ def add(
                 if isinstance(value, dt.datetime):
                     written.number_format = snapshot.formats[snapshot.index(spec.rows[0])]
                     written.alignment = Alignment(horizontal="left")
+                elif i >= layout.first_data_row and j > 0:
+                    fmt = formats[layout.value_indices[j - 1]]
+                    if fmt is not None:
+                        written.number_format = fmt
     for i, line in enumerate(layout.page):
         for j, value in enumerate(line):
             ws.cell(top + i, col0 + j).value = value

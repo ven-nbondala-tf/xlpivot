@@ -8,6 +8,7 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 - Source: a worksheet's used range with a header row, an explicit range, or an Excel table by name.
 - Fields: one or two row fields, up to two column fields, one or more value fields, and up to two filter fields. See the shapes below for the combinations.
 - Aggregations: sum, count, average, min and max.
+- Value fields accept built-in and custom Excel number formats. Use numeric formats, not dates or times: openpyxl would read those numbers back as dates or times. xlpivot does not validate the full Excel format syntax.
 - Grand totals: on by default, each one can be turned off.
 - Layout: a name, a target cell and one built-in pivot style.
 - Source values: text, numbers, dates and blanks. A date column can be the only row field, when every value is a whole day with no blanks. Any other date column must not be a column, filter or value field.
@@ -78,6 +79,7 @@ These raise `UnsupportedPivotFeature`.
 
 ## Not yet tested
 
+- Value field number formats after a manual refresh in Excel. The automated tests check the saved field definitions and the cell formats read back by openpyxl.
 - Excel on Windows. The reference files come from Excel 16.110.2 on a Mac. Windows Excel must be checked before version 1.0.
 - CI runs the tests on Python 3.10, 3.11, 3.12 and 3.13, with openpyxl 3.1.0 and the newest 3.1.x, and the LibreOffice tests in their own job.
 - Files with much more than 100,000 source rows. With 100,000 rows and two pivots on one source, adding a pivot takes about one to three seconds, saving about one to seven seconds, and `xlpivot.check` a few seconds to about 20 seconds, depending on the machine. A Mac was quicker than a 2-core Linux machine.

@@ -2,6 +2,7 @@
 
 import datetime as dt
 import io
+import xml.etree.ElementTree as ET
 import zipfile
 
 import openpyxl
@@ -399,6 +400,61 @@ def test_values_as_a_list_allow_two_aggregations_of_one_field():
     ws = wb["Summary"]
     assert [c.value for c in ws[3]][:3] == ["Row Labels", "Sum of Revenue", "Count of Revenue"]
     assert [c.value for c in ws[4]][:3] == ["East", 570, 4]
+
+
+def test_number_formats_survive_save_and_reload(tmp_path):
+    wb = workbook()
+    wb["Data"]["E2"].number_format = "0.0000"  # already a custom format in this workbook
+    currency = '"USD" #,##0.00'
+    add(
+        wb,
+        columns=["Quarter"],
+        values=[("Revenue", "sum"), ("Revenue", "count")],
+        number_format=[currency, "#,##0"],
+    )
+    path = tmp_path / "formatted.xlsx"
+    wb.save(path)
+
+    with zipfile.ZipFile(path) as book:
+        styles = ET.fromstring(book.read("xl/styles.xml"))
+        custom = styles.findall("{*}numFmts/{*}numFmt")
+        currency_id = next(f.get("numFmtId") for f in custom if f.get("formatCode") == currency)
+        pivot = ET.fromstring(book.read("xl/pivotTables/pivotTable1.xml"))
+        fields = pivot.findall("{*}dataFields/{*}dataField")
+        assert [f.get("numFmtId") for f in fields] == [currency_id, "3"]
+
+    saved = openpyxl.load_workbook(path)
+    assert saved["Data"]["E2"].number_format == "0.0000"
+    ws = saved["Summary"]
+    assert ws["B5"].number_format == ws["A6"].number_format == "General"
+    for row in ws["B6:G9"]:  # Q1, Q2 and totals, including the grand total row
+        assert [c.number_format for c in row] == [currency, "#,##0"] * 3
+    assert (ws["F9"].value, ws["G9"].value) == (1770, 12)
+
+
+def test_number_format_is_per_pivot_even_with_a_shared_cache():
+    wb = workbook()
+    add(wb, rows=["Region", "Product"], number_format="#,##0.00")
+    add(
+        wb,
+        target="E3",
+        name="Q",
+        values={"Revenue": "sum", "Units": "sum"},
+        number_format=[None, "0"],
+    )
+    ws = wb["Summary"]
+    assert ws["B4"].number_format == ws["B5"].number_format == "#,##0.00"  # subtotal and item
+    assert ws["F4"].number_format == "General"
+    assert ws["G4"].number_format == "0"
+
+
+@pytest.mark.parametrize("bad", ["", "yyyy-mm-dd", 3, ["0", "0.00"], [False]])
+def test_invalid_number_format_leaves_workbook_alone(bad):
+    wb = workbook()
+    with pytest.raises(PivotValidationError, match="number_format"):
+        add(wb, number_format=bad)
+    assert wb["Summary"]["A3"].value is None
+    assert wb["Summary"]._pivots == []
 
 
 def test_same_value_twice_is_refused():

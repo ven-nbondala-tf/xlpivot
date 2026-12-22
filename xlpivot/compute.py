@@ -52,6 +52,8 @@ class Layout:
     col_groups: list[tuple[Any, list[Any]]]  # the same for columns (empty without a column field)
     first_header_row: int
     first_data_row: int
+    value_indices: list[int]  # value field for each data column, including totals
+    value_numfmt_ids: dict[int, int] = field(default_factory=dict)  # per pivot, not per cache
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
 
     @property
@@ -249,6 +251,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         col_groups=col_groups,
         first_header_row=first_header_row,
         first_data_row=first_data_row,
+        value_indices=[k for _, k, _ in dcols],
         page=page,
     )
 

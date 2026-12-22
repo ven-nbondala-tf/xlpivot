@@ -139,11 +139,13 @@ def table_xml(
         loc_page = f' rowPageCount="{n}" colPageCount="1"'
 
     data = []
-    for f, how in spec.values:
+    for k, (f, how) in enumerate(spec.values):
         sub = f' subtotal="{_SUBTOTAL[how]}"' if how in _SUBTOTAL else ""
+        fmt_id = layout.value_numfmt_ids.get(k)
+        fmt = f' numFmtId="{fmt_id}"' if fmt_id is not None else ""
         data.append(
             f'<dataField name="{esc(spec.data_caption(f, how))}" fld="{source.index(f)}"'
-            f'{sub} baseField="0" baseItem="0"/>'
+            f'{sub}{fmt} baseField="0" baseItem="0"/>'
         )
 
     totals = ""

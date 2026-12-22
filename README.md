@@ -44,15 +44,18 @@ A fuller call, with a column field and a filter:
         name="RevenueByRegion",
     )
 
-A field can have two aggregations. Pass `values` as a list of pairs:
+A field can have two aggregations. Pass `values` as a list of pairs. Here the sum shows dollars and the count shows whole numbers:
 
     xlpivot.add(
         wb["Data"],
         target=wb["Summary"]["A3"],
         rows=["Region"],
         values=[("Revenue", "sum"), ("Revenue", "count")],
+        number_format=['"$"#,##0.00', "#,##0"],
         name="RevenueAndCount",
     )
+
+Pass `number_format="#,##0.00"` to use one Excel format for all values, or a list in the same order as `values`. Use `None` in the list to leave a field alone. The format applies to the pivot's value fields and their cells, including totals. It does not change the source or round the stored numbers.
 
 Options: `grand_total_row=False` and `grand_total_column=False` remove the totals, `style="PivotStyleMedium9"` picks a built-in style, and `refresh_on_open=True` makes Excel refresh when the file opens. `refresh_on_open` defaults to `False`: Excel shows the stored values, which match a refresh in our checks, until someone refreshes.
 
@@ -110,7 +113,6 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Two row fields together with a column field, or with several value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/6)
-- [A number format for value fields, such as currency or thousands separators](https://github.com/ven-nbondala-tf/xlpivot/issues/7)
 - [Sort items by value, or in descending order](https://github.com/ven-nbondala-tf/xlpivot/issues/8)
 
 **Later**

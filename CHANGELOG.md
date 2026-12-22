@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `add` accepts `number_format` for all value fields or one format per field, including subtotals and grand totals.
+
 ## 0.1.4 - 2026-12-21
 
 - README: why xlpivot exists, badges, a `values` list example, the tested platforms, and how to report a problem.
