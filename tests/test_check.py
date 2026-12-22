@@ -6,6 +6,7 @@ import pytest
 from helpers import as_table, workbook
 
 import xlpivot
+from xlpivot.errors import PivotValidationError
 
 
 def make(tmp_path, build=None, name="a.xlsx"):
@@ -305,10 +306,27 @@ def test_numbers_are_compared_with_a_tolerance(tmp_path):
 def test_a_file_that_unpacks_to_too_much_is_not_checked(tmp_path, monkeypatch):
     import sys
 
-    from xlpivot.errors import PivotValidationError
-
     check_module = sys.modules["xlpivot.check"]
     path = make(tmp_path)
     monkeypatch.setattr(check_module, "MAX_UNPACKED", 100)
     with pytest.raises(PivotValidationError, match="2 GB"):
+        xlpivot.check(path)
+
+
+def test_a_part_that_unpacks_to_more_than_it_declares_is_stopped(tmp_path, monkeypatch):
+    import sys
+
+    path = make(tmp_path)
+    check_module = sys.modules["xlpivot.check"]
+    monkeypatch.setattr(check_module, "MAX_PART", 50)
+    # The declared total is small enough, but one real part is larger than the part limit.
+    with pytest.raises(PivotValidationError, match="2 GB"):
+        xlpivot.check(path)
+
+
+def test_two_parts_with_one_name_are_refused(tmp_path):
+    path = make(tmp_path)
+    with zipfile.ZipFile(path, "a") as z, pytest.warns(UserWarning):
+        z.writestr("xl/workbook.xml", "<x/>")
+    with pytest.raises(PivotValidationError, match="same name"):
         xlpivot.check(path)

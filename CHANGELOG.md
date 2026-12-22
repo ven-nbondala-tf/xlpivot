@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `check` reads a source worksheet's bounds without creating cells, edits workbook XML with an XML parser, refuses files with duplicate part names, and stops reading when a part or the whole file unpacks to too much.
+
 ## 0.1.2 - 2026-12-21
 
 - Write `createdVersion="8"`, the value Excel writes for a pivot built through its menus. The macro-built references had 5, and nothing else differed.

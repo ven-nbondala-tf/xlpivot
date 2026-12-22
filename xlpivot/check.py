@@ -74,7 +74,7 @@ class _NotChecked(Exception):
     pass
 
 
-def _targets(z: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
+def _targets(z: _Archive, part: str) -> dict[str, tuple[str, str]]:
     """Relationship id -> (type, resolved part name) for one part."""
     rels = posixpath.join(posixpath.dirname(part), "_rels", posixpath.basename(part) + ".rels")
     if rels not in z.namelist():
@@ -100,7 +100,7 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     """
     path = os.fspath(path)
     reports: list[PivotReport] = []
-    with zipfile.ZipFile(path) as z:
+    with _Archive(path) as z:
         wb_part = "xl/workbook.xml"
         wb_rels = _targets(z, wb_part)
         sheets = [
@@ -133,19 +133,47 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     return CheckReport(path, reports)
 
 
-MAX_UNPACKED = 2_000_000_000  # bytes, for the whole file
+MAX_UNPACKED = 2_000_000_000  # bytes, for everything read from one file
+MAX_PART = 500_000_000  # bytes, for one part
 
 
-def _without_pivots(z: zipfile.ZipFile) -> bytes:
+class _Archive:
+    """A zip file that refuses duplicate names and counts the bytes it really unpacks."""
+
+    def __init__(self, path: str) -> None:
+        self._zip = zipfile.ZipFile(path)
+        names = self._zip.namelist()
+        if len(names) != len(set(names)):
+            raise PivotValidationError("The file has two parts with the same name.")
+        if sum(i.file_size for i in self._zip.infolist()) > MAX_UNPACKED:
+            raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
+        self.used = 0
+
+    def __enter__(self) -> _Archive:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._zip.close()
+
+    def namelist(self) -> list[str]:
+        return self._zip.namelist()
+
+    def read(self, name: str) -> bytes:
+        with self._zip.open(name) as handle:
+            data = handle.read(MAX_PART + 1)
+        self.used += len(data)
+        if len(data) > MAX_PART or self.used > MAX_UNPACKED:
+            raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
+        return data
+
+
+def _without_pivots(z: _Archive) -> bytes:
     """The same workbook with its pivot parts removed, so that it loads quickly."""
-    if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
-        raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
     for prefix, uri in _NAMESPACES.items():
         ET.register_namespace(prefix, uri)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
-        for info in z.infolist():
-            name = info.filename
+        for name in z.namelist():
             if name.startswith(("xl/pivotTables/", "xl/pivotCache/")):
                 continue
             data = z.read(name)
@@ -175,7 +203,7 @@ _NAMESPACES = {
 
 
 def _check_one(
-    z: zipfile.ZipFile, sheet: str, part: str, stored: Any, values: Any, sources: dict[str, Any]
+    z: _Archive, sheet: str, part: str, stored: Any, values: Any, sources: dict[str, Any]
 ) -> PivotReport:
     root = ET.fromstring(z.read(part))
     name = root.get("name", part)
