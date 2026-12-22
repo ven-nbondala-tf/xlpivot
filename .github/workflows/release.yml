@@ -28,6 +28,12 @@ jobs:
       - run: pip install build twine
       - run: python -m build
       - run: twine check --strict dist/*
+      - name: Install the wheel in a clean environment and import it
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/clean/bin/python -I -c "import xlpivot; print(xlpivot.__version__)"
       - uses: actions/upload-artifact@v4
         with:
           name: dist

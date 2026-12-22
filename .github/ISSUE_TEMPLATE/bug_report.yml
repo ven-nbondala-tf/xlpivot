@@ -1,0 +1,37 @@
+name: Bug report
+description: xlpivot raised an error, wrote a wrong number, or Excel showed a repair message
+labels: [bug]
+body:
+  - type: input
+    id: excel
+    attributes:
+      label: Excel version and platform
+      description: For example Excel 16.110 for Mac, or Excel for Windows 365. Write "not opened in Excel" if that applies.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: xlpivot and openpyxl versions
+      description: Run `pip show xlpivot openpyxl`.
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: The exact error or repair message
+      description: Copy the full traceback, or the exact words Excel showed.
+    validations:
+      required: true
+  - type: textarea
+    id: call
+    attributes:
+      label: The xlpivot.add call
+      description: The call you ran, with the field names and options.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: A small file that shows the problem
+      description: Attach a small .xlsx with no private data, or describe how to build one.

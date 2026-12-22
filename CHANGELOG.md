@@ -1,12 +1,19 @@
 # Changelog
 
-## 0.1.3 - 2026-12-22
+## 0.1.4 - 2026-12-21
+
+- README: why xlpivot exists, badges, a `values` list example, the tested platforms, and how to report a problem.
+- Add `SECURITY.md`, `CONTRIBUTING.md`, issue templates and a Dependabot configuration for GitHub Actions.
+- PyPI metadata: more keywords, a Documentation and a Source link, and an audience classifier.
+- The release workflow installs the built wheel in a clean environment and imports it before it publishes.
+
+## 0.1.3 - 2026-12-21
 
 - `check` reads a source worksheet's bounds without creating cells, edits workbook XML with an XML parser, refuses files with duplicate part names, and stops reading when a part or the whole file unpacks to too much, and refuses compression methods that Excel files do not use.
 
 ## 0.1.2 - 2026-12-21
 
-- Write `createdVersion="8"`, the value Excel writes for a pivot built through its menus. The macro-built references had 5, and nothing else differed.
+- Write `createdVersion="8"`, the value Excel writes for a pivot built through its menus. The macro-built references had 5, and nothing else differed. A pivot built through the menus also gives a date row label the source column's number format, as xlpivot does.
 - A group with no values at all now shows an empty cell for `sum` and `count`, not 0. Excel does the same after a refresh.
 - Text that differs only in case ("East" and "east") is now one item, as Excel groups it. The first spelling stays.
 - `check` reports "not checked" instead of "stale" for pivots with a renamed header, tabular layout, descending item order or values laid out down the rows.

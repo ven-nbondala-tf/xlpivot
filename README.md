@@ -1,20 +1,27 @@
 # xlpivot
 
 [![PyPI version](https://img.shields.io/pypi/v/xlpivot.svg)](https://pypi.org/project/xlpivot/)
-
-Package on PyPI: https://pypi.org/project/xlpivot/
+[![CI](https://github.com/ven-nbondala-tf/xlpivot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ven-nbondala-tf/xlpivot/actions/workflows/ci.yml)
+[![Python versions](https://img.shields.io/pypi/pyversions/xlpivot.svg)](https://pypi.org/project/xlpivot/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/ven-nbondala-tf/xlpivot/blob/main/LICENSE)
 
 Add native, interactive Excel pivot tables to workbooks built with openpyxl.
 
 openpyxl keeps pivot tables in files it edits, but it has no supported way to create one. xlpivot adds that, and writes the numbers into the cells too, so tools that never open Excel still see the real totals.
 
+## Why
+
+openpyxl cannot create a pivot table, and XlsxWriter has no pivot API. The usual alternatives are paid libraries, or driving Excel itself through automation, which needs Excel installed on the machine that builds the file. xlpivot writes the pivot parts directly, so it runs anywhere Python runs, and the file opens in Excel as a normal pivot.
+
 Status: alpha. Tested on Excel for Mac (16.110). Windows checks are in progress.
+
+Tested with: Excel 16.110 for Mac (a manual refresh check of every layout), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel: in progress.
 
 ## Install
 
     pip install xlpivot
 
-Requires Python 3.10+ and openpyxl 3.1+.
+Requires Python 3.10 to 3.13 and openpyxl 3.1.x.
 
 ## Five-line example
 
@@ -34,24 +41,28 @@ A fuller call, with a column field and a filter:
         target=wb["Summary"]["A5"],      # top-left cell of the pivot
         rows=["Region"],
         columns=["Quarter"],
-        values={"Revenue": "sum"},       # sum, count, average, min, max
-        filters=["Channel"],             # shown above the pivot, so leave two empty rows
+        values={"Revenue": "sum"},       # sum, count, average, min, max; or a list of (field, aggregation) pairs
+        filters=["Channel"],             # filters sit above the target: leave one row per filter, plus one empty row
         name="RevenueByRegion",
+    )
+
+A field can have two aggregations. Pass `values` as a list of pairs:
+
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A3"],
+        rows=["Region"],
+        values=[("Revenue", "sum"), ("Revenue", "count")],
+        name="RevenueAndCount",
     )
 
 Options: `grand_total_row=False` and `grand_total_column=False` remove the totals, `style="PivotStyleMedium9"` picks a built-in style, and `refresh_on_open=True` makes Excel refresh when the file opens. `refresh_on_open` defaults to `False`: Excel shows the stored values, which match a refresh in our checks, until someone refreshes.
 
-## Before and after
+`xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
-Without xlpivot, a summary on a sheet is either typed values or formulas you maintain by hand.
+## Read the totals with pandas
 
-[Screenshot to add: the Data sheet with the raw rows]
-
-With xlpivot, the Summary sheet holds a pivot table. It has the numbers already, and Excel users can drag fields, filter and refresh.
-
-[Screenshot to add: the Summary sheet with the pivot and the Fields pane]
-
-The same file read by pandas shows the real totals, because the cells hold them:
+A file written by xlpivot read by pandas shows the real totals, because the cells hold them:
 
     >>> pandas.read_excel("sales.xlsx", sheet_name="Summary", header=None, skiprows=2, usecols="A:B")
                 0               1
@@ -92,6 +103,21 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 - [examples/excel_table_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/excel_table_source.py): an Excel table as the source
 
 How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/CONTRIBUTING.md). A new pivot layout needs a golden file saved by Excel, so open an issue first to agree on the layout.
+
+## Reporting a problem
+
+Open an issue and include:
+
+- the Excel version and platform (for example Excel 16.110 for Mac, or Excel for Windows)
+- the xlpivot and openpyxl versions (`pip show xlpivot openpyxl`)
+- the exact error, or the exact words of Excel's repair message
+- a small file that shows the problem, with no private data
+
+For a security problem, see [SECURITY.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/SECURITY.md) and do not open a public issue.
 
 ## Development
 
