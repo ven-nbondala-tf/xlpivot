@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -41,15 +42,24 @@ def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
             raise PivotValidationError("The target cell must belong to a normal worksheet.")
         return ws, target.row, target.column
     if isinstance(target, str) and "!" in target:
-        wb = source.parent if isinstance(source, Worksheet) else None
-        if wb is None:
+        if isinstance(source, Worksheet):
+            wb = source.parent
+        elif isinstance(source, tuple) and source and isinstance(source[0], Worksheet):
+            wb = source[0].parent
+        else:
             raise PivotValidationError(
-                "Pass the target as a cell, for example wb['Summary']['A3']."
+                "Pass the target as a cell, for example wb['Summary']['A3']. "
+                "A text target such as 'Summary!A3' works when the source is a worksheet."
             )
         sheet, ref = target.rsplit("!", 1)
-        ws = wb[sheet.strip("'")]
-        cell = ws[ref.replace("$", "")]
-        return ws, cell.row, cell.column
+        sheet = sheet.strip("'").replace("''", "'") if sheet.startswith("'") else sheet
+        if sheet not in wb.sheetnames:
+            raise PivotValidationError(f"The workbook has no sheet named {sheet!r}.")
+        clean = ref.replace("$", "")
+        if not re.fullmatch(r"[A-Za-z]{1,3}\d+", clean):
+            raise PivotValidationError(f"{ref!r} is not a single cell such as 'A3'.")
+        cell = wb[sheet][clean.upper()]
+        return wb[sheet], cell.row, cell.column
     raise PivotValidationError("The target must be a cell, for example wb['Summary']['A3'].")
 
 
@@ -79,7 +89,7 @@ def add(
     target: Any,
     rows: Sequence[str],
     columns: Sequence[str] = (),
-    values: Mapping[str, str],
+    values: Mapping[str, str] | Sequence[tuple[str, str]],
     filters: Sequence[str] = (),
     name: str,
     grand_total_row: bool = True,
@@ -108,7 +118,6 @@ def add(
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
     snapshot = read_source(source, wb)
-    snapshot.numfmt_ids = [_numfmt_id(wb, fmt) for fmt in snapshot.formats]
     for field in spec.fields():
         snapshot.index(field)
     layout = compute(spec, snapshot, row0)
@@ -130,6 +139,17 @@ def add(
                 f"The pivot would overlap the Excel table {table.displayName!r}. "
                 "Excel does not allow that, so choose a target outside the table."
             )
+    for merged in ws.merged_cells.ranges:
+        if not (
+            right < merged.min_col
+            or col0 > merged.max_col
+            or bottom < merged.min_row
+            or top > merged.max_row
+        ):
+            raise PivotValidationError(
+                f"The pivot would overlap the merged cells {merged.coord}. "
+                "Unmerge them or choose another target."
+            )
     pivots = _workbook_pivots(wb)
     if any(p.name.casefold() == spec.name.casefold() for p in pivots):
         raise PivotValidationError(f"The workbook already has a pivot named {spec.name!r}.")
@@ -146,6 +166,7 @@ def add(
                     "Choose an empty area for the pivot."
                 )
 
+    snapshot.numfmt_ids = [_numfmt_id(wb, fmt) for fmt in snapshot.formats]
     caches: dict[tuple[str, str], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
     cache = caches.get(snapshot.key)
     if cache is not None:

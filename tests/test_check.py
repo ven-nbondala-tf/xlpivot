@@ -197,6 +197,36 @@ def test_two_pivots(tmp_path):
             "down the rows",
         ),
         (
+            "xl/pivotTables/pivotTable1.xml",
+            'dataCaption="Values"',
+            'dataCaption="Values" grandTotalCaption="All"',
+            "header was renamed",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            'dataCaption="Values"',
+            'dataCaption="Values" missingCaption="-"',
+            "header was renamed",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            'dataCaption="Values"',
+            'dataCaption="Values" errorCaption="n/a"',
+            "header was renamed",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            '<item x="0"/><item x="2"/><item x="1"/>',
+            '<item x="1"/><item x="2"/><item x="0"/>',
+            "different order",
+        ),
+        (
+            "xl/pivotTables/pivotTable1.xml",
+            '<item x="0"/><item x="2"/><item x="1"/>',
+            '<item n="Eastern" x="0"/><item x="2"/><item x="1"/>',
+            "renamed",
+        ),
+        (
             "xl/pivotCache/pivotCacheDefinition1.xml",
             'type="worksheet"',
             'type="external"',

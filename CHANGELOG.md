@@ -5,7 +5,16 @@
 - Text that differs only in case ("East" and "east") is now one item, as Excel groups it. The first spelling stays.
 - `check` reports "not checked" instead of "stale" for pivots with a renamed header, tabular layout, descending item order or values laid out down the rows.
 - Refuse a pivot that would overlap an Excel table, because Excel does not allow that.
-- Include the golden test data in the source package, so its tests pass.
+- Include the golden test data in the source package, so its tests pass, and run the tests from the unpacked source package in CI.
+- Refuse a pivot that would overlap merged cells.
+- `values` also accepts a list of `(field, aggregation)` pairs, so one field can have two aggregations.
+- Clear errors for a pivot name that is not text or holds a control character, for values of the wrong shape, and for a text target with an unknown sheet or a cell range.
+- A worksheet source ignores empty rows and columns at the end of the used range.
+- Adding a pivot that is refused no longer adds number formats to the workbook.
+- `check` is about six times faster on large files, and reports "not checked" for renamed totals captions, renamed items and items in a different order.
+- Pin openpyxl to 3.1.x.
+- The release workflow runs ruff, mypy and the tests before it builds. CI runs the LibreOffice tests.
+- Hints on source errors say how to leave a column out.
 
 ## 0.1.1 - 2026-12-21
 

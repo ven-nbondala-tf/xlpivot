@@ -64,6 +64,10 @@ These raise `UnsupportedPivotFeature`.
 
 ## Behaviour to know
 
+- A workbook that is loaded again does not remember its earlier xlpivot caches. A new pivot added to a loaded file gets its own cache, even when it uses the same source. The file is valid, and Excel keeps the caches apart.
+- A worksheet source ignores empty rows and columns at the end of the used range. Formatting alone does not count as data.
+- openpyxl 3.1.x only. xlpivot uses some openpyxl internals, so a new openpyxl minor version is checked before the limit is raised.
+
 - The source is copied when you call `add`. Add every pivot for one source before you change the source.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
 - Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
@@ -75,5 +79,5 @@ These raise `UnsupportedPivotFeature`.
 ## Not yet tested
 
 - Excel on Windows. The reference files come from Excel 16.110.2 on a Mac. Windows Excel must be checked before version 1.0.
-- Python 3.10 to 3.12. The tests have run on 3.13 only. The CI workflow covers 3.10 to 3.13 and runs after the first push.
-- Files with more than about 100,000 source rows. 100,000 rows with three columns take under two seconds.
+- Python 3.10 to 3.12 on your own machine. The tests have run on 3.13 locally. CI runs them on 3.10, 3.11, 3.12 and 3.13, with the oldest and the newest supported openpyxl, and the LibreOffice tests in their own job.
+- Files with much more than 100,000 source rows. With 100,000 rows and two pivots on one source, `add` takes about one second, saving about one second and `xlpivot.check` about two seconds (on a Mac, Python 3.13).

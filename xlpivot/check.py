@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import math
 import os
 import posixpath
+import re
 import zipfile
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,7 +15,7 @@ from xml.etree import ElementTree as ET
 import openpyxl
 from openpyxl.utils import get_column_letter, range_boundaries
 
-from xlpivot.compute import compute
+from xlpivot.compute import compute, sort_key
 from xlpivot.errors import PivotError, PivotValidationError
 from xlpivot.model import PivotSpec, check_layout
 from xlpivot.source import read_source
@@ -112,14 +114,45 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
                     found.append((name, target))
         if not found:
             return CheckReport(path, [])
-        stored = openpyxl.load_workbook(path)
-        values = openpyxl.load_workbook(path, data_only=True)
+        raw = _without_pivots(z)
+        # openpyxl spends most of its time reading pivot caches, which are not needed here.
+        values = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+        formula_sheets = {
+            name for name, part in sheets if re.search(rb"<f[ >/]", z.read(part)) is not None
+        }
+        loaded: dict[str, Any] = {}
+
+        def stored() -> Any:
+            if "wb" not in loaded:
+                loaded["wb"] = openpyxl.load_workbook(io.BytesIO(raw))
+            return loaded["wb"]
+
+        sources: dict[str, Any] = {}
         for sheet, part in found:
-            reports.append(_check_one(z, sheet, part, stored, values))
+            reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
     return CheckReport(path, reports)
 
 
-def _check_one(z: zipfile.ZipFile, sheet: str, part: str, stored: Any, values: Any) -> PivotReport:
+def _without_pivots(z: zipfile.ZipFile) -> bytes:
+    """The same workbook with its pivot parts removed, so that it loads quickly."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in z.infolist():
+            name = info.filename
+            if name.startswith(("xl/pivotTables/", "xl/pivotCache/")):
+                continue
+            data = z.read(name)
+            if name == "xl/workbook.xml":
+                data = re.sub(rb"<pivotCaches>.*?</pivotCaches>", b"", data, flags=re.S)
+            elif name.startswith("xl/worksheets/_rels/"):
+                data = re.sub(rb'<Relationship [^>]*/pivotTable"[^>]*/>', b"", data)
+            target.writestr(name, data)
+    return out.getvalue()
+
+
+def _check_one(
+    z: zipfile.ZipFile, sheet: str, part: str, stored: Any, values: Any, sources: dict[str, Any]
+) -> PivotReport:
     root = ET.fromstring(z.read(part))
     name = root.get("name", part)
     loc = root.find(_M + "location")
@@ -134,7 +167,9 @@ def _check_one(z: zipfile.ZipFile, sheet: str, part: str, stored: Any, values: A
         cache = ET.fromstring(z.read(cache_parts[0]))
         report.source = _describe_source(cache)
         spec = _read_spec(root, cache)
-        source = _load_source(cache, stored, values)
+        if cache_parts[0] not in sources:
+            sources[cache_parts[0]] = _load_source(cache, stored, values)
+        source = sources[cache_parts[0]]
         layout = compute(spec, source, 10**6)
     except _NotChecked as why:
         report.notes.append(f"Not checked: {why}.")
@@ -152,7 +187,7 @@ def _check_one(z: zipfile.ZipFile, sheet: str, part: str, stored: Any, values: A
     want = f"{get_column_letter(c0)}{r0}:{last}"
     if want != ref:
         report.differences.append(f"The pivot area should be {want}, the file says {ref}.")
-    ws = stored[sheet]
+    ws = values[sheet]
     found_any = False
     for i, line in enumerate(layout.grid):
         for j, expected in enumerate(line):
@@ -201,13 +236,33 @@ def _load_source(cache: ET.Element, stored: Any, values: Any) -> Any:
             source = read_source((sheet, src.get("ref", "")), values)
     except KeyError:
         raise PivotValidationError(f"the source sheet {src.get('sheet')!r} is missing") from None
+    load, formula_sheets = stored
+    if source.sheet not in formula_sheets:
+        return source
     c0, r0, c1, r1 = source.bounds
-    formulas = stored[source.sheet]
+    formulas = load()[source.sheet]
     for row in range(r0 + 1, r1 + 1):
         for col in range(c0, c1 + 1):
             if formulas.cell(row, col).data_type == "f" and sheet.cell(row, col).value is None:
                 raise _NotChecked("the source has formulas with no saved results")
     return source
+
+
+def _kids(node: ET.Element | None) -> list[ET.Element]:
+    return [] if node is None else list(node)
+
+
+def _shared_value(node: ET.Element) -> Any:
+    """A shared item as a Python value, for ordering."""
+    tag = node.tag.removeprefix(_M)
+    raw = node.get("v")
+    if tag == "n" and raw is not None:
+        return float(raw)
+    if tag == "d" and raw is not None:
+        return raw
+    if tag == "s" and raw is not None:
+        return raw
+    return None
 
 
 def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
@@ -229,11 +284,30 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         raise _NotChecked("the pivot uses calculated fields")
     if root.get("dataOnRows") == "1":
         raise _NotChecked("the values are laid out down the rows")
-    for attr in ("rowHeaderCaption", "colHeaderCaption"):
+    for attr in (
+        "rowHeaderCaption",
+        "colHeaderCaption",
+        "grandTotalCaption",
+        "missingCaption",
+        "errorCaption",
+    ):
         if root.get(attr):
             raise _NotChecked("a header was renamed")
     if root.get("compact") == "0" or root.get("outline") == "0":
         raise _NotChecked("the layout is not the compact one")
+    shared = [
+        [_shared_value(v) for v in _kids(f.find(_M + "sharedItems"))]
+        for f in cache.iter(_M + "cacheField")
+    ]
+    for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
+        listed = [i for i in pf.iter(_M + "item") if i.get("t") is None]
+        if any(i.get("n") for i in listed):
+            raise _NotChecked("items were renamed")
+        order = [int(i.get("x", "0")) for i in listed]
+        if order and index < len(shared):
+            expected = sorted(range(len(shared[index])), key=lambda j: sort_key(shared[index][j]))
+            if order != expected[: len(order)] or len(order) != len(expected):
+                raise _NotChecked("the items are in a different order than xlpivot gives them")
     for pf in root.iter(_M + "pivotField"):
         if pf.get("compact") == "0" or pf.get("outline") == "0":
             raise _NotChecked("the layout is not the compact one")

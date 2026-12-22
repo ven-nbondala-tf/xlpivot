@@ -384,3 +384,83 @@ def test_pivot_over_an_excel_table_is_refused():
     ws.add_table(Table(displayName="Notes", ref="A1:B2"))
     with pytest.raises(PivotValidationError, match="Excel table 'Notes'"):
         add(wb, target="B2")
+
+
+def test_pivot_over_merged_cells_is_refused():
+    wb = workbook()
+    wb["Summary"].merge_cells("A3:B3")
+    with pytest.raises(PivotValidationError, match="merged cells A3:B3"):
+        add(wb)
+
+
+def test_values_as_a_list_allow_two_aggregations_of_one_field():
+    wb = workbook()
+    add(wb, values=[("Revenue", "sum"), ("Revenue", "count")])
+    ws = wb["Summary"]
+    assert [c.value for c in ws[3]][:3] == ["Row Labels", "Sum of Revenue", "Count of Revenue"]
+    assert [c.value for c in ws[4]][:3] == ["East", 570, 4]
+
+
+def test_same_value_twice_is_refused():
+    with pytest.raises(PivotValidationError, match="twice"):
+        add(workbook(), values=[("Revenue", "sum"), ("Revenue", "sum")])
+
+
+@pytest.mark.parametrize("bad", ["sum", 5, [("Revenue",)], [["Revenue", "sum", "x"]]])
+def test_values_of_the_wrong_shape_are_refused(bad):
+    with pytest.raises(PivotValidationError, match="values must be"):
+        add(workbook(), values=bad)
+
+
+def test_pivot_name_must_be_text_without_control_characters():
+    with pytest.raises(PivotValidationError, match="must be text"):
+        add(workbook(), name=5)
+    with pytest.raises(PivotValidationError, match="control character"):
+        add(workbook(), name="P\x02")
+
+
+def test_text_targets():
+    wb = workbook()
+    data = wb["Data"]
+    with pytest.raises(PivotValidationError, match="no sheet named 'Nope'"):
+        xlpivot.add(data, target="Nope!A3", rows=["Region"], values={"Revenue": "sum"}, name="P")
+    with pytest.raises(PivotValidationError, match="single cell"):
+        xlpivot.add(
+            data, target="Summary!A3:B4", rows=["Region"], values={"Revenue": "sum"}, name="P"
+        )
+    with pytest.raises(PivotValidationError, match="works when the source is a worksheet"):
+        xlpivot.add(
+            "Data!A1:F13", target="Summary!A3", rows=["Region"], values={"Revenue": "sum"}, name="P"
+        )
+    xlpivot.add(
+        (data, "A1:F13"), target="Summary!A3", rows=["Region"], values={"Revenue": "sum"}, name="P"
+    )
+    assert wb["Summary"]["A3"].value == "Row Labels"
+
+
+def test_sheet_name_with_a_quote_in_a_text_target():
+    wb = workbook()
+    wb.create_sheet("Bob's")
+    xlpivot.add(
+        wb["Data"], target="'Bob''s'!B2", rows=["Region"], values={"Revenue": "sum"}, name="P"
+    )
+    assert wb["Bob's"]["B2"].value == "Row Labels"
+
+
+def test_formatting_below_the_data_does_not_extend_the_source():
+    wb = workbook()
+    for r in range(14, 20):
+        for c in range(1, 8):
+            wb["Data"].cell(r, c).number_format = "0.00"
+    info = add(wb)
+    assert info.location == "A3:B7"
+
+
+def test_a_refused_request_leaves_the_workbook_formats_alone():
+    wb = workbook()
+    wb["Data"]["B2"].value = dt.datetime(2024, 1, 1)
+    wb["Data"]["B2"].number_format = "d mmm yyyy"
+    before = list(wb._number_formats)
+    with pytest.raises(UnsupportedPivotFeature):
+        add(wb, rows=["Region"], columns=["Quarter"], name="P")
+    assert list(wb._number_formats) == before

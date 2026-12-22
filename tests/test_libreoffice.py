@@ -94,3 +94,20 @@ def test_libreoffice_recalculates_instead_of_reading_the_cells(tmp_path):
     got = sorted(numbers(rows))
     assert got == pytest.approx(expected_numbers("two-rows"))
     assert 999 not in got and 9999 not in got
+
+
+def test_libreoffice_groups_text_that_differs_in_case_like_xlpivot(tmp_path):
+    from helpers import workbook
+
+    import xlpivot
+
+    wb = workbook()
+    wb["Data"]["A3"].value = "east"
+    wb["Data"]["A4"].value = "EAST"
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], rows=["Region"], values={"Revenue": "sum"}, name="P"
+    )
+    path = tmp_path / "case.xlsx"
+    wb.save(path)
+    rows = list(csv.reader(convert(path, tmp_path).open(newline="")))
+    assert sorted(numbers(rows)) == [400, 570, 800, 1770]

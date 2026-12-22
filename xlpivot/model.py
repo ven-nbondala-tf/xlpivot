@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 
@@ -68,6 +69,20 @@ def _check_style(style: str) -> None:
         )
 
 
+def _value_items(values: Any) -> list[tuple[str, Any]]:
+    """The value fields as (field, aggregation) pairs, from a dict or a list of pairs."""
+    if isinstance(values, Mapping):
+        return list(values.items())
+    if isinstance(values, (list, tuple)) and all(
+        isinstance(v, (tuple, list)) and len(v) == 2 for v in values
+    ):
+        return [(v[0], v[1]) for v in values]
+    raise PivotValidationError(
+        "values must be a dict such as {'Revenue': 'sum'}, or a list of pairs such as "
+        "[('Revenue', 'sum'), ('Revenue', 'count')]."
+    )
+
+
 def check_layout(
     rows: Sequence[object],
     columns: Sequence[object],
@@ -113,7 +128,7 @@ def build_spec(
     name: str,
     rows: Sequence[str],
     columns: Sequence[str] = (),
-    values: Mapping[str, str],
+    values: Mapping[str, str] | Sequence[tuple[str, str]],
     filters: Sequence[str] = (),
     grand_total_row: bool = True,
     grand_total_column: bool = True,
@@ -130,13 +145,18 @@ def build_spec(
             raise PivotValidationError(
                 f"{label} must be a list of field names, not one string. Use [{group!r}]."
             )
+    if not isinstance(name, str):
+        raise PivotValidationError(f"The pivot name must be text. Found {name!r}.")
     if not name or not name.strip():
         raise PivotValidationError("The pivot needs a name.")
+    if any(ord(ch) < 32 for ch in name):
+        raise PivotValidationError("The pivot name holds a control character. Remove it.")
     if len(name) > 255:
         raise PivotValidationError("The pivot name must be 255 characters or fewer.")
     if not rows:
         raise PivotValidationError("The pivot needs at least one row field.")
-    if not values:
+    items = _value_items(values)
+    if not items:
         raise PivotValidationError("The pivot needs at least one value field.")
     _check_style(style)
 
@@ -146,7 +166,7 @@ def build_spec(
         raise PivotValidationError(
             f"A field can sit on one axis only. Used more than once: {', '.join(repeated)}."
         )
-    on_both = sorted(set(axis_fields) & set(values))
+    on_both = sorted(set(axis_fields) & {f for f, _ in items})
     if on_both:
         raise UnsupportedPivotFeature(
             f"a field used as a row, column or filter and also as a value ({', '.join(on_both)})",
@@ -154,7 +174,7 @@ def build_spec(
         )
 
     pairs: list[tuple[str, str]] = []
-    for field, how in values.items():
+    for field, how in items:
         key = how.lower() if isinstance(how, str) else how
         if key in _KNOWN_UNSUPPORTED_AGGREGATIONS:
             raise UnsupportedPivotFeature(
@@ -166,6 +186,8 @@ def build_spec(
                 f"Use one of: {', '.join(SUPPORTED_AGGREGATIONS)}."
             )
         pairs.append((field, key))
+    if len(set(pairs)) != len(pairs):
+        raise PivotValidationError("The same field and aggregation appear twice in values.")
 
     check_layout(rows, columns, len(pairs), filters, subtotals)
 

@@ -46,3 +46,32 @@ jobs:
           /tmp/clean/bin/pip install dist/*.whl
           cd /tmp
           /tmp/clean/bin/python -I -c "import xlpivot; print(xlpivot.__version__)"
+
+  libreoffice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libreoffice-calc
+      - run: pip install -e ".[dev]"
+      - run: pytest tests/test_libreoffice.py -v -rs
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build --sdist
+      - name: Run the tests from the unpacked source package
+        run: |
+          mkdir /tmp/sdist
+          tar xzf dist/*.tar.gz -C /tmp/sdist
+          python -m venv /tmp/sdistenv
+          cd /tmp/sdist/xlpivot-*
+          /tmp/sdistenv/bin/pip install ".[dev]"
+          /tmp/sdistenv/bin/python -m pytest -q -p no:cacheprovider tests

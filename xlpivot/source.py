@@ -73,7 +73,7 @@ def _locate(source: Any, wb: Workbook) -> tuple[Worksheet, tuple[int, int, int, 
     if isinstance(source, Worksheet):
         if source.max_row < 2 or source.max_column < 1:
             raise PivotValidationError(f"Sheet {source.title!r} has no data rows to summarise.")
-        return source, (source.min_column, source.min_row, source.max_column, source.max_row), None
+        return source, _trimmed(source), None
     if isinstance(source, tuple) and len(source) == 2 and isinstance(source[0], Worksheet):
         ws, rng = source
         return ws, _bounds(rng), None
@@ -94,6 +94,25 @@ def _locate(source: Any, wb: Workbook) -> tuple[Worksheet, tuple[int, int, int, 
         "The source must be a worksheet, a (worksheet, 'A1:F13') pair, 'Sheet!A1:F13', "
         "or the name of an Excel table."
     )
+
+
+def _trimmed(ws: Worksheet) -> tuple[int, int, int, int]:
+    """The used range without trailing rows and columns that hold no value.
+
+    Formatting alone can extend the used range. Excel's Insert PivotTable ignores it too.
+    """
+    c0, r0, c1, r1 = ws.min_column, ws.min_row, ws.max_column, ws.max_row
+
+    def empty(cells: Any) -> bool:
+        return all(c.value is None or c.value == "" for c in cells)
+
+    while r1 > r0 + 1 and empty(next(ws.iter_rows(min_row=r1, max_row=r1, min_col=c0, max_col=c1))):
+        r1 -= 1
+    while c1 > c0 and empty(
+        c[0] for c in ws.iter_cols(min_col=c1, max_col=c1, min_row=r0, max_row=r1)
+    ):
+        c1 -= 1
+    return c0, r0, c1, r1
 
 
 def _bounds(rng: str) -> tuple[int, int, int, int]:
@@ -167,20 +186,27 @@ def _merge_case(column: list[Any]) -> None:
             column[i] = first.setdefault(v.lower(), v)
 
 
+_LEAVE_OUT = (
+    "If the pivot does not use this column, pass an explicit range or an Excel table "
+    "that leaves the column out."
+)
+
+
 def _cell_value(cell: Any, header: str) -> Any:
     where = f"{cell.coordinate} (field {header!r})"
     value = cell.value
     if cell.data_type == "f":
         raise UnsupportedPivotFeature(
             f"formulas in the source ({where})",
-            "Write the values into the source first, because xlpivot cannot calculate formulas.",
+            "Write the values into the source first, because xlpivot cannot calculate formulas. "
+            + _LEAVE_OUT,
         )
     if cell.data_type == "e":
-        raise UnsupportedPivotFeature(f"error values in the source ({where})")
+        raise UnsupportedPivotFeature(f"error values in the source ({where})", _LEAVE_OUT)
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        raise UnsupportedPivotFeature(f"true/false values in the source ({where})")
+        raise UnsupportedPivotFeature(f"true/false values in the source ({where})", _LEAVE_OUT)
     if isinstance(value, (int, float)):
         if isinstance(value, float) and not math.isfinite(value):
             raise PivotValidationError(f"{where} holds a value that is not a finite number.")
@@ -190,11 +216,13 @@ def _cell_value(cell: Any, header: str) -> Any:
     if isinstance(value, dt.date):
         return dt.datetime(value.year, value.month, value.day)
     if isinstance(value, (dt.time, dt.timedelta)):
-        raise UnsupportedPivotFeature(f"time or duration values in the source ({where})")
+        raise UnsupportedPivotFeature(
+            f"time or duration values in the source ({where})", _LEAVE_OUT
+        )
     if isinstance(value, str):
         if len(value) > MAX_TEXT:
             raise UnsupportedPivotFeature(
-                f"text longer than {MAX_TEXT} characters in the source ({where})"
+                f"text longer than {MAX_TEXT} characters in the source ({where})", _LEAVE_OUT
             )
         if any(ord(ch) < 32 and ch not in "\t\n\r" for ch in value):
             raise PivotValidationError(f"{where} holds a control character that XML cannot store.")
