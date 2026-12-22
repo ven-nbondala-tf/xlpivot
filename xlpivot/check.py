@@ -145,6 +145,11 @@ class _Archive:
         names = self._zip.namelist()
         if len(names) != len(set(names)):
             raise PivotValidationError("The file has two parts with the same name.")
+        for info in self._zip.infolist():
+            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                raise PivotValidationError(
+                    "The file uses a compression method that Excel files do not use."
+                )
         if sum(i.file_size for i in self._zip.infolist()) > MAX_UNPACKED:
             raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
         self.used = 0
@@ -159,12 +164,18 @@ class _Archive:
         return self._zip.namelist()
 
     def read(self, name: str) -> bytes:
+        chunks: list[bytes] = []
+        size = 0
         with self._zip.open(name) as handle:
-            data = handle.read(MAX_PART + 1)
-        self.used += len(data)
-        if len(data) > MAX_PART or self.used > MAX_UNPACKED:
-            raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
-        return data
+            while chunk := handle.read(65_536):
+                size += len(chunk)
+                self.used += len(chunk)
+                if size > MAX_PART or self.used > MAX_UNPACKED:
+                    raise PivotValidationError(
+                        "The file unpacks to more than 2 GB, so it is not checked."
+                    )
+                chunks.append(chunk)
+        return b"".join(chunks)
 
 
 def _without_pivots(z: _Archive) -> bytes:

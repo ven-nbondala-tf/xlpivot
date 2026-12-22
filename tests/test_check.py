@@ -330,3 +330,11 @@ def test_two_parts_with_one_name_are_refused(tmp_path):
         z.writestr("xl/workbook.xml", "<x/>")
     with pytest.raises(PivotValidationError, match="same name"):
         xlpivot.check(path)
+
+
+def test_a_part_with_an_unusual_compression_method_is_refused(tmp_path):
+    path = make(tmp_path)
+    with zipfile.ZipFile(path, "a", compression=zipfile.ZIP_LZMA) as z:
+        z.writestr("xl/extra.bin", b"0" * 1000)
+    with pytest.raises(PivotValidationError, match="compression method"):
+        xlpivot.check(path)

@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2026-12-22
 
-- `check` reads a source worksheet's bounds without creating cells, edits workbook XML with an XML parser, refuses files with duplicate part names, and stops reading when a part or the whole file unpacks to too much.
+- `check` reads a source worksheet's bounds without creating cells, edits workbook XML with an XML parser, refuses files with duplicate part names, and stops reading when a part or the whole file unpacks to too much, and refuses compression methods that Excel files do not use.
 
 ## 0.1.2 - 2026-12-21
 
