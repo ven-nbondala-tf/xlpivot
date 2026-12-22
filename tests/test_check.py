@@ -300,3 +300,15 @@ def test_numbers_are_compared_with_a_tolerance(tmp_path):
     wb["Summary"]["B5"] = 250.0000000001
     wb.save(path)
     assert xlpivot.check(path).ok
+
+
+def test_a_file_that_unpacks_to_too_much_is_not_checked(tmp_path, monkeypatch):
+    import sys
+
+    from xlpivot.errors import PivotValidationError
+
+    check_module = sys.modules["xlpivot.check"]
+    path = make(tmp_path)
+    monkeypatch.setattr(check_module, "MAX_UNPACKED", 100)
+    with pytest.raises(PivotValidationError, match="2 GB"):
+        xlpivot.check(path)

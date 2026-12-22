@@ -464,3 +464,12 @@ def test_a_refused_request_leaves_the_workbook_formats_alone():
     with pytest.raises(UnsupportedPivotFeature):
         add(wb, rows=["Region"], columns=["Quarter"], name="P")
     assert list(wb._number_formats) == before
+
+
+def test_trimming_the_source_does_not_create_cells():
+    wb = workbook()
+    data = wb["Data"]
+    data["Z5000"].number_format = "0.00"  # formatting far away makes the used range huge
+    before = len(data._cells)
+    add(wb)
+    assert len(data._cells) == before

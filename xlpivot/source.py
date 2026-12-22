@@ -100,19 +100,15 @@ def _trimmed(ws: Worksheet) -> tuple[int, int, int, int]:
     """The used range without trailing rows and columns that hold no value.
 
     Formatting alone can extend the used range. Excel's Insert PivotTable ignores it too.
+    Only the cells that already exist are looked at, so the worksheet is not changed.
     """
     c0, r0, c1, r1 = ws.min_column, ws.min_row, ws.max_column, ws.max_row
-
-    def empty(cells: Any) -> bool:
-        return all(c.value is None or c.value == "" for c in cells)
-
-    while r1 > r0 + 1 and empty(next(ws.iter_rows(min_row=r1, max_row=r1, min_col=c0, max_col=c1))):
-        r1 -= 1
-    while c1 > c0 and empty(
-        c[0] for c in ws.iter_cols(min_col=c1, max_col=c1, min_row=r0, max_row=r1)
-    ):
-        c1 -= 1
-    return c0, r0, c1, r1
+    held = [(r, c) for (r, c), cell in ws._cells.items() if cell.value not in (None, "")]
+    if not held:
+        return c0, r0, c1, r1
+    last_row = max(r for r, _ in held)
+    last_col = max(c for _, c in held)
+    return c0, r0, min(c1, max(last_col, c0)), min(r1, max(last_row, r0 + 1))
 
 
 def _bounds(rng: str) -> tuple[int, int, int, int]:

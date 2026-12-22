@@ -133,8 +133,15 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     return CheckReport(path, reports)
 
 
+MAX_UNPACKED = 2_000_000_000  # bytes, for the whole file
+
+
 def _without_pivots(z: zipfile.ZipFile) -> bytes:
     """The same workbook with its pivot parts removed, so that it loads quickly."""
+    if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
+        raise PivotValidationError("The file unpacks to more than 2 GB, so it is not checked.")
+    for prefix, uri in _NAMESPACES.items():
+        ET.register_namespace(prefix, uri)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
         for info in z.infolist():
@@ -143,11 +150,28 @@ def _without_pivots(z: zipfile.ZipFile) -> bytes:
                 continue
             data = z.read(name)
             if name == "xl/workbook.xml":
-                data = re.sub(rb"<pivotCaches>.*?</pivotCaches>", b"", data, flags=re.S)
-            elif name.startswith("xl/worksheets/_rels/"):
-                data = re.sub(rb'<Relationship [^>]*/pivotTable"[^>]*/>', b"", data)
+                root = ET.fromstring(data)
+                for node in root.findall(_M + "pivotCaches"):
+                    root.remove(node)
+                data = ET.tostring(root, xml_declaration=True, encoding="UTF-8")
+            elif name.startswith("xl/worksheets/_rels/") and name.endswith(".rels"):
+                root = ET.fromstring(data)
+                for rel in list(root):
+                    if rel.get("Type", "").endswith("/pivotTable"):
+                        root.remove(rel)
+                data = ET.tostring(root, xml_declaration=True, encoding="UTF-8")
             target.writestr(name, data)
     return out.getvalue()
+
+
+_NAMESPACES = {
+    "": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
+    "x15": "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main",
+    "xr": "http://schemas.microsoft.com/office/spreadsheetml/2014/revision",
+    "x14ac": "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac",
+}
 
 
 def _check_one(
