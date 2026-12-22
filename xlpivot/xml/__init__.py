@@ -10,7 +10,7 @@ REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 
 # The version numbers Excel wrote into the reference files used to design this writer.
-CREATED_VERSION = "5"
+CREATED_VERSION = "8"
 REFRESHED_VERSION = "8"
 MIN_REFRESHABLE_VERSION = "3"
 

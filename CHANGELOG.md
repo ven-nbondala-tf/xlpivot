@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-12-21
 
+- Write `createdVersion="8"`, the value Excel writes for a pivot built through its menus. The macro-built references had 5, and nothing else differed.
 - A group with no values at all now shows an empty cell for `sum` and `count`, not 0. Excel does the same after a refresh.
 - Text that differs only in case ("East" and "east") is now one item, as Excel groups it. The first spelling stays.
 - `check` reports "not checked" instead of "stale" for pivots with a renamed header, tabular layout, descending item order or values laid out down the rows.

@@ -70,6 +70,7 @@ These raise `UnsupportedPivotFeature`.
 
 - The source is copied when you call `add`. Add every pivot for one source before you change the source.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
+- Dates in a row field show with the number format of the source column, left aligned, as Excel does. A date that openpyxl or pandas wrote has the format `yyyy-mm-dd h:mm:ss`, so the labels show a time of 00:00:00. Excel shows the same when you build the pivot by hand. Set the source column's number format (for example `yyyy-mm-dd`) before you call `add` if you want dates only.
 - Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
 - A group with no values at all shows an empty cell for `sum` and `count`, as Excel does after a refresh. `average`, `min` and `max` raise an error for such a group, because their Excel display has not been checked.

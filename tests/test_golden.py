@@ -139,3 +139,16 @@ def test_cells_match_what_excel_calculated(case):
                 assert actual is None, (case, r, c)
             else:
                 assert actual == expected, (case, r, c)
+
+
+def test_version_numbers_are_the_ones_excel_writes_for_a_pivot_made_from_the_menus():
+    """A pivot built through Insert > PivotTable in Excel 16.110.2 has createdVersion 8.
+
+    The macro-built references had 5. Everything else in the two files was identical.
+    """
+    z = build("01")
+    for part in ("xl/pivotTables/pivotTable1.xml", "xl/pivotCache/pivotCacheDefinition1.xml"):
+        text = z.read(part).decode()
+        assert 'createdVersion="8"' in text
+        assert 'refreshedVersion="8"' in text or 'updatedVersion="8"' in text
+        assert 'minRefreshableVersion="3"' in text
