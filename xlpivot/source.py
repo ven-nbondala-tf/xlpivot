@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import decimal
 import math
 import re
 from dataclasses import dataclass, field
@@ -203,6 +204,14 @@ def _cell_value(cell: Any, header: str) -> Any:
         return None
     if isinstance(value, bool):
         raise UnsupportedPivotFeature(f"true/false values in the source ({where})", _LEAVE_OUT)
+    if isinstance(value, decimal.Decimal):
+        # Excel stores doubles, so a Decimal keeps about 15 significant digits.
+        if not value.is_finite():
+            raise PivotValidationError(f"{where} holds a value that is not a finite number.")
+        number = float(value)
+        if not math.isfinite(number):
+            raise PivotValidationError(f"{where} holds a number too large for Excel.")
+        return int(number) if number.is_integer() and abs(number) < 1e15 else number
     if isinstance(value, (int, float)):
         if isinstance(value, float) and not math.isfinite(value):
             raise PivotValidationError(f"{where} holds a value that is not a finite number.")
