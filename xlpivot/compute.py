@@ -42,14 +42,24 @@ def label(value: Any) -> Any:
 
 
 @dataclass
+class RowEntry:
+    """One row of the pivot: an item at some depth, a value caption, or the grand total."""
+
+    kind: str  # "item", "value", "grand" or "none"
+    key: tuple[Any, ...]  # the row items down to this depth
+    show: bool  # whether the row holds numbers
+    k: int = 0  # value field number, for "value" and "grand" rows on values_on_rows
+
+
+@dataclass
 class Layout:
     """The finished pivot: where it sits, what its cells hold, and what the XML needs."""
 
     height: int
     width: int
     grid: list[list[Any]]  # pivot area, row by row, relative to the target cell
-    row_groups: list[tuple[Any, list[Any]]]  # outer row item, then its inner items (two fields)
-    col_groups: list[tuple[Any, list[Any]]]  # the same for columns (empty without a column field)
+    rows: list[RowEntry]
+    cols: list[tuple[tuple[Any, ...], int, str]]  # column prefix, value index, kind
     first_header_row: int
     first_data_row: int
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
@@ -115,15 +125,24 @@ def check_axis_field(source: Source, field_name: str, role: str, alone: bool) ->
     )
 
 
-def _groups(columns: list[list[Any]]) -> list[tuple[Any, list[Any]]]:
-    """Sorted outer items, each with the sorted inner items that occur with it."""
-    outer = sorted(distinct(columns[0]), key=sort_key)
-    if len(columns) == 1:
-        return [(o, []) for o in outer]
-    seen: dict[Any, dict[Any, None]] = {o: {} for o in outer}
-    for o, i in zip(columns[0], columns[1], strict=True):
-        seen[o][i] = None
-    return [(o, sorted(seen[o], key=sort_key)) for o in outer]
+def _tree(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
+    """Every distinct row prefix in display order: each item, then what sits under it."""
+    keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
+    ordered = sorted(keys, key=lambda t: tuple(sort_key(v) for v in t))
+    out: list[tuple[Any, ...]] = []
+    seen: set[tuple[Any, ...]] = set()
+    for key in ordered:
+        for depth in range(1, len(key) + 1):
+            if key[:depth] not in seen:
+                seen.add(key[:depth])
+                out.append(key[:depth])
+    return out
+
+
+def _col_paths(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
+    """Distinct column items in display order, outer item first."""
+    keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
+    return sorted(keys, key=lambda t: tuple(sort_key(v) for v in t))
 
 
 def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
@@ -149,8 +168,6 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     row_cols = [source.columns[source.index(f)] for f in spec.rows]
     col_cols = [source.columns[source.index(f)] for f in spec.columns]
     val_cols = [source.columns[source.index(f)] for f, _ in spec.values]
-    row_groups = _groups(row_cols)
-    col_groups = _groups(col_cols) if col_cols else []
 
     # Records for every row prefix and column prefix. A prefix of length 0 is a grand total.
     groups: dict[tuple[tuple[Any, ...], tuple[Any, ...]], list[int]] = {}
@@ -169,80 +186,101 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
         return aggregate(how, vals, f)
 
-    # Row entries: (label, row prefix, shows a value)
-    entries: list[tuple[Any, tuple[Any, ...], bool]] = []
-    for o, inners in row_groups:
-        if n_rows == 1:
-            entries.append((o, (o,), True))
-        else:
-            entries.append((o, (o,), spec.subtotals))
-            entries.extend((inn, (o, inn), True) for inn in inners)
+    # Rows
+    rows: list[RowEntry] = []
+    if n_rows == 0:
+        rows.append(RowEntry("none", (), True))
+    else:
+        for key in _tree(row_cols):
+            leaf = len(key) == n_rows
+            show = (leaf or spec.subtotal(spec.rows[len(key) - 1])) and not spec.values_on_rows
+            rows.append(RowEntry("item", key, show))
+            if leaf and spec.values_on_rows:
+                rows.extend(RowEntry("value", key, True, k) for k in range(n_vals))
+        if spec.grand_total_row:
+            if spec.values_on_rows:
+                rows.extend(RowEntry("grand", (), True, k) for k in range(n_vals))
+            else:
+                rows.append(RowEntry("grand", (), True))
 
     # Data columns: (column prefix, value index, kind)
     dcols: list[tuple[tuple[Any, ...], int, str]] = []
-    if n_cols == 0:
-        dcols = [((), k, "item") for k in range(n_vals)]
+    if n_cols == 0 or spec.values_on_rows:
+        dcols = (
+            [((), 0, "item")] if spec.values_on_rows else [((), k, "item") for k in range(n_vals)]
+        )
     else:
-        for o, inners in col_groups:
-            if n_cols == 1:
-                dcols.extend(((o,), k, "item") for k in range(n_vals))
-            else:
-                dcols.extend(((o, inn), 0, "item") for inn in inners)
-                if spec.subtotals:
-                    dcols.append(((o,), 0, "sub"))
+        paths = _col_paths(col_cols)
+        outers = list(dict.fromkeys(p[0] for p in paths))
+        for o in outers:
+            for p in paths:
+                if p[0] == o:
+                    dcols.extend((p, k, "item") for k in range(n_vals))
+            if n_cols == 2 and spec.subtotal(spec.columns[0]):
+                dcols.extend(((o,), k, "sub") for k in range(n_vals))
         if spec.grand_total_column:
             dcols.extend(((), k, "grand") for k in range(n_vals))
     width = 1 + len(dcols)
 
     grid: list[list[Any]] = []
-    if n_cols == 0:
-        grid.append([spec.row_header] + [spec.caption(k) for k in range(n_vals)])
-        first_header_row = 1 if n_vals == 1 else 0
+    levels = n_cols + (1 if n_vals > 1 else 0)
+    if n_cols == 0 or spec.values_on_rows:
+        if spec.values_on_rows:
+            grid.append([spec.row_header, None])
+        else:
+            grid.append([spec.row_header] + [spec.caption(k) for k in range(n_vals)])
+        first_header_row = 1 if n_vals == 1 or spec.values_on_rows else 0
         first_data_row = 1
     else:
-        pad = [None] * (width - 2)
-        grid.append([spec.caption(0) if n_vals == 1 else None, spec.column_header, *pad])
-        top: list[Any] = [None]
-        bottom: list[Any] = [spec.row_header]
-        previous: Any = object()
-        for cp, k, kind in dcols:
+        head: list[list[Any]] = [[None] * width for _ in range(levels + 1)]
+        if n_vals == 1 and n_rows:
+            head[0][0] = spec.caption(0)
+        head[0][1] = spec.column_header
+        if n_rows:
+            head[levels][0] = spec.row_header
+        previous: tuple[Any, ...] | None = None
+        for j, (cp, k, kind) in enumerate(dcols, start=1):
             if kind == "grand":
-                top.append("Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}")
-                bottom.append(None)
-                continue
-            if kind == "sub":
-                top.append(f"{label(cp[0])} Total")
-                bottom.append(None)
-                continue
-            if n_cols == 1:
-                top.append(label(cp[0]) if k == 0 else None)
-                bottom.append(spec.caption(k) if n_vals > 1 else None)
+                head[1][j] = "Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}"
+                previous = None
+            elif kind == "sub":
+                name = label(cp[0])
+                head[1][j] = f"{name} Total" if n_vals == 1 else f"{name} {spec.caption(k)}"
+                previous = None
             else:
-                top.append(label(cp[0]) if cp[0] != previous else None)
-                bottom.append(label(cp[1]))
-                previous = cp[0]
-        if n_cols == 1 and n_vals == 1:
-            # One header row only: the items sit beside "Row Labels".
-            grid.append([spec.row_header, *top[1:]])
-            first_data_row = 2
-        else:
-            grid.extend([top, bottom])
-            first_data_row = 3
+                for level in range(n_cols):
+                    if previous is None or cp[: level + 1] != previous[: level + 1]:
+                        head[1 + level][j] = label(cp[level])
+                previous = cp
+                if n_vals > 1:
+                    head[levels][j] = spec.caption(k)
+        grid.extend(head)
         first_header_row = 1
+        first_data_row = levels + 1
 
     value_cells: dict[tuple[int, int], int] = {}
-
-    def mark(show: bool) -> None:
-        if show:
-            for j, (_, k, _) in enumerate(dcols):
-                value_cells[(len(grid) - 1, j + 1)] = k
-
-    for lab, rp, show in entries:
-        grid.append([label(lab)] + [cell(rp, cp, k) if show else None for cp, k, _ in dcols])
-        mark(show)
-    if spec.grand_total_row:
-        grid.append(["Grand Total"] + [cell((), cp, k) for cp, k, _ in dcols])
-        mark(True)
+    for entry in rows:
+        r = len(grid)
+        if entry.kind == "none":
+            line: list[Any] = [spec.caption(0)]
+        elif entry.kind == "item":
+            line = [label(entry.key[-1])]
+        elif entry.kind == "value":
+            line = [spec.caption(entry.k)]
+        else:
+            line = [
+                "Grand Total"
+                if not spec.values_on_rows or n_vals == 1
+                else (f"Total {spec.caption(entry.k)}")
+            ]
+        for j, (cp, k, _) in enumerate(dcols, start=1):
+            if not entry.show:
+                line.append(None)
+                continue
+            kk = entry.k if spec.values_on_rows else k
+            line.append(cell(entry.key if entry.kind != "grand" else (), cp, kk))
+            value_cells[(r, j)] = kk
+        grid.append(line)
 
     page: list[list[Any]] = [[f, "(All)"] for f in spec.filters]
     if page and target_row < len(page) + 2:
@@ -255,8 +293,8 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         height=len(grid),
         width=max(len(r) for r in grid),
         grid=grid,
-        row_groups=row_groups,
-        col_groups=col_groups,
+        rows=rows,
+        cols=dcols,
         first_header_row=first_header_row,
         first_data_row=first_data_row,
         page=page,

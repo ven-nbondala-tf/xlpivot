@@ -65,7 +65,8 @@ def table_xml(
         for f in names:
             axis[f] = kind
     value_index = {source.index(f): k for k, (f, _) in enumerate(spec.values)}
-    outer_row = spec.rows[0] if len(spec.rows) == 2 and not spec.subtotals else None
+    # Fields whose subtotal is off, and that have something under them to subtotal.
+    off = {f for f in (*spec.rows[:-1], *spec.columns[:-1]) if not spec.subtotal(f)}
 
     fields = []
     for i, (name, column, kinds) in enumerate(
@@ -80,25 +81,29 @@ def table_xml(
             if "d" in kinds:
                 attrs += f' numFmtId="{source.numfmt_ids[i] if source.numfmt_ids else 14}"'
             attrs += ' showAll="0"'
-            if name == outer_row:
+            if name in off:
                 attrs += ' defaultSubtotal="0"'
-            fields.append(f"<pivotField{attrs}>{_items(column, name != outer_row)}</pivotField>")
+            fields.append(f"<pivotField{attrs}>{_items(column, name not in off)}</pivotField>")
         else:
             fields.append(f'<pivotField{attrs} showAll="0"/>')
 
     n_vals = len(spec.values)
-    rpos = _positions(source.columns[source.index(spec.rows[0])])
+    pos = {f: _positions(source.columns[source.index(f)]) for f in (*spec.rows, *spec.columns)}
+
     row_items: list[str] = []
-    for outer, inners in layout.row_groups:
-        row_items.append(_i(rpos[outer]))
-        if inners:
-            ipos = _positions(source.columns[source.index(spec.rows[1])])
-            row_items.extend(_i(ipos[v], level=1) for v in inners)
-    if spec.grand_total_row:
-        row_items.append(_i(0, kind="grand"))
+    for entry in layout.rows:
+        if entry.kind == "grand":
+            row_items.append(_i(0, kind="grand", data=entry.k))
+        elif entry.kind == "none":
+            row_items.append("<i/>")
+        elif entry.kind == "item":
+            depth = len(entry.key) - 1
+            row_items.append(_i(pos[spec.rows[depth]][entry.key[-1]], level=depth))
+        else:
+            row_items.append(_i(entry.k, level=len(spec.rows), data=entry.k))
 
     col_field_ids = [source.index(f) for f in spec.columns]
-    if n_vals > 1:
+    if n_vals > 1 and not spec.values_on_rows:
         col_field_ids.append(-2)
     cols = ""
     if col_field_ids:
@@ -106,28 +111,32 @@ def table_xml(
         cols = f'<colFields count="{len(col_field_ids)}">{inner}</colFields>'
 
     col_items: list[str] = []
-    if not spec.columns:
-        if n_vals > 1:
+    if not spec.columns or spec.values_on_rows:
+        if n_vals > 1 and not spec.values_on_rows:
             col_items = [_i(0)] + [_i(k, data=k) for k in range(1, n_vals)]
         else:
             col_items = ["<i/>"]
     else:
-        opos = _positions(source.columns[source.index(spec.columns[0])])
-        for outer, inners in layout.col_groups:
-            if len(spec.columns) == 1:
-                if n_vals == 1:
-                    col_items.append(_i(opos[outer]))
-                else:
-                    col_items.append(_i(opos[outer], 0))
-                    col_items.extend(_i(k, level=1, data=k) for k in range(1, n_vals))
-            else:
-                ipos = _positions(source.columns[source.index(spec.columns[1])])
-                for n, v in enumerate(inners):
-                    col_items.append(_i(opos[outer], ipos[v]) if n == 0 else _i(ipos[v], level=1))
-                if spec.subtotals:
-                    col_items.append(_i(opos[outer], kind="default"))
-        if spec.grand_total_column:
-            col_items.extend(_i(0, kind="grand", data=k) for k in range(n_vals))
+        with_values = n_vals > 1
+        previous_col: tuple[int, ...] = ()
+        for cp, k, kind in layout.cols:
+            if kind == "grand":
+                col_items.append(_i(0, kind="grand", data=k))
+                previous_col = ()
+                continue
+            if kind == "sub":
+                col_items.append(_i(pos[spec.columns[0]][cp[0]], kind="default", data=k))
+                previous_col = ()
+                continue
+            xs = tuple(pos[f][v] for f, v in zip(spec.columns, cp, strict=True))
+            if with_values:
+                xs = (*xs, k)
+            shared = 0
+            while shared < min(len(xs), len(previous_col)) and xs[shared] == previous_col[shared]:
+                shared += 1
+            shared = min(shared, len(xs) - 1)
+            col_items.append(_i(*xs[shared:], level=shared, data=k))
+            previous_col = xs
 
     page = ""
     loc_page = ""
@@ -162,10 +171,20 @@ def table_xml(
         captions += f' rowHeaderCaption="{esc(spec.row_header)}"'
     if spec.column_header != "Column Labels":
         captions += f' colHeaderCaption="{esc(spec.column_header)}"'
-    row_fields = "".join(f'<field x="{source.index(f)}"/>' for f in spec.rows)
+    row_ids = [source.index(f) for f in spec.rows]
+    if spec.values_on_rows:
+        row_ids.append(-2)
+    row_fields = (
+        f'<rowFields count="{len(row_ids)}">'
+        + "".join(f'<field x="{r}"/>' for r in row_ids)
+        + "</rowFields>"
+        if row_ids
+        else ""
+    )
+    on_rows = ' dataOnRows="1"' if spec.values_on_rows else ""
     xml = (
         f'{HEADER}<pivotTableDefinition xmlns="{MAIN_NS}" name="{esc(spec.name)}"'
-        f' cacheId="{cache_id}" applyNumberFormats="0" applyBorderFormats="0"'
+        f' cacheId="{cache_id}"{on_rows} applyNumberFormats="0" applyBorderFormats="0"'
         ' applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0"'
         ' applyWidthHeightFormats="1" dataCaption="Values"'
         f' updatedVersion="{REFRESHED_VERSION}" minRefreshableVersion="{MIN_REFRESHABLE_VERSION}"'
@@ -174,7 +193,7 @@ def table_xml(
         f'<location ref="{location_ref}" firstHeaderRow="{layout.first_header_row}"'
         f' firstDataRow="{layout.first_data_row}" firstDataCol="1"{loc_page}/>'
         f'<pivotFields count="{len(fields)}">{"".join(fields)}</pivotFields>'
-        f'<rowFields count="{len(spec.rows)}">{row_fields}</rowFields>'
+        f"{row_fields}"
         f'<rowItems count="{len(row_items)}">{"".join(row_items)}</rowItems>'
         f"{cols}"
         f'<colItems count="{len(col_items)}">{"".join(col_items)}</colItems>'

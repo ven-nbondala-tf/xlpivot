@@ -345,8 +345,6 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
                 raise _NotChecked("a filter field has one item selected")
     if any(f.get("formula") for f in cache.iter(_M + "cacheField")):
         raise _NotChecked("the pivot uses calculated fields")
-    if root.get("dataOnRows") == "1":
-        raise _NotChecked("the values are laid out down the rows")
     for attr in (
         "grandTotalCaption",
         "missingCaption",
@@ -376,13 +374,12 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
             raise _NotChecked("items are sorted in descending order")
         if pf.get("subtotalTop") == "0" or pf.get("insertBlankRow") == "1":
             raise _NotChecked("the layout has subtotals at the bottom or blank rows")
-    rows = fields("rowFields")
-    if -2 in rows:
-        raise _NotChecked("the values are laid out down the rows")
+    rows = [r for r in fields("rowFields") if r != -2]
     cols = [c for c in fields("colFields") if c != -2]
     pages = fields("pageFields")
-    if not rows:
-        raise _NotChecked("the pivot has no row field")
+    on_rows = root.get("dataOnRows") == "1"
+    if (-2 in fields("rowFields")) != on_rows:
+        raise _NotChecked("the values are placed in a way xlpivot does not model: values_on_rows")
     values: list[tuple[str, str]] = []
     captions: list[str] = []
     data = root.find(_M + "dataFields")
@@ -397,13 +394,18 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         values.append((names[int(d.get("fld", "0"))], how))
         captions.append(d.get("name", ""))
     box = root.find(_M + "pivotFields")
-    outer = list(box)[rows[0]] if box is not None else None
-    subtotals = not (len(rows) == 2 and outer is not None and outer.get("defaultSubtotal") == "0")
-    check_layout(rows, cols, len(values), pages, subtotals)
+    listed_fields = list(box) if box is not None else []
+    off = frozenset(
+        names[i]
+        for i in (*rows[:-1], *cols[:-1])
+        if i < len(listed_fields) and listed_fields[i].get("defaultSubtotal") == "0"
+    )
+    check_layout(rows, cols, len(values), pages, on_rows)
     return PivotSpec(
         name=root.get("name", ""),
         rows=tuple(names[r] for r in rows),
-        subtotals=subtotals,
+        no_subtotals=off,
+        values_on_rows=on_rows,
         columns=tuple(names[c] for c in cols),
         values=tuple(values),
         filters=tuple(names[p] for p in pages),

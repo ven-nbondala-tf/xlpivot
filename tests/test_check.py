@@ -145,8 +145,8 @@ def test_two_pivots(tmp_path):
         (
             "xl/pivotTables/pivotTable1.xml",
             '<rowFields count="1"><field x="0"/>',
-            '<rowFields count="3"><field x="0"/><field x="3"/><field x="1"/>',
-            "more than two row",
+            '<rowFields count="4"><field x="0"/><field x="3"/><field x="1"/><field x="2"/>',
+            "more than three row",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",
@@ -189,13 +189,13 @@ def test_two_pivots(tmp_path):
             "xl/pivotTables/pivotTable1.xml",
             'dataCaption="Values"',
             'dataCaption="Values" dataOnRows="1"',
-            "down the rows",
+            "values_on_rows",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",
             '<rowFields count="1"><field x="0"/>',
             '<rowFields count="2"><field x="0"/><field x="-2"/>',
-            "down the rows",
+            "values_on_rows",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",

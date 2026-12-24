@@ -38,7 +38,7 @@ def test_name_length_limit():
 
 def test_needs_a_row_field():
     with pytest.raises(PivotValidationError, match="at least one row field"):
-        good(rows=[], columns=["Quarter"])
+        good(rows=[], columns=[])
 
 
 def test_needs_values():
@@ -64,28 +64,28 @@ def test_unsupported_aggregation_names_the_feature():
 @pytest.mark.parametrize(
     ("kw", "feature"),
     [
-        ({"rows": ["Region", "Product", "Channel"]}, "more than two row fields"),
+        (
+            {"rows": ["Region", "Product", "Channel", "Quarter"]},
+            "more than three row fields",
+        ),
         ({"columns": ["Quarter", "Channel", "Product"]}, "more than two column fields"),
         ({"filters": ["Quarter", "Channel", "Product"]}, "more than two filter fields"),
-        ({"rows": ["Region", "Product"], "columns": ["Quarter"]}, "two row fields together"),
-        (
-            {"rows": ["Region", "Product"], "values": {"Revenue": "sum", "Units": "sum"}},
-            "two row fields together",
-        ),
         (
             {
-                "columns": ["Quarter", "Channel"],
-                "values": {"Revenue": "sum", "Units": "sum"},
+                "values": {
+                    "Revenue": "sum",
+                    "Units": "sum",
+                    "Product": "count",
+                    "Channel": "count",
+                    "Quarter": "count",
+                }
             },
-            "two column fields together",
+            "more than four value fields",
         ),
-        ({"columns": ["Quarter", "Channel"], "subtotals": False}, "subtotals turned off"),
+        ({"values_on_rows": True}, "values_on_rows other than"),
         (
-            {
-                "columns": ["Quarter"],
-                "values": {"Revenue": "sum", "Units": "sum", "Product": "count"},
-            },
-            "a column field together with more than two value",
+            {"rows": [], "columns": ["Quarter"], "values": {"Revenue": "sum", "Units": "sum"}},
+            "no row fields",
         ),
         ({"values": {"Region": "count"}}, "also as a value"),
     ],

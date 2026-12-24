@@ -46,11 +46,15 @@ class PivotSpec:
     formats: tuple[str | None, ...] = ()  # one number format per value field, or None
     grand_total_row: bool = True
     grand_total_column: bool = True
-    subtotals: bool = True
+    no_subtotals: frozenset[str] = frozenset()  # fields whose subtotal is turned off
+    values_on_rows: bool = False
     style: str = DEFAULT_STYLE
     captions: tuple[str, ...] = ()  # value captions read from a file, when not the default
     row_header: str = "Row Labels"
     column_header: str = "Column Labels"
+
+    def subtotal(self, field: str) -> bool:
+        return field not in self.no_subtotals
 
     def fields(self) -> tuple[str, ...]:
         """Every source field the pivot uses, in the order given, without repeats."""
@@ -129,11 +133,11 @@ def check_layout(
     columns: Sequence[object],
     n_values: int,
     filters: Sequence[object],
-    subtotals: bool,
+    values_on_rows: bool = False,
 ) -> None:
     """Refuse a shape of pivot that has not been compared with a pivot made by Excel."""
-    if len(rows) > 2:
-        raise UnsupportedPivotFeature("more than two row fields", "Use at most two row fields.")
+    if len(rows) > 3:
+        raise UnsupportedPivotFeature("more than three row fields", "Use at most three row fields.")
     if len(columns) > 2:
         raise UnsupportedPivotFeature(
             "more than two column fields", "Use at most two column fields."
@@ -142,25 +146,18 @@ def check_layout(
         raise UnsupportedPivotFeature(
             "more than two filter fields", "Use at most two filter fields."
         )
-    if len(rows) == 2 and (columns or n_values > 1):
+    if n_values > 4:
+        raise UnsupportedPivotFeature("more than four value fields", "Use at most four values.")
+    if values_on_rows and (len(rows) != 1 or columns or n_values < 2):
         raise UnsupportedPivotFeature(
-            "two row fields together with a column field or several value fields",
-            "With two row fields, use one value field and no column field.",
+            "values_on_rows other than one row field, no column field and several values",
+            "Use values_on_rows with exactly one row field, no column field and two or more "
+            "value fields.",
         )
-    if len(columns) == 2 and n_values > 1:
+    if not rows and (not columns or n_values > 1):
         raise UnsupportedPivotFeature(
-            "two column fields together with several value fields",
-            "Use one value field, or one column field.",
-        )
-    if len(columns) == 2 and not subtotals:
-        raise UnsupportedPivotFeature(
-            "subtotals turned off with two column fields",
-            "Subtotals can be turned off for two row fields only.",
-        )
-    if columns and n_values > 2:
-        raise UnsupportedPivotFeature(
-            "a column field together with more than two value fields",
-            "Use at most two value fields with a column field.",
+            "no row fields without a column field, or with several values",
+            "Use at least one row field, or one column field with a single value field.",
         )
 
 
@@ -173,7 +170,8 @@ def build_spec(
     filters: Sequence[str] = (),
     grand_total_row: bool = True,
     grand_total_column: bool = True,
-    subtotals: bool = True,
+    subtotals: bool | Mapping[str, bool] = True,
+    values_on_rows: bool = False,
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
     row_header_caption: str | None = None,
@@ -197,7 +195,7 @@ def build_spec(
         raise PivotValidationError("The pivot name holds a control character. Remove it.")
     if len(name) > 255:
         raise PivotValidationError("The pivot name must be 255 characters or fewer.")
-    if not rows:
+    if not rows and not columns:
         raise PivotValidationError("The pivot needs at least one row field.")
     items = _value_items(values)
     if not items:
@@ -214,7 +212,8 @@ def build_spec(
             or any(ord(ch) < 32 for ch in text)
         ):
             raise PivotValidationError(
-                f"{label_} must be non-empty text of 255 characters or fewer, without control characters."
+                f"{label_} must be non-empty text of 255 characters or fewer, "
+                "without control characters."
             )
 
     axis_fields = [*rows, *columns, *filters]
@@ -248,7 +247,21 @@ def build_spec(
     if len(set(pairs)) != len(pairs):
         raise PivotValidationError("The same field and aggregation appear twice in values.")
 
-    check_layout(rows, columns, len(pairs), filters, subtotals)
+    all_fields = [*rows, *columns]
+    if isinstance(subtotals, Mapping):
+        unknown = sorted(set(subtotals) - set(all_fields))
+        if unknown:
+            raise PivotValidationError(
+                f"subtotals names {unknown[0]!r}, which is not a row or column field."
+            )
+        if any(not isinstance(v, bool) for v in subtotals.values()):
+            raise PivotValidationError("subtotals values must be True or False.")
+        off = {f for f in all_fields if not subtotals.get(f, True)}
+    elif isinstance(subtotals, bool):
+        off = set() if subtotals else set(all_fields)
+    else:
+        raise PivotValidationError("subtotals must be True, False or a dict of field names.")
+    check_layout(rows, columns, len(pairs), filters, values_on_rows)
 
     return PivotSpec(
         name=name,
@@ -259,7 +272,8 @@ def build_spec(
         filters=tuple(filters),
         grand_total_row=grand_total_row,
         grand_total_column=grand_total_column,
-        subtotals=subtotals,
+        no_subtotals=frozenset(off),
+        values_on_rows=values_on_rows,
         style=style,
         row_header=row_header_caption or "Row Labels",
         column_header=column_header_caption or "Column Labels",
