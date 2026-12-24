@@ -352,8 +352,12 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     ):
         if root.get(attr):
             raise _NotChecked("a header was renamed")
-    if root.get("compact") == "0" or root.get("outline") == "0":
-        raise _NotChecked("the layout is not the compact one")
+    compact = root.get("compact", "1") != "0"
+    if compact:
+        form = "compact"
+    else:
+        form = "outline" if root.get("outline", "0") == "1" else "tabular"
+    classic = root.get("gridDropZones") == "1"
     shared = [
         [_shared_value(v) for v in _kids(f.find(_M + "sharedItems"))]
         for f in cache.iter(_M + "cacheField")
@@ -367,13 +371,29 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
             expected = sorted(range(len(shared[index])), key=lambda j: sort_key(shared[index][j]))
             if order != expected[: len(order)] or len(order) != len(expected):
                 raise _NotChecked("the items are in a different order than xlpivot gives them")
-    for pf in root.iter(_M + "pivotField"):
-        if pf.get("compact") == "0" or pf.get("outline") == "0":
-            raise _NotChecked("the layout is not the compact one")
+    bottoms: set[bool] = set()
+    fills: set[bool] = set()
+    for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
+        if pf.get("axis") == "axisRow":
+            field_compact = pf.get("compact", "1") != "0"
+            field_outline = pf.get("outline", "1") != "0"
+            if field_compact != compact or (not compact and field_outline != (form == "outline")):
+                raise _NotChecked("the fields have a different layout from the table")
+            bottoms.add(pf.get("subtotalTop") == "0")
+            fills.add(
+                any(
+                    e.tag.endswith("}pivotField") and e.get("fillDownLabels") == "1"
+                    for e in pf.iter()
+                )
+            )
         if pf.get("sortType", "manual") not in ("manual", "ascending"):
             raise _NotChecked("items are sorted in descending order")
-        if pf.get("subtotalTop") == "0" or pf.get("insertBlankRow") == "1":
-            raise _NotChecked("the layout has subtotals at the bottom or blank rows")
+        if pf.get("insertBlankRow") == "1":
+            raise _NotChecked("the layout has blank rows")
+    if len(bottoms) > 1 or len(fills) > 1:
+        raise _NotChecked("the row fields differ in subtotal position or repeated labels")
+    at_bottom = bool(bottoms and True in bottoms)
+    repeat = bool(fills and True in fills)
     rows = [r for r in fields("rowFields") if r != -2]
     cols = [c for c in fields("colFields") if c != -2]
     pages = fields("pageFields")
@@ -400,12 +420,16 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         for i in (*rows[:-1], *cols[:-1])
         if i < len(listed_fields) and listed_fields[i].get("defaultSubtotal") == "0"
     )
-    check_layout(rows, cols, len(values), pages, on_rows)
+    check_layout(rows, cols, len(values), pages, on_rows, form, classic)
     return PivotSpec(
         name=root.get("name", ""),
         rows=tuple(names[r] for r in rows),
         no_subtotals=off,
         values_on_rows=on_rows,
+        layout=form,
+        classic=classic,
+        repeat_labels=repeat,
+        subtotal_position="bottom" if (at_bottom or form == "tabular") else "top",
         columns=tuple(names[c] for c in cols),
         values=tuple(values),
         filters=tuple(names[p] for p in pages),

@@ -78,7 +78,7 @@ def pivot_numbers(
     columns: list[str],
     values: list[tuple[str, str]],
     *,
-    subtotals: bool = True,
+    subtotals: bool | dict[str, bool] = True,
     grand_total_row: bool = True,
     grand_total_column: bool = True,
     head: list[str] | None = None,
@@ -94,17 +94,29 @@ def pivot_numbers(
         df[f] = df[f].astype(object).where(df[f].notna(), "(blank)")
     how = {"sum": "sum", "average": "mean", "count": "count", "min": "min", "max": "max"}
 
+    def on(field: str) -> bool:
+        return subtotals.get(field, True) if isinstance(subtotals, dict) else bool(subtotals)
+
     def prefixes(fields: list[str]) -> list[tuple[Any, ...]]:
-        if len(fields) < 2:
-            return [(v,) for v in df[fields[0]].unique()] if fields else [()]
+        """Every row or column prefix that shows numbers, from the data alone."""
+        if not fields:
+            return [()]
         out: list[tuple[Any, ...]] = []
-        for o in df[fields[0]].unique():
-            if subtotals:
-                out.append((o,))
-            out += [(o, i) for i in df[df[fields[0]] == o][fields[1]].unique()]
+
+        def walk(prefix: tuple[Any, ...], frame: Any) -> None:
+            depth = len(prefix)
+            for v in frame[fields[depth]].unique():
+                sub = frame[frame[fields[depth]] == v]
+                key = (*prefix, v)
+                if depth == len(fields) - 1 or on(fields[depth]):
+                    out.append(key)
+                if depth < len(fields) - 1:
+                    walk(key, sub)
+
+        walk((), df)
         return out
 
-    rps = prefixes(rows) + ([()] if grand_total_row else [])
+    rps = prefixes(rows) + ([()] if grand_total_row and rows else [])
     cps = prefixes(columns) + ([()] if columns and grand_total_column else [])
     found: list[float] = []
     for rp in rps:

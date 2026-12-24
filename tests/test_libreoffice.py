@@ -111,3 +111,74 @@ def test_libreoffice_groups_text_that_differs_in_case_like_xlpivot(tmp_path):
     wb.save(path)
     rows = list(csv.reader(convert(path, tmp_path).open(newline="")))
     assert sorted(numbers(rows)) == [400, 570, 800, 1770]
+
+
+V2 = [("Revenue", "sum"), ("Units", "sum")]
+V4 = [("Revenue", "sum"), ("Revenue", "count"), ("Units", "sum"), ("Units", "average")]
+NEW_SHAPES = {
+    "three-rows": (["Region", "Quarter", "Product"], [], REV, {}),
+    "three-rows-no-middle-subtotal": (
+        ["Region", "Quarter", "Product"],
+        [],
+        REV,
+        {"subtotals": {"Quarter": False}},
+    ),
+    "two-rows-column": (["Region", "Product"], ["Quarter"], REV, {}),
+    "two-rows-two-values": (["Region", "Product"], [], V2, {}),
+    "two-rows-column-two-values": (["Region", "Product"], ["Quarter"], V2, {}),
+    "two-columns-two-values": (["Region"], ["Quarter", "Channel"], V2, {}),
+    "three-rows-two-columns": (["Region", "Quarter"], ["Channel", "Product"], REV, {}),
+    "four-values": (["Region"], ["Quarter"], V4, {}),
+    "no-row-field": ([], ["Quarter"], REV, {}),
+    "no-grand-totals": (
+        ["Region", "Product"],
+        ["Quarter"],
+        REV,
+        {"grand_total_row": False, "grand_total_column": False},
+    ),
+    "columns-no-subtotal": (["Region"], ["Quarter", "Channel"], REV, {"subtotals": False}),
+}
+LAYOUTS = {
+    "compact": {},
+    "outline": {"layout": "outline"},
+    "tabular": {"layout": "tabular"},
+    "classic": {"classic": True},
+    "outline-bottom": {"layout": "outline", "subtotal_position": "bottom"},
+    "tabular-repeat": {"layout": "tabular", "repeat_item_labels": True},
+}
+
+
+def _build(rows, cols, vals, opts, extra):
+    from helpers import workbook
+
+    import xlpivot
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A3"],
+        name="P",
+        rows=rows,
+        columns=cols,
+        values=vals,
+        **opts,
+        **extra,
+    )
+    return wb
+
+
+@pytest.mark.parametrize("layout", sorted(LAYOUTS))
+@pytest.mark.parametrize("shape", sorted(NEW_SHAPES))
+def test_libreoffice_numbers_for_new_shapes_and_layouts(shape, layout, tmp_path):
+    from xlpivot.errors import UnsupportedPivotFeature
+
+    rows, cols, vals, opts = NEW_SHAPES[shape]
+    try:
+        wb = _build(rows, cols, vals, opts, LAYOUTS[layout])
+    except UnsupportedPivotFeature:
+        pytest.skip("xlpivot refuses this combination")
+    path = tmp_path / "x.xlsx"
+    wb.save(path)
+    found = list(csv.reader(convert(path, tmp_path).open(newline="")))
+    want = pivot_numbers(BASE, rows, cols, vals, **opts)
+    assert sorted(numbers(found)) == pytest.approx(sorted(want))

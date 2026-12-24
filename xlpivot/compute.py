@@ -45,10 +45,11 @@ def label(value: Any) -> Any:
 class RowEntry:
     """One row of the pivot: an item at some depth, a value caption, or the grand total."""
 
-    kind: str  # "item", "value", "grand" or "none"
+    kind: str  # "item", "leaf", "subtotal", "value", "grand" or "none"
     key: tuple[Any, ...]  # the row items down to this depth
     show: bool  # whether the row holds numbers
     k: int = 0  # value field number, for "value" and "grand" rows on values_on_rows
+    labels: tuple[Any, ...] = ()  # the cells of the label columns
 
 
 @dataclass
@@ -64,6 +65,7 @@ class Layout:
     first_data_row: int
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
     value_cells: dict[tuple[int, int], int] = field(default_factory=dict)  # (row, col) -> value k
+    n_label_cols: int = 1
 
     @property
     def row_page_count(self) -> int:
@@ -187,16 +189,77 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         return aggregate(how, vals, f)
 
     # Rows
+    layout_name = spec.layout
+    n_lab = n_rows if layout_name != "compact" and n_rows else 1
+    bottom = layout_name == "tabular" or spec.subtotal_position == "bottom"
+
+    def labels_at(col: int, text: Any) -> tuple[Any, ...]:
+        line: list[Any] = [None] * n_lab
+        line[col] = text
+        return tuple(line)
+
     rows: list[RowEntry] = []
     if n_rows == 0:
-        rows.append(RowEntry("none", (), True))
+        rows.append(RowEntry("none", (), True, labels=labels_at(0, spec.caption(0))))
     else:
-        for key in _tree(row_cols):
-            leaf = len(key) == n_rows
-            show = (leaf or spec.subtotal(spec.rows[len(key) - 1])) and not spec.values_on_rows
-            rows.append(RowEntry("item", key, show))
-            if leaf and spec.values_on_rows:
-                rows.extend(RowEntry("value", key, True, k) for k in range(n_vals))
+        leaf_keys = sorted(
+            {tuple(c[i] for c in row_cols) for i in range(n)},
+            key=lambda t: tuple(sort_key(v) for v in t),
+        )
+        last_leaf: list[tuple[Any, ...] | None] = [None]
+
+        def children(prefix: tuple[Any, ...]) -> list[Any]:
+            depth = len(prefix)
+            return list(dict.fromkeys(k[depth] for k in leaf_keys if k[:depth] == prefix))
+
+        def walk(prefix: tuple[Any, ...]) -> None:
+            depth = len(prefix)
+            on = depth < n_rows - 1 and spec.subtotal(spec.rows[depth])
+            col = depth if layout_name == "outline" else 0
+            for item in children(prefix):
+                key = (*prefix, item)
+                if depth == n_rows - 1:
+                    if layout_name == "tabular":
+                        lab: list[Any] = [None] * n_lab
+                        before = last_leaf[0]
+                        for d in range(n_rows):
+                            if (
+                                spec.repeat_labels
+                                or before is None
+                                or key[: d + 1] != before[: d + 1]
+                            ):
+                                lab[d] = label(key[d])
+                        last_leaf[0] = key
+                        rows.append(RowEntry("leaf", key, True, labels=tuple(lab)))
+                    else:
+                        rows.append(
+                            RowEntry(
+                                "item",
+                                key,
+                                not spec.values_on_rows,
+                                labels=labels_at(col, label(item)),
+                            )
+                        )
+                        if spec.values_on_rows:
+                            rows.extend(RowEntry("value", key, True, k) for k in range(n_vals))
+                    continue
+                if layout_name != "tabular":
+                    rows.append(
+                        RowEntry("item", key, on and not bottom, labels=labels_at(col, label(item)))
+                    )
+                walk(key)
+                if on and bottom:
+                    text = f"{label(item)} Total"
+                    rows.append(
+                        RowEntry(
+                            "subtotal",
+                            key,
+                            True,
+                            labels=labels_at(depth if layout_name == "tabular" else col, text),
+                        )
+                    )
+
+        walk(())
         if spec.grand_total_row:
             if spec.values_on_rows:
                 rows.extend(RowEntry("grand", (), True, k) for k in range(n_vals))
@@ -220,38 +283,48 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                 dcols.extend(((o,), k, "sub") for k in range(n_vals))
         if spec.grand_total_column:
             dcols.extend(((), k, "grand") for k in range(n_vals))
-    width = 1 + len(dcols)
+    width = n_lab + len(dcols)
 
     grid: list[list[Any]] = []
     levels = n_cols + (1 if n_vals > 1 else 0)
+    names = [spec.row_header, *spec.rows[1:n_lab]] if n_rows else [spec.row_header]
+    classic_flat = spec.classic and n_cols == 0 and not spec.values_on_rows
     if n_cols == 0 or spec.values_on_rows:
         if spec.values_on_rows:
-            grid.append([spec.row_header, None])
+            grid.append([*names, None])
+        elif classic_flat:
+            top: list[Any] = [None] * width
+            top[0] = spec.caption(0) if n_rows else None
+            grid.append(top)
+            grid.append([*names, "Total"])
         else:
-            grid.append([spec.row_header] + [spec.caption(k) for k in range(n_vals)])
-        first_header_row = 1 if n_vals == 1 or spec.values_on_rows else 0
-        first_data_row = 1
+            grid.append([*names] + [spec.caption(k) for k in range(n_vals)])
+        if classic_flat:
+            first_header_row = first_data_row = 2
+        else:
+            first_header_row = 1 if n_vals == 1 or spec.values_on_rows else 0
+            first_data_row = 1
     else:
         head: list[list[Any]] = [[None] * width for _ in range(levels + 1)]
         if n_vals == 1 and n_rows:
             head[0][0] = spec.caption(0)
-        head[0][1] = spec.column_header
+        head[0][n_lab] = spec.column_header
         if n_rows:
-            head[levels][0] = spec.row_header
-        previous: tuple[Any, ...] | None = None
-        for j, (cp, k, kind) in enumerate(dcols, start=1):
+            head[levels][:n_lab] = names
+        previous_col: tuple[Any, ...] | None = None
+        for j, (cp, k, kind) in enumerate(dcols, start=n_lab):
             if kind == "grand":
                 head[1][j] = "Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}"
-                previous = None
+                previous_col = None
             elif kind == "sub":
                 name = label(cp[0])
                 head[1][j] = f"{name} Total" if n_vals == 1 else f"{name} {spec.caption(k)}"
-                previous = None
+                previous_col = None
             else:
                 for level in range(n_cols):
-                    if previous is None or cp[: level + 1] != previous[: level + 1]:
+                    if previous_col is None or cp[: level + 1] != previous_col[: level + 1]:
                         head[1 + level][j] = label(cp[level])
-                previous = cp
+                previous_col = cp
                 if n_vals > 1:
                     head[levels][j] = spec.caption(k)
         grid.extend(head)
@@ -261,19 +334,19 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     value_cells: dict[tuple[int, int], int] = {}
     for entry in rows:
         r = len(grid)
-        if entry.kind == "none":
-            line: list[Any] = [spec.caption(0)]
-        elif entry.kind == "item":
-            line = [label(entry.key[-1])]
-        elif entry.kind == "value":
-            line = [spec.caption(entry.k)]
-        else:
-            line = [
+        if entry.kind == "value":
+            line: list[Any] = [spec.caption(entry.k)]
+        elif entry.kind == "grand":
+            text = (
                 "Grand Total"
                 if not spec.values_on_rows or n_vals == 1
-                else (f"Total {spec.caption(entry.k)}")
-            ]
-        for j, (cp, k, _) in enumerate(dcols, start=1):
+                else f"Total {spec.caption(entry.k)}"
+            )
+            line = [text]
+        else:
+            line = list(entry.labels)
+        line += [None] * (n_lab - len(line))
+        for j, (cp, k, _) in enumerate(dcols, start=n_lab):
             if not entry.show:
                 line.append(None)
                 continue
@@ -299,6 +372,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         first_data_row=first_data_row,
         page=page,
         value_cells=value_cells,
+        n_label_cols=n_lab,
     )
 
 

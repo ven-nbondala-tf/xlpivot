@@ -96,6 +96,10 @@ def add(
     grand_total_column: bool = True,
     subtotals: bool | Mapping[str, bool] = True,
     values_on_rows: bool = False,
+    layout: str = "compact",
+    classic: bool = False,
+    repeat_item_labels: bool = False,
+    subtotal_position: str | None = None,
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
     row_header_caption: str | None = None,
@@ -118,6 +122,10 @@ def add(
         grand_total_column=grand_total_column,
         subtotals=subtotals,
         values_on_rows=values_on_rows,
+        layout=layout,
+        classic=classic,
+        repeat_item_labels=repeat_item_labels,
+        subtotal_position=subtotal_position,
         style=style,
         currency_symbol=currency_symbol,
         row_header_caption=row_header_caption,
@@ -128,11 +136,11 @@ def add(
     snapshot = read_source(source, wb)
     for field in spec.fields():
         snapshot.index(field)
-    layout = compute(spec, snapshot, row0)
+    laid = compute(spec, snapshot, row0)
 
-    top = row0 - (len(layout.page) + 1 if layout.page else 0)
-    bottom = row0 + layout.height - 1
-    right = col0 + layout.width - 1
+    top = row0 - (len(laid.page) + 1 if laid.page else 0)
+    bottom = row0 + laid.height - 1
+    right = col0 + laid.width - 1
     if bottom > MAX_ROW or right > MAX_COLUMN:
         raise PivotValidationError("The pivot does not fit on the sheet at this target.")
     if snapshot.covers(ws.title, col0, top, right, bottom):
@@ -193,7 +201,7 @@ def add(
     for field in (*spec.rows, *spec.columns, *spec.filters):
         cache.axis_fields.setdefault(field, None)
 
-    for i, line in enumerate(layout.grid):
+    for i, line in enumerate(laid.grid):
         for j, value in enumerate(line):
             if value is not None:
                 written = ws.cell(row0 + i, col0 + j)
@@ -201,18 +209,18 @@ def add(
                 if isinstance(value, dt.datetime):
                     written.number_format = snapshot.formats[snapshot.index(spec.rows[0])]
                     written.alignment = Alignment(horizontal="left")
-    for i, line in enumerate(layout.page):
+    for i, line in enumerate(laid.page):
         for j, value in enumerate(line):
             ws.cell(top + i, col0 + j).value = value
 
     format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
-    for (i, j), k in layout.value_cells.items():
+    for (i, j), k in laid.value_cells.items():
         fmt = spec.formats[k]
         if fmt is not None:
             ws.cell(row0 + i, col0 + j).number_format = fmt
 
     ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
-    ws.add_pivot(TablePart(spec, layout, cache, ref, (top, col0, bottom, right), format_ids))
+    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
     return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 

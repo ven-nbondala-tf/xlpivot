@@ -80,10 +80,29 @@ def table_xml(
         if name in axis:
             if "d" in kinds:
                 attrs += f' numFmtId="{source.numfmt_ids[i] if source.numfmt_ids else 14}"'
+            if spec.layout != "compact" and name in spec.rows:
+                attrs += ' compact="0"'
+                if spec.layout == "tabular":
+                    attrs += ' outline="0"'
             attrs += ' showAll="0"'
+            if (
+                name in spec.rows
+                and spec.subtotal_position == "bottom"
+                and spec.layout != "tabular"
+            ):
+                attrs += ' subtotalTop="0"'
             if name in off:
                 attrs += ' defaultSubtotal="0"'
-            fields.append(f"<pivotField{attrs}>{_items(column, name not in off)}</pivotField>")
+            fill = ""
+            if spec.repeat_labels and name in spec.rows:
+                fill = (
+                    '<extLst><ext uri="{2946ED86-A175-432a-8AC1-64E0C546D7DE}"'
+                    ' xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">'
+                    '<x14:pivotField fillDownLabels="1"/></ext></extLst>'
+                )
+            fields.append(
+                f"<pivotField{attrs}>{_items(column, name not in off)}{fill}</pivotField>"
+            )
         else:
             fields.append(f'<pivotField{attrs} showAll="0"/>')
 
@@ -91,6 +110,7 @@ def table_xml(
     pos = {f: _positions(source.columns[source.index(f)]) for f in (*spec.rows, *spec.columns)}
 
     row_items: list[str] = []
+    previous_leaf: tuple[int, ...] = ()
     for entry in layout.rows:
         if entry.kind == "grand":
             row_items.append(_i(0, kind="grand", data=entry.k))
@@ -99,6 +119,16 @@ def table_xml(
         elif entry.kind == "item":
             depth = len(entry.key) - 1
             row_items.append(_i(pos[spec.rows[depth]][entry.key[-1]], level=depth))
+        elif entry.kind == "subtotal":
+            depth = len(entry.key) - 1
+            row_items.append(_i(pos[spec.rows[depth]][entry.key[-1]], kind="default", level=depth))
+        elif entry.kind == "leaf":
+            xs = tuple(pos[f][v] for f, v in zip(spec.rows, entry.key, strict=True))
+            shared = 0
+            while shared < len(xs) - 1 and xs[shared] == (previous_leaf + (-1,) * 9)[shared]:
+                shared += 1
+            row_items.append(_i(*xs[shared:], level=shared))
+            previous_leaf = xs
         else:
             row_items.append(_i(entry.k, level=len(spec.rows), data=entry.k))
 
@@ -182,6 +212,14 @@ def table_xml(
         else ""
     )
     on_rows = ' dataOnRows="1"' if spec.values_on_rows else ""
+    if spec.layout == "compact":
+        form = ' indent="0" outline="1" outlineData="1"'
+    elif spec.layout == "outline":
+        form = ' indent="0" compact="0" outline="1" outlineData="1"'
+    else:
+        form = ' indent="0" compact="0" outlineData="1"'
+    if spec.classic:
+        form += ' gridDropZones="1"'
     xml = (
         f'{HEADER}<pivotTableDefinition xmlns="{MAIN_NS}" name="{esc(spec.name)}"'
         f' cacheId="{cache_id}"{on_rows} applyNumberFormats="0" applyBorderFormats="0"'
@@ -189,9 +227,9 @@ def table_xml(
         ' applyWidthHeightFormats="1" dataCaption="Values"'
         f' updatedVersion="{REFRESHED_VERSION}" minRefreshableVersion="{MIN_REFRESHABLE_VERSION}"'
         f' useAutoFormatting="1" itemPrintTitles="1" createdVersion="{CREATED_VERSION}"'
-        f' indent="0" outline="1" outlineData="1" multipleFieldFilters="0"{totals}{captions}>'
+        f'{form} multipleFieldFilters="0"{totals}{captions}>'
         f'<location ref="{location_ref}" firstHeaderRow="{layout.first_header_row}"'
-        f' firstDataRow="{layout.first_data_row}" firstDataCol="1"{loc_page}/>'
+        f' firstDataRow="{layout.first_data_row}" firstDataCol="{layout.n_label_cols}"{loc_page}/>'
         f'<pivotFields count="{len(fields)}">{"".join(fields)}</pivotFields>'
         f"{row_fields}"
         f'<rowItems count="{len(row_items)}">{"".join(row_items)}</rowItems>'

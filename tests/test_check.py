@@ -177,7 +177,7 @@ def test_two_pivots(tmp_path):
             "xl/pivotTables/pivotTable1.xml",
             '<pivotField axis="axisRow" showAll="0">',
             '<pivotField axis="axisRow" compact="0" outline="0" showAll="0">',
-            "not the compact one",
+            "different layout from the table",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",

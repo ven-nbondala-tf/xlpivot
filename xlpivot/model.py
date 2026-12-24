@@ -48,6 +48,10 @@ class PivotSpec:
     grand_total_column: bool = True
     no_subtotals: frozenset[str] = frozenset()  # fields whose subtotal is turned off
     values_on_rows: bool = False
+    layout: str = "compact"
+    classic: bool = False
+    repeat_labels: bool = False
+    subtotal_position: str = "top"
     style: str = DEFAULT_STYLE
     captions: tuple[str, ...] = ()  # value captions read from a file, when not the default
     row_header: str = "Row Labels"
@@ -134,6 +138,8 @@ def check_layout(
     n_values: int,
     filters: Sequence[object],
     values_on_rows: bool = False,
+    layout: str = "compact",
+    classic: bool = False,
 ) -> None:
     """Refuse a shape of pivot that has not been compared with a pivot made by Excel."""
     if len(rows) > 3:
@@ -154,6 +160,16 @@ def check_layout(
             "Use values_on_rows with exactly one row field, no column field and two or more "
             "value fields.",
         )
+    if layout != "compact" and values_on_rows:
+        raise UnsupportedPivotFeature(
+            "values_on_rows with the outline or tabular layout",
+            "Use values_on_rows with the compact layout.",
+        )
+    if classic and not columns and n_values > 1:
+        raise UnsupportedPivotFeature(
+            "the classic layout with several values and no column field",
+            "Use one value field, or add a column field.",
+        )
     if not rows and (not columns or n_values > 1):
         raise UnsupportedPivotFeature(
             "no row fields without a column field, or with several values",
@@ -172,6 +188,10 @@ def build_spec(
     grand_total_column: bool = True,
     subtotals: bool | Mapping[str, bool] = True,
     values_on_rows: bool = False,
+    layout: str = "compact",
+    classic: bool = False,
+    repeat_item_labels: bool = False,
+    subtotal_position: str | None = None,
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
     row_header_caption: str | None = None,
@@ -261,7 +281,27 @@ def build_spec(
         off = set() if subtotals else set(all_fields)
     else:
         raise PivotValidationError("subtotals must be True, False or a dict of field names.")
-    check_layout(rows, columns, len(pairs), filters, values_on_rows)
+    if layout not in ("compact", "outline", "tabular"):
+        raise PivotValidationError("layout must be 'compact', 'outline' or 'tabular'.")
+    subtotal_position_given = subtotal_position is not None
+    subtotal_position = subtotal_position or ("bottom" if layout == "tabular" else "top")
+    if subtotal_position not in ("top", "bottom"):
+        raise PivotValidationError("subtotal_position must be 'top' or 'bottom'.")
+    if classic:
+        if layout == "compact":
+            layout = "tabular"
+        elif layout != "tabular":
+            raise PivotValidationError("classic=True needs layout='tabular'.")
+    if layout == "tabular" and subtotal_position == "top":
+        explicit = subtotal_position_given
+        if explicit:
+            raise UnsupportedPivotFeature(
+                "subtotals at the top in the tabular layout",
+                "Excel shows tabular subtotals at the bottom. Use subtotal_position='bottom'.",
+            )
+    if repeat_item_labels and layout == "compact":
+        raise PivotValidationError("repeat_item_labels needs layout='outline' or 'tabular'.")
+    check_layout(rows, columns, len(pairs), filters, values_on_rows, layout, classic)
 
     return PivotSpec(
         name=name,
@@ -274,6 +314,10 @@ def build_spec(
         grand_total_column=grand_total_column,
         no_subtotals=frozenset(off),
         values_on_rows=values_on_rows,
+        layout=layout,
+        classic=classic,
+        repeat_labels=repeat_item_labels,
+        subtotal_position=subtotal_position,
         style=style,
         row_header=row_header_caption or "Row Labels",
         column_header=column_header_caption or "Column Labels",
