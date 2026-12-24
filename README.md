@@ -167,7 +167,8 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Sort items by value, or in descending order](https://github.com/ven-nbondala-tf/xlpivot/issues/8)
-- Subtotal functions other than the default, values on rows with more fields, and the other combinations in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md)
+- [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
+- [Values on rows with more fields, and the other combinations that raise today](https://github.com/ven-nbondala-tf/xlpivot/issues/17), listed in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md)
 
 **Later**
 
@@ -175,6 +176,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - ["Show values as", such as % of grand total](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [True/false values and times in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/12)
+- [Compare outline and tabular XML with a pivot Excel wrote](https://github.com/ven-nbondala-tf/xlpivot/issues/18)
 
 **Before 1.0**
 
