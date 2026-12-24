@@ -208,9 +208,13 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         )
         last_leaf: list[tuple[Any, ...] | None] = [None]
 
+        tree: dict[tuple[Any, ...], dict[Any, None]] = {}
+        for k_ in leaf_keys:
+            for d_ in range(n_rows):
+                tree.setdefault(k_[:d_], {})[k_[d_]] = None
+
         def children(prefix: tuple[Any, ...]) -> list[Any]:
-            depth = len(prefix)
-            return list(dict.fromkeys(k[depth] for k in leaf_keys if k[:depth] == prefix))
+            return list(tree[prefix])
 
         def walk(prefix: tuple[Any, ...]) -> None:
             depth = len(prefix)

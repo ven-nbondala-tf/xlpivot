@@ -206,12 +206,17 @@ def add(
             if value is not None:
                 written = ws.cell(row0 + i, col0 + j)
                 written.value = value
+                if isinstance(value, str):
+                    written.data_type = "s"  # text that starts with "=" must stay text
                 if isinstance(value, dt.datetime):
                     written.number_format = snapshot.formats[snapshot.index(spec.rows[0])]
                     written.alignment = Alignment(horizontal="left")
     for i, line in enumerate(laid.page):
         for j, value in enumerate(line):
-            ws.cell(top + i, col0 + j).value = value
+            page_cell = ws.cell(top + i, col0 + j)
+            page_cell.value = value
+            if isinstance(value, str):
+                page_cell.data_type = "s"
 
     format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
     for (i, j), k in laid.value_cells.items():

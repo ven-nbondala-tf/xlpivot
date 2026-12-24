@@ -373,7 +373,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
                 raise _NotChecked("the items are in a different order than xlpivot gives them")
     bottoms: set[bool] = set()
     fills: set[bool] = set()
-    for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
+    for pf in _kids(root.find(_M + "pivotFields")):
         if pf.get("axis") == "axisRow":
             field_compact = pf.get("compact", "1") != "0"
             field_outline = pf.get("outline", "1") != "0"

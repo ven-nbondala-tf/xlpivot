@@ -473,3 +473,27 @@ def test_trimming_the_source_does_not_create_cells():
     before = len(data._cells)
     add(wb)
     assert len(data._cells) == before
+
+
+def test_labels_that_look_like_formulas_stay_text(tmp_path):
+    wb = workbook()
+    wb["Data"]["A2"].value = "=1+1"
+    wb["Data"]["A2"].data_type = "s"
+    wb["Data"]["C2"].value = "=SUM(A1)"
+    wb["Data"]["C2"].data_type = "s"
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A4"],
+        rows=["Region"],
+        values={"Revenue": "sum"},
+        filters=["Channel"],
+        name="P",
+    )
+    for sheet in wb["Summary"].iter_rows():
+        for c in sheet:
+            if isinstance(c.value, str) and c.value.startswith("="):
+                assert c.data_type == "s", c.coordinate
+    path = tmp_path / "f.xlsx"
+    wb.save(path)
+    back = openpyxl.load_workbook(path)
+    assert not any(c.data_type == "f" for row in back["Summary"].iter_rows() for c in row)

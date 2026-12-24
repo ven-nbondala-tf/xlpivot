@@ -8,9 +8,9 @@ import io
 
 import openpyxl
 import pytest
+from helpers import pivot_numbers
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
-from helpers import pivot_numbers
 
 import xlpivot
 from xlpivot.errors import UnsupportedPivotFeature
