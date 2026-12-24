@@ -58,6 +58,55 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 
 `xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
+## Decimal values
+
+`decimal.Decimal` works wherever a number does: in source cells, in value fields, and as row, column and filter items. Spark DECIMAL columns arrive as `Decimal` through `collect()`, so you can write them straight into the Data sheet.
+
+    ws.append(["East", Decimal("10.25")])
+
+xlpivot converts a `Decimal` to a float, because Excel stores doubles. Digits beyond about 15 significant digits are lost. `Decimal("NaN")` and infinities raise `PivotValidationError`.
+
+## Number formats
+
+Give a value field a format as a third element, or as the second element in the dict form:
+
+    values=[("Revenue", "sum", "currency"), ("Units", "sum", "number")]
+    values={"Revenue": ("sum", "currency")}
+    values={"Revenue": ("sum", {"number_format": "0.000"})}
+
+The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"` (`#,##0.00`) and `"percent"` (`0.0%`). Any Excel format string also works. `currency_symbol="€"` changes the symbol that `"currency"` uses. The format is set on the pivot's value field and on the cells xlpivot writes, and Excel keeps it after a refresh.
+
+## Totals and subtotals
+
+    xlpivot.add(..., rows=["Region", "Quarter", "Product"], subtotals={"Quarter": False})
+
+- `grand_total_row` and `grand_total_column` turn the grand totals on or off in every layout.
+- `subtotals` is `True`, `False`, or a dict by field name for any row or column field. The last row field and the last column field have nothing to subtotal, so their entry has no effect.
+- `subtotal_position` is `"top"` (the default for compact and outline) or `"bottom"`. The tabular layout always puts subtotals at the bottom, as Excel does, and asking for `"top"` there raises `UnsupportedPivotFeature`.
+- `subtotal_function` accepts `"default"`, which follows the value's aggregation. Other functions raise `UnsupportedPivotFeature`.
+
+## Layouts
+
+    xlpivot.add(..., layout="tabular")                 # "compact" (default), "outline" or "tabular"
+    xlpivot.add(..., classic=True)                     # Classic PivotTable layout, with drag-and-drop in the grid
+    xlpivot.add(..., layout="outline", repeat_item_labels=True)
+    xlpivot.add(..., row_header_caption="Region", column_header_caption="Quarter")
+
+- `classic=True` is the tabular layout with Excel's "Classic PivotTable layout" turned on. It needs at least one row field, and with no column field it needs one value field.
+- `repeat_item_labels=True` repeats item labels in the outline and tabular layouts.
+- `row_header_caption` and `column_header_caption` replace "Row Labels" and "Column Labels".
+- In the outline and tabular layouts, each row field has its own column. Excel writes "Row Labels" in the first header cell, and xlpivot does the same.
+
+## Field combinations
+
+Every combination of these works, with each combination checked as described in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md):
+
+- 0 to 3 row fields, and 0 to 2 column fields. With no row field you need one column field and one value field.
+- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (one row field, no column field, two or more values).
+- Up to two filter fields, with any of the above.
+
+Anything else raises `UnsupportedPivotFeature` and names the combination.
+
 ## Read the totals with pandas
 
 A file written by xlpivot read by pandas shows the real totals, because the cells hold them:
@@ -73,11 +122,12 @@ A file written by xlpivot read by pandas shows the real totals, because the cell
 ## What is supported
 
 - Sources: a worksheet's used range, an explicit range, or an Excel table.
-- One or two row fields, up to two column fields, one or more value fields, and up to two filter fields. Not every combination is supported yet, see [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
+- Up to three row fields, two column fields, four value fields and two filter fields, in the compact, outline, tabular and classic layouts. See [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
+- Number formats on value fields, header captions, per-field subtotals and `Decimal` values.
 - sum, count, average, min and max.
 - Grand totals, which you can turn off.
 - Several pivots in one workbook, including several on one source. They share one cache.
-- Text, numbers, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
+- Text, numbers, `Decimal` values, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
 
 Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
 
@@ -106,20 +156,25 @@ How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlp
 
 No dates, only an order. React with a thumbs-up on the matching issue to move something up, or open a feature request.
 
+**Delivered in 0.2.0**
+
+- Two row fields with a column field or several values, and three row fields
+- Number formats for value fields
+- Tabular, outline and classic layouts
+- `Decimal` values
+
 **Next**
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
-- [Two row fields together with a column field, or with several value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/6)
-- [A number format for value fields, such as currency or thousands separators](https://github.com/ven-nbondala-tf/xlpivot/issues/7)
 - [Sort items by value, or in descending order](https://github.com/ven-nbondala-tf/xlpivot/issues/8)
+- Subtotal functions other than the default, values on rows with more fields, and the other combinations in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md)
 
 **Later**
 
 - [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
-- [Three or more row or column fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
+- [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - ["Show values as", such as % of grand total](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [True/false values and times in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/12)
-- [Tabular and outline layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/13)
 
 **Before 1.0**
 

@@ -110,3 +110,11 @@ def test_known_style():
 def test_captions():
     spec = good(values={"Revenue": "average"})
     assert spec.caption(0) == "Average of Revenue"
+
+
+def test_subtotal_function_default_only():
+    assert good(subtotal_function="default")
+    with pytest.raises(UnsupportedPivotFeature, match="subtotal_function='sum'"):
+        good(subtotal_function="sum")
+    with pytest.raises(PivotValidationError):
+        good(subtotal_function="nonsense")

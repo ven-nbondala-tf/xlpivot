@@ -1,4 +1,4 @@
-# Limits of xlpivot 0.1
+# Limits of xlpivot 0.2
 
 xlpivot writes a pivot only when it is sure the pivot is correct. Anything else raises
 `UnsupportedPivotFeature`, and the error names the feature.
@@ -6,46 +6,59 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 ## What is supported
 
 - Source: a worksheet's used range with a header row, an explicit range, or an Excel table by name.
-- Fields: one or two row fields, up to two column fields, one or more value fields, and up to two filter fields. See the shapes below for the combinations.
+- Fields: 0 to 3 row fields, 0 to 2 column fields, 1 to 4 value fields and up to two filter fields. See the combinations below.
 - Aggregations: sum, count, average, min and max.
-- Grand totals: on by default, each one can be turned off.
-- Layout: a name, a target cell and one built-in pivot style.
-- Source values: text, numbers, dates and blanks. A date column can be the only row field, when every value is a whole day with no blanks. Any other date column must not be a column, filter or value field.
-- Subtotals: with two row fields, each outer item shows a subtotal, and `subtotals=False` turns them off.
+- Grand totals: on by default, each one can be turned off, in every layout.
+- Subtotals: on or off for each row field and each column field. The last row field and the last column field have nothing to subtotal.
+- Subtotal position: top (compact and outline) or bottom. Tabular is always bottom.
+- Layouts: compact, outline, tabular and classic, with optional repeated item labels.
+- Number formats on value fields, and header captions.
+- Source values: text, numbers, `Decimal` (converted to float, so about 15 significant digits), dates and blanks. A date column can be the only row field, when every value is a whole day with no blanks. Any other date column must not be a column, filter or value field.
 - Several pivots in one workbook, including several on one source. Pivots on the same source share one cache.
 
-## Checked against Excel
+## Combinations
 
-Every layout xlpivot writes has been checked in two ways.
+| Row fields | Column fields | Value fields | Notes |
+|---|---|---|---|
+| 1 to 3 | 0 to 2 | 1 to 4 | In every layout. |
+| 0 | 1 or 2 | 1 | No row field needs a column field and one value. |
+| 1 | 0 | 2 to 4 | `values_on_rows=True`, compact layout only. |
 
-First, the XML is compared with a pivot that Excel itself saved. This is part of the test suite. It covers:
+Anything else raises `UnsupportedPivotFeature`.
 
-- one row field with one value field
-- one row field with one column field and one value field
-- one row field with two value fields
-- one row field with one filter field
-- blank cells in a row field and in a value field
-- numbers and text mixed in one row field
-- an Excel table as the source
-- two pivots on one source
-- two row fields, with subtotals on and with subtotals off
-- one row field with two column fields
-- a date column as the row field
-- two filter fields
-- one column field with two value fields
+## How each option was checked
 
-Second, files made by xlpivot were opened in Excel 16.110.2 on a Mac, and every pivot was refreshed. Excel changed no cell in any of 15 files, so the stored numbers equal what Excel calculates. These files also covered grand totals turned off (each one and both), a column field together with a filter field, average, count, min and max, a pivot style, `refresh_on_open`, a date column in the source, and four pivots on one source.
+Three kinds of check exist. A means Excel for Mac 16.110.2, driven by automation. B means LibreOffice, numbers only. C means the ECMA-376 specification only.
 
-That second check is run by hand, not by the test suite. It was repeated for the layouts with two row fields (subtotals on and off), two column fields, two filter fields, a date row field, and a column field with two value fields. Excel changed no cell in any of 11 more files.
+| Option | A: Excel (automation) | B: LibreOffice | C: spec only |
+|---|---|---|---|
+| Compact layout, 0 to 3 rows, 0 to 2 columns, 1 to 4 values | XML and cells equal a pivot Excel built, for 12 shapes | yes | |
+| Values on rows | XML and cells equal a pivot Excel built | | |
+| No row field | XML and cells equal a pivot Excel built | yes | |
+| Grand totals off | XML and cells equal a pivot Excel built | yes | |
+| Subtotals off, per row or column field | Excel refreshed 10 files and changed no cell | yes | |
+| Number formats | Excel built the pivot and the styles entry, and kept the format after a refresh | | |
+| Header captions | Excel built the pivot, and a refresh changed no cell | | |
+| Outline, tabular, classic layouts | Excel refreshed files in 9 shapes and 7 modes. The grids it drew equal what xlpivot writes. | yes | The layout XML was not compared with an Excel-written file |
+| Subtotal position bottom | as above | yes | |
+| Repeated item labels | as above | yes | |
+| `Decimal` | not applicable, it becomes a float before anything is written | | |
+
+For the outline, tabular and classic layouts, Excel for Mac cannot switch an existing pivot to that layout through AppleScript. The reference is Excel's own refresh of a file written by xlpivot: after the refresh, every cell must equal what xlpivot wrote. This proves Excel draws the layout xlpivot expects. It does not prove that the XML equals what Excel itself writes for a pivot built through its menus, so these options are marked as checked by the round trip only. In those layouts Excel writes "Row Labels" in the first header cell where a pivot built by hand shows the field name, and xlpivot writes what Excel writes after a refresh.
+
+Not checked anywhere: Excel on Windows, and the files listed for the by-eye check in the 0.2.0 release notes, because a repair message that does not block the file cannot be seen from automation.
 
 ## Not supported yet
 
 These raise `UnsupportedPivotFeature`.
 
-- More than two row fields, more than two column fields, more than two filter fields.
-- Two row fields together with a column field or with several value fields.
-- Two column fields together with several value fields, or with `subtotals=False`.
-- A column field together with more than two value fields.
+- More than three row fields, more than two column fields, more than two filter fields, more than four value fields.
+- No row field with several value fields.
+- `values_on_rows` with more than one row field, with a column field, with one value field, or in the outline and tabular layouts.
+- The classic layout with no row field, or with several values and no column field.
+- Subtotals at the top in the tabular layout. Excel does not offer it.
+- `subtotal_function` other than `"default"`.
+- Sorting items in descending order, or by value.
 - A field used both as a row, column or filter and as a value.
 - Dates as a column field, a filter field, a second row field or a value, and a date row field with blanks or times of day.
 - Formulas in the source. Write the values first.

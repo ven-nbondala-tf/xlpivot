@@ -196,6 +196,7 @@ def build_spec(
     classic: bool = False,
     repeat_item_labels: bool = False,
     subtotal_position: str | None = None,
+    subtotal_function: str = "default",
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
     row_header_caption: str | None = None,
@@ -287,6 +288,13 @@ def build_spec(
         raise PivotValidationError("subtotals must be True, False or a dict of field names.")
     if layout not in ("compact", "outline", "tabular"):
         raise PivotValidationError("layout must be 'compact', 'outline' or 'tabular'.")
+    if subtotal_function != "default":
+        if subtotal_function in ("sum", "count", "average", "min", "max"):
+            raise UnsupportedPivotFeature(
+                f"subtotal_function={subtotal_function!r}",
+                "Subtotals follow the value's own aggregation. Use 'default'.",
+            )
+        raise PivotValidationError("subtotal_function must be 'default'.")
     subtotal_position_given = subtotal_position is not None
     subtotal_position = subtotal_position or ("bottom" if layout == "tabular" else "top")
     if subtotal_position not in ("top", "bottom"):

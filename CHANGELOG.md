@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0 - 2026-12-24
+
+Added
+
+- `decimal.Decimal` in the source, converted to float. NaN and infinities raise `PivotValidationError`.
+- Number formats on value fields: `("Revenue", "sum", "currency")`, the dict form `{"Revenue": ("sum", "currency")}`, the shortcuts `currency`, `number`, `number2` and `percent`, any Excel format string, and `currency_symbol`.
+- Row fields 0 to 3, column fields 0 to 2 and value fields 1 to 4 in any combination, `values_on_rows=True`, and a pivot with no row field.
+- `subtotals` as `True`, `False` or a dict by field name, for row and column fields. `subtotal_position` and `subtotal_function="default"`.
+- `layout` (`"compact"`, `"outline"`, `"tabular"`), `classic=True` and `repeat_item_labels=True`.
+- `row_header_caption` and `column_header_caption`.
+- `check` models all of the above.
+
+Changed
+
+- Fixed: text that starts with `=` in a row, column or filter item is written as text, not as a formula.
+- A tuple in `values` with three elements is now `(field, aggregation, number format)`. It was an error before.
+
+Migration: nothing written for 0.1 changes. The same calls give the same files. `subtotals=False` still turns off the subtotal of the outer row field with two row fields, and now also of every other field that has something under it.
+
+Not in 0.2.0: sorting in descending order, subtotal functions other than the default, true/false values in the source, date grouping and "show values as". They stay on the roadmap.
+
 ## 0.1.4 - 2026-12-21
 
 - README: why xlpivot exists, badges, a `values` list example, the tested platforms, and how to report a problem.
