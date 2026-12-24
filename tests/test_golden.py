@@ -37,6 +37,41 @@ CASES = {
     ),
 }
 
+# Cases made by reconfiguring an Excel-made pivot through AppleScript. The cache of such a file
+# still holds items for fields that were on an axis earlier, so only the pivot definition is
+# compared, and from it only what the option controls (see ``shape``).
+PARTIAL = {
+    "20": (
+        {},
+        [
+            dict(
+                rows=["Region"],
+                columns=["Quarter"],
+                values=VALUES,
+                row_header_caption="Regions",
+                column_header_caption="Quarters",
+            )
+        ],
+    ),
+    "21": ({}, [dict(rows=["Region"], values={"Revenue": ("sum", "#,##0.00")})]),
+    "22": ({}, [dict(rows=["Region"], values={"Revenue": ("sum", "currency")})]),
+}
+
+
+def shape(xml: str) -> str:
+    """The pivot definition without the items of fields that are not on an axis."""
+    import re
+
+    def drop(m: "re.Match[str]") -> str:
+        field = m.group(0)
+        return (
+            field if " axis=" in field.split(">", 1)[0] else re.sub(r"<items.*?</items>", "", field)
+        )
+
+    out = re.sub(r"<pivotField [^>]*?(?:/>|>.*?</pivotField>)", drop, xml)
+    out = re.sub(r"(<pivotField [^>]*?)></pivotField>", r"\1/>", out)
+    return re.sub(r' createdVersion="\d+"', "", out, count=1)
+
 
 def build_bytes(case: str) -> bytes:
     opts, pivots = CASES[case]
@@ -152,3 +187,15 @@ def test_version_numbers_are_the_ones_excel_writes_for_a_pivot_made_from_the_men
         assert 'createdVersion="8"' in text
         assert 'refreshedVersion="8"' in text or 'updatedVersion="8"' in text
         assert 'minRefreshableVersion="3"' in text
+
+
+@pytest.mark.parametrize("case", sorted(PARTIAL))
+def test_matches_excel_definition(case):
+    CASES[case] = PARTIAL[case]
+    try:
+        z = build(case)
+    finally:
+        del CASES[case]
+    want = (GOLDEN / case / "pivotTable1.xml").read_text().strip()
+    got = normal(z.read("xl/pivotTables/pivotTable1.xml"))
+    assert shape(got) == shape(want)

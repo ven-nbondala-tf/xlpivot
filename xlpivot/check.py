@@ -348,8 +348,6 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     if root.get("dataOnRows") == "1":
         raise _NotChecked("the values are laid out down the rows")
     for attr in (
-        "rowHeaderCaption",
-        "colHeaderCaption",
         "grandTotalCaption",
         "missingCaption",
         "errorCaption",
@@ -412,4 +410,6 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         grand_total_row=root.get("rowGrandTotals", "1") != "0",
         grand_total_column=root.get("colGrandTotals", "1") != "0",
         captions=tuple(captions),
+        row_header=root.get("rowHeaderCaption") or "Row Labels",
+        column_header=root.get("colHeaderCaption") or "Column Labels",
     )

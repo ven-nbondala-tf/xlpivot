@@ -170,7 +170,7 @@ def test_two_pivots(tmp_path):
         (
             "xl/pivotTables/pivotTable1.xml",
             'dataCaption="Values"',
-            'dataCaption="Values" rowHeaderCaption="Area"',
+            'dataCaption="Values" grandTotalCaption="Area"',
             "header was renamed",
         ),
         (

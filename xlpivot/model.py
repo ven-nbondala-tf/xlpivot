@@ -49,6 +49,8 @@ class PivotSpec:
     subtotals: bool = True
     style: str = DEFAULT_STYLE
     captions: tuple[str, ...] = ()  # value captions read from a file, when not the default
+    row_header: str = "Row Labels"
+    column_header: str = "Column Labels"
 
     def fields(self) -> tuple[str, ...]:
         """Every source field the pivot uses, in the order given, without repeats."""
@@ -174,6 +176,8 @@ def build_spec(
     subtotals: bool = True,
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
+    row_header_caption: str | None = None,
+    column_header_caption: str | None = None,
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -199,6 +203,19 @@ def build_spec(
     if not items:
         raise PivotValidationError("The pivot needs at least one value field.")
     _check_style(style)
+    for label_, text in (
+        ("row_header_caption", row_header_caption),
+        ("column_header_caption", column_header_caption),
+    ):
+        if text is not None and (
+            not isinstance(text, str)
+            or not text.strip()
+            or len(text) > 255
+            or any(ord(ch) < 32 for ch in text)
+        ):
+            raise PivotValidationError(
+                f"{label_} must be non-empty text of 255 characters or fewer, without control characters."
+            )
 
     axis_fields = [*rows, *columns, *filters]
     repeated = sorted({f for f in axis_fields if axis_fields.count(f) > 1})
@@ -244,4 +261,6 @@ def build_spec(
         grand_total_column=grand_total_column,
         subtotals=subtotals,
         style=style,
+        row_header=row_header_caption or "Row Labels",
+        column_header=column_header_caption or "Column Labels",
     )

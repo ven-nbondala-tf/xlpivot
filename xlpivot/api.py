@@ -97,6 +97,8 @@ def add(
     subtotals: bool = True,
     style: str = DEFAULT_STYLE,
     currency_symbol: str = "$",
+    row_header_caption: str | None = None,
+    column_header_caption: str | None = None,
     refresh_on_open: bool = False,
 ) -> PivotInfo:
     """Add a pivot table to a workbook.
@@ -116,6 +118,8 @@ def add(
         subtotals=subtotals,
         style=style,
         currency_symbol=currency_symbol,
+        row_header_caption=row_header_caption,
+        column_header_caption=column_header_caption,
     )
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent

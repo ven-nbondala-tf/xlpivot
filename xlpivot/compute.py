@@ -196,14 +196,14 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
 
     grid: list[list[Any]] = []
     if n_cols == 0:
-        grid.append(["Row Labels"] + [spec.caption(k) for k in range(n_vals)])
+        grid.append([spec.row_header] + [spec.caption(k) for k in range(n_vals)])
         first_header_row = 1 if n_vals == 1 else 0
         first_data_row = 1
     else:
         pad = [None] * (width - 2)
-        grid.append([spec.caption(0) if n_vals == 1 else None, "Column Labels", *pad])
+        grid.append([spec.caption(0) if n_vals == 1 else None, spec.column_header, *pad])
         top: list[Any] = [None]
-        bottom: list[Any] = ["Row Labels"]
+        bottom: list[Any] = [spec.row_header]
         previous: Any = object()
         for cp, k, kind in dcols:
             if kind == "grand":
@@ -223,7 +223,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                 previous = cp[0]
         if n_cols == 1 and n_vals == 1:
             # One header row only: the items sit beside "Row Labels".
-            grid.append(["Row Labels", *top[1:]])
+            grid.append([spec.row_header, *top[1:]])
             first_data_row = 2
         else:
             grid.extend([top, bottom])

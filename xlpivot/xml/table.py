@@ -157,6 +157,11 @@ def table_xml(
     if not spec.grand_total_column:
         totals += ' colGrandTotals="0"'
 
+    captions = ""
+    if spec.row_header != "Row Labels":
+        captions += f' rowHeaderCaption="{esc(spec.row_header)}"'
+    if spec.column_header != "Column Labels":
+        captions += f' colHeaderCaption="{esc(spec.column_header)}"'
     row_fields = "".join(f'<field x="{source.index(f)}"/>' for f in spec.rows)
     xml = (
         f'{HEADER}<pivotTableDefinition xmlns="{MAIN_NS}" name="{esc(spec.name)}"'
@@ -165,7 +170,7 @@ def table_xml(
         ' applyWidthHeightFormats="1" dataCaption="Values"'
         f' updatedVersion="{REFRESHED_VERSION}" minRefreshableVersion="{MIN_REFRESHABLE_VERSION}"'
         f' useAutoFormatting="1" itemPrintTitles="1" createdVersion="{CREATED_VERSION}"'
-        f' indent="0" outline="1" outlineData="1" multipleFieldFilters="0"{totals}>'
+        f' indent="0" outline="1" outlineData="1" multipleFieldFilters="0"{totals}{captions}>'
         f'<location ref="{location_ref}" firstHeaderRow="{layout.first_header_row}"'
         f' firstDataRow="{layout.first_data_row}" firstDataCol="1"{loc_page}/>'
         f'<pivotFields count="{len(fields)}">{"".join(fields)}</pivotFields>'
