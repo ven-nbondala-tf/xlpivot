@@ -86,7 +86,9 @@ class TablePart:
         cache: CachePart,
         location_ref: str,
         box: tuple[int, int, int, int],
+        format_ids: tuple[int | None, ...] = (),
     ) -> None:
+        self.format_ids = format_ids
         self.spec = spec
         self.layout = layout
         self.cache = cache
@@ -110,7 +112,14 @@ class TablePart:
                 "pivotCacheDefinition", f"../pivotCache/pivotCacheDefinition{self.cache._id}.xml"
             ),
         )
-        xml = table_xml(self.spec, self.cache.source, self.layout, self.cacheId, self.location.ref)
+        xml = table_xml(
+            self.spec,
+            self.cache.source,
+            self.layout,
+            self.cacheId,
+            self.location.ref,
+            self.format_ids,
+        )
         archive.writestr(self.path[1:], xml)
         manifest.append(self)
         if self.cache.path[1:] not in archive.namelist():

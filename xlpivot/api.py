@@ -89,13 +89,14 @@ def add(
     target: Any,
     rows: Sequence[str],
     columns: Sequence[str] = (),
-    values: Mapping[str, str] | Sequence[tuple[str, str]],
+    values: Mapping[str, Any] | Sequence[tuple[Any, ...]],
     filters: Sequence[str] = (),
     name: str,
     grand_total_row: bool = True,
     grand_total_column: bool = True,
     subtotals: bool = True,
     style: str = DEFAULT_STYLE,
+    currency_symbol: str = "$",
     refresh_on_open: bool = False,
 ) -> PivotInfo:
     """Add a pivot table to a workbook.
@@ -114,6 +115,7 @@ def add(
         grand_total_column=grand_total_column,
         subtotals=subtotals,
         style=style,
+        currency_symbol=currency_symbol,
     )
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
@@ -197,8 +199,14 @@ def add(
         for j, value in enumerate(line):
             ws.cell(top + i, col0 + j).value = value
 
+    format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
+    for (i, j), k in layout.value_cells.items():
+        fmt = spec.formats[k]
+        if fmt is not None:
+            ws.cell(row0 + i, col0 + j).number_format = fmt
+
     ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
-    ws.add_pivot(TablePart(spec, layout, cache, ref, (top, col0, bottom, right)))
+    ws.add_pivot(TablePart(spec, layout, cache, ref, (top, col0, bottom, right), format_ids))
     return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 

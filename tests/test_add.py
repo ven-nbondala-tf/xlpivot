@@ -406,7 +406,7 @@ def test_same_value_twice_is_refused():
         add(workbook(), values=[("Revenue", "sum"), ("Revenue", "sum")])
 
 
-@pytest.mark.parametrize("bad", ["sum", 5, [("Revenue",)], [["Revenue", "sum", "x"]]])
+@pytest.mark.parametrize("bad", ["sum", 5, [("Revenue",)], [["Revenue", "sum", "x", "y"]]])
 def test_values_of_the_wrong_shape_are_refused(bad):
     with pytest.raises(PivotValidationError, match="values must be"):
         add(workbook(), values=bad)

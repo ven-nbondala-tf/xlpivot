@@ -53,6 +53,7 @@ def table_xml(
     layout: Layout,
     cache_id: int,
     location_ref: str,
+    format_ids: tuple[int | None, ...] = (),
 ) -> bytes:
     """``pivotTableN.xml`` for the supported layouts."""
     axis: dict[str, str] = {}
@@ -139,11 +140,13 @@ def table_xml(
         loc_page = f' rowPageCount="{n}" colPageCount="1"'
 
     data = []
-    for f, how in spec.values:
+    for k, (f, how) in enumerate(spec.values):
         sub = f' subtotal="{_SUBTOTAL[how]}"' if how in _SUBTOTAL else ""
+        fmt = format_ids[k] if k < len(format_ids) else None
+        numfmt = f' numFmtId="{fmt}"' if fmt is not None else ""
         data.append(
             f'<dataField name="{esc(spec.data_caption(f, how))}" fld="{source.index(f)}"'
-            f'{sub} baseField="0" baseItem="0"/>'
+            f'{sub} baseField="0" baseItem="0"{numfmt}/>'
         )
 
     totals = ""

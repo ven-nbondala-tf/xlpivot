@@ -21,6 +21,13 @@ CAPTIONS = {
     "max": "Max",
 }
 
+# Named number formats. "currency" takes its symbol from the currency_symbol argument.
+NUMBER_FORMATS = {
+    "number": "#,##0",
+    "number2": "#,##0.00",
+    "percent": "0.0%",
+}
+
 _STYLE = re.compile(r"^PivotStyle(Light|Medium|Dark)(\d{1,2})$")
 
 # Aggregations Excel has but xlpivot does not write. Each one is named in the error.
@@ -36,6 +43,7 @@ class PivotSpec:
     columns: tuple[str, ...]
     values: tuple[tuple[str, str], ...]
     filters: tuple[str, ...]
+    formats: tuple[str | None, ...] = ()  # one number format per value field, or None
     grand_total_row: bool = True
     grand_total_column: bool = True
     subtotals: bool = True
@@ -69,18 +77,49 @@ def _check_style(style: str) -> None:
         )
 
 
-def _value_items(values: Any) -> list[tuple[str, Any]]:
-    """The value fields as (field, aggregation) pairs, from a dict or a list of pairs."""
-    if isinstance(values, Mapping):
-        return list(values.items())
-    if isinstance(values, (list, tuple)) and all(
-        isinstance(v, (tuple, list)) and len(v) == 2 for v in values
-    ):
-        return [(v[0], v[1]) for v in values]
-    raise PivotValidationError(
-        "values must be a dict such as {'Revenue': 'sum'}, or a list of pairs such as "
-        "[('Revenue', 'sum'), ('Revenue', 'count')]."
+def resolve_format(fmt: Any, currency_symbol: str = "$") -> str | None:
+    """Turn a shortcut name or an Excel format string into the format string to write."""
+    if fmt is None:
+        return None
+    if isinstance(fmt, Mapping):
+        unknown = set(fmt) - {"number_format"}
+        if unknown:
+            raise PivotValidationError(f"Unknown value option {sorted(unknown)[0]!r}.")
+        fmt = fmt.get("number_format")
+        if fmt is None:
+            return None
+    if not isinstance(fmt, str) or not fmt.strip():
+        raise PivotValidationError(f"A number format must be a non-empty string. Found {fmt!r}.")
+    if any(ord(ch) < 32 for ch in fmt) or len(fmt) > 255:
+        raise PivotValidationError("The number format holds a control character or is too long.")
+    if fmt == "currency":
+        if any(ord(ch) < 32 or ch == '"' for ch in currency_symbol):
+            raise PivotValidationError("The currency symbol must be plain text without quotes.")
+        return f'"{currency_symbol}"#,##0.00'
+    return NUMBER_FORMATS.get(fmt, fmt)
+
+
+def _value_items(values: Any) -> list[tuple[str, Any, Any]]:
+    """The value fields as (field, aggregation, number format) triples."""
+    shape = (
+        "values must be a dict such as {'Revenue': 'sum'} or {'Revenue': ('sum', 'currency')}, "
+        "or a list such as [('Revenue', 'sum'), ('Revenue', 'count', 'number')]."
     )
+    out: list[tuple[str, Any, Any]] = []
+    if isinstance(values, Mapping):
+        for field, spec in values.items():
+            if isinstance(spec, (tuple, list)):
+                if len(spec) not in (1, 2):
+                    raise PivotValidationError(shape)
+                out.append((field, spec[0], spec[1] if len(spec) == 2 else None))
+            else:
+                out.append((field, spec, None))
+        return out
+    if isinstance(values, (list, tuple)) and all(
+        isinstance(v, (tuple, list)) and len(v) in (2, 3) for v in values
+    ):
+        return [(v[0], v[1], v[2] if len(v) == 3 else None) for v in values]
+    raise PivotValidationError(shape)
 
 
 def check_layout(
@@ -128,12 +167,13 @@ def build_spec(
     name: str,
     rows: Sequence[str],
     columns: Sequence[str] = (),
-    values: Mapping[str, str] | Sequence[tuple[str, str]],
+    values: Mapping[str, Any] | Sequence[tuple[Any, ...]],
     filters: Sequence[str] = (),
     grand_total_row: bool = True,
     grand_total_column: bool = True,
     subtotals: bool = True,
     style: str = DEFAULT_STYLE,
+    currency_symbol: str = "$",
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -166,7 +206,7 @@ def build_spec(
         raise PivotValidationError(
             f"A field can sit on one axis only. Used more than once: {', '.join(repeated)}."
         )
-    on_both = sorted(set(axis_fields) & {f for f, _ in items})
+    on_both = sorted(set(axis_fields) & {f for f, _, _ in items})
     if on_both:
         raise UnsupportedPivotFeature(
             f"a field used as a row, column or filter and also as a value ({', '.join(on_both)})",
@@ -174,7 +214,8 @@ def build_spec(
         )
 
     pairs: list[tuple[str, str]] = []
-    for field, how in items:
+    formats: list[str | None] = []
+    for field, how, fmt in items:
         key = how.lower() if isinstance(how, str) else how
         if key in _KNOWN_UNSUPPORTED_AGGREGATIONS:
             raise UnsupportedPivotFeature(
@@ -186,6 +227,7 @@ def build_spec(
                 f"Use one of: {', '.join(SUPPORTED_AGGREGATIONS)}."
             )
         pairs.append((field, key))
+        formats.append(resolve_format(fmt, currency_symbol))
     if len(set(pairs)) != len(pairs):
         raise PivotValidationError("The same field and aggregation appear twice in values.")
 
@@ -196,6 +238,7 @@ def build_spec(
         rows=tuple(rows),
         columns=tuple(columns),
         values=tuple(pairs),
+        formats=tuple(formats),
         filters=tuple(filters),
         grand_total_row=grand_total_row,
         grand_total_column=grand_total_column,

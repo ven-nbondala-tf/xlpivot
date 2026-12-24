@@ -53,6 +53,7 @@ class Layout:
     first_header_row: int
     first_data_row: int
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
+    value_cells: dict[tuple[int, int], int] = field(default_factory=dict)  # (row, col) -> value k
 
     @property
     def row_page_count(self) -> int:
@@ -229,10 +230,19 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             first_data_row = 3
         first_header_row = 1
 
+    value_cells: dict[tuple[int, int], int] = {}
+
+    def mark(show: bool) -> None:
+        if show:
+            for j, (_, k, _) in enumerate(dcols):
+                value_cells[(len(grid) - 1, j + 1)] = k
+
     for lab, rp, show in entries:
         grid.append([label(lab)] + [cell(rp, cp, k) if show else None for cp, k, _ in dcols])
+        mark(show)
     if spec.grand_total_row:
         grid.append(["Grand Total"] + [cell((), cp, k) for cp, k, _ in dcols])
+        mark(True)
 
     page: list[list[Any]] = [[f, "(All)"] for f in spec.filters]
     if page and target_row < len(page) + 2:
@@ -250,6 +260,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         first_header_row=first_header_row,
         first_data_row=first_data_row,
         page=page,
+        value_cells=value_cells,
     )
 
 

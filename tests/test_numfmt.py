@@ -1,0 +1,72 @@
+"""Number formats on value fields."""
+
+import io
+import re
+import zipfile
+
+import openpyxl
+import pytest
+from helpers import workbook
+
+import xlpivot
+from xlpivot.errors import PivotValidationError
+
+
+def build(values, **kw):
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values=values, **kw
+    )
+    buf = io.BytesIO()
+    wb.save(buf)
+    return wb, buf.getvalue()
+
+
+def table_xml(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        return z.read("xl/pivotTables/pivotTable1.xml").decode()
+
+
+@pytest.mark.parametrize(
+    ("spec", "code"),
+    [
+        (("sum", "currency"), '"$"#,##0.00'),
+        (("sum", "number"), "#,##0"),
+        (("sum", "number2"), "#,##0.00"),
+        (("sum", "percent"), "0.0%"),
+        (("sum", "0.000"), "0.000"),
+        (("sum", {"number_format": "[Red]0"}), "[Red]0"),
+    ],
+)
+def test_formats_reach_cells_and_xml(spec, code):
+    wb, data = build({"Revenue": spec})
+    assert wb["Summary"]["B4"].number_format == code
+    assert wb["Summary"]["B7"].number_format == code  # grand total
+    assert "numFmtId=" in re.search(r"<dataField [^>]*>", table_xml(data)).group(0)
+    back = openpyxl.load_workbook(io.BytesIO(data))
+    assert back["Summary"]["B4"].number_format == code
+
+
+def test_currency_symbol():
+    wb, _ = build({"Revenue": ("sum", "currency")}, currency_symbol="€")
+    assert wb["Summary"]["B4"].number_format == '"€"#,##0.00'
+
+
+def test_list_form_and_mixed():
+    wb, _ = build([("Revenue", "sum", "currency"), ("Revenue", "count")])
+    assert wb["Summary"]["B4"].number_format == '"$"#,##0.00'
+    assert wb["Summary"]["C4"].number_format == "General"
+
+
+def test_no_format_unchanged():
+    _, data = build({"Revenue": "sum"})
+    assert "numFmtId" not in re.search(r"<dataField [^>]*>", table_xml(data)).group(0)
+
+
+def test_bad_format():
+    with pytest.raises(PivotValidationError):
+        build({"Revenue": ("sum", "")})
+    with pytest.raises(PivotValidationError):
+        build({"Revenue": ("sum", {"colour": "red"})})
+    with pytest.raises(PivotValidationError):
+        build({"Revenue": ("sum", "currency")}, currency_symbol='"')
