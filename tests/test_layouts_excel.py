@@ -55,3 +55,55 @@ def test_layout_matches_excel(case):
     for tag in TAGS:
         found = re.search(rf"<{tag}[ >/].*?(?:</{tag}>|/>)", xml, re.S)
         assert (found[0] if found else None) == REF[case]["xml"][tag], tag
+
+
+# Grids Excel for Mac drew when it refreshed files written by xlpivot with the layout flags set.
+# Excel for Mac cannot switch an existing pivot to tabular or outline from AppleScript, so the
+# refreshed file is the reference. Keys are "row,column" with 1 as the first row of the sheet.
+GRIDS = json.loads(
+    (pathlib.Path(__file__).parent / "golden/layouts/excel_refresh_grids.json").read_text()
+)
+SHAPES = {
+    "s1": dict(rows=["Region"], values=V1),
+    "s2": dict(rows=["Region", "Product"], values=V1),
+    "s3": dict(rows=["Region", "Product"], columns=["Quarter"], values=V1),
+    "s4": dict(rows=["Region", "Quarter", "Product"], columns=["Channel"], values=V2),
+    "s5": dict(rows=["Region", "Product"], columns=["Quarter", "Channel"], values=V1),
+    "s6": dict(rows=["Region", "Product"], values=V1, subtotals=False),
+}
+MODES = {
+    "tab": dict(layout="tabular"),
+    "out": dict(layout="outline"),
+    "cls": dict(classic=True),
+}
+
+
+@pytest.mark.parametrize("name", sorted(GRIDS))
+def test_layout_grid_matches_excel_refresh(name):
+    shape, mode = name.split("_")
+    wb = workbook()
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], name="P", **SHAPES[shape], **MODES[mode])
+    got = {
+        f"{c.row},{c.column}": c.value
+        for line in wb["Summary"].iter_rows()
+        for c in line
+        if c.value is not None
+    }
+    want = {k: v for k, v in GRIDS[name].items() if int(k.split(",")[0]) < 40}
+    assert got == want
+
+
+def test_classic_without_a_row_field_is_refused():
+    from xlpivot.errors import UnsupportedPivotFeature
+
+    wb = workbook()
+    with pytest.raises(UnsupportedPivotFeature, match="classic layout without a row field"):
+        xlpivot.add(
+            wb["Data"],
+            target=wb["Summary"]["A3"],
+            name="P",
+            rows=[],
+            columns=["Quarter"],
+            values=V1,
+            classic=True,
+        )

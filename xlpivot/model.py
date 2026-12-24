@@ -165,6 +165,10 @@ def check_layout(
             "values_on_rows with the outline or tabular layout",
             "Use values_on_rows with the compact layout.",
         )
+    if classic and not rows:
+        raise UnsupportedPivotFeature(
+            "the classic layout without a row field", "Use at least one row field."
+        )
     if classic and not columns and n_values > 1:
         raise UnsupportedPivotFeature(
             "the classic layout with several values and no column field",

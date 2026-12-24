@@ -193,8 +193,11 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     n_lab = n_rows if layout_name != "compact" and n_rows else 1
     bottom = layout_name == "tabular" or spec.subtotal_position == "bottom"
 
-    def labels_at(col: int, text: Any) -> tuple[Any, ...]:
+    def labels_at(col: int, text: Any, ancestors: tuple[Any, ...] = ()) -> tuple[Any, ...]:
         line: list[Any] = [None] * n_lab
+        if spec.repeat_labels and layout_name != "compact":
+            for d, value in enumerate(ancestors[:col]):
+                line[d] = label(value)  # "repeat all item labels" fills the columns to the left
         line[col] = text
         return tuple(line)
 
@@ -241,7 +244,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                                 "item",
                                 key,
                                 not spec.values_on_rows,
-                                labels=labels_at(col, label(item)),
+                                labels=labels_at(col, label(item), prefix),
                             )
                         )
                         if spec.values_on_rows:
@@ -249,7 +252,12 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                     continue
                 if layout_name != "tabular":
                     rows.append(
-                        RowEntry("item", key, on and not bottom, labels=labels_at(col, label(item)))
+                        RowEntry(
+                            "item",
+                            key,
+                            on and not bottom,
+                            labels=labels_at(col, label(item), prefix),
+                        )
                     )
                 walk(key)
                 if on and bottom:
@@ -259,7 +267,9 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                             "subtotal",
                             key,
                             True,
-                            labels=labels_at(depth if layout_name == "tabular" else col, text),
+                            labels=labels_at(
+                                depth if layout_name == "tabular" else col, text, prefix
+                            ),
                         )
                     )
 
