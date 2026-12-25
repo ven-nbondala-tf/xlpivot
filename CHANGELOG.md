@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 - 2026-12-26
 
 Added
 
@@ -8,6 +8,7 @@ Added
 
 Fixed
 
+- A number format that holds date or time codes (`y`, `m`, `d`, `h`, `s`, `AM/PM`, `A/P`) or other letters outside double quotes is refused, with the nearest shortcut as a hint. Text in double quotes, anything in square brackets, and escaped characters are ignored, so `0.0 "units"`, `[Red]#,##0` and `[$€-x-euro2] #,##0.00` still work. `General` and `@` are accepted.
 - A formula in a header cell of the source is refused. It was read as a field name.
 
 ## 0.2.1 - 2026-12-25

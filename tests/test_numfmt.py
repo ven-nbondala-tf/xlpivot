@@ -99,3 +99,41 @@ def test_letters_only_format_is_refused_with_a_hint(spec, hint):
         build({"Revenue": ("sum", spec)})
     if hint:
         assert f"Did you mean '{hint}'" in str(err.value)
+
+
+@pytest.mark.parametrize(
+    ("spec", "hint"),
+    [
+        ("number 2", "number2"),
+        ("currency2", "currency"),
+        ("dd/mm/yyyy", None),
+        ("h:mm", None),
+        ("0.00 AM/PM", None),
+        ("0 A/P", None),
+        ("percent%", "percent"),
+    ],
+)
+def test_formats_with_date_codes_or_stray_letters_are_refused(spec, hint):
+    with pytest.raises(PivotValidationError, match="not a number format shortcut") as err:
+        build({"Revenue": ("sum", spec)})
+    if hint:
+        assert f"Did you mean '{hint}'" in str(err.value)
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        '0.0 "units"',
+        "[Red]#,##0",
+        "[$€-x-euro2] #,##0.00",
+        '[>=100]"big" 0;0',
+        '"day" 0',
+        "0.00E+00",
+        "@",
+        "General",
+        r"0\d",
+    ],
+)
+def test_real_numeric_formats_are_accepted(spec):
+    _, data = build({"Revenue": ("sum", spec)})
+    assert "numFmtId" in table_xml(data)
