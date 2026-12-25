@@ -78,7 +78,7 @@ What it does with your data:
 
 - Dates with no time of day get the number format `yyyy-mm-dd`, so labels do not show `00:00:00`.
 - Time zones are dropped and the wall-clock time is kept.
-- Booleans are written as the text `True` and `False`.
+- Booleans stay true/false cells, and the pivot shows them as TRUE and FALSE, as Excel does.
 - Missing values (`None`, `NaN`, `NaT`) become empty cells.
 - `Decimal` values become numbers, as in `add`.
 - It refuses more than 1,048,575 data rows, column names that are not text or are duplicated, multi-level columns, and values Excel cannot show in a cell, such as time differences. Nothing is written in those cases.

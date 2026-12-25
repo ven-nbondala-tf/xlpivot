@@ -27,6 +27,9 @@ def shared_attrs(column: list[Any], kinds: frozenset[str]) -> list[tuple[str, st
     """The ``contains...`` attributes Excel writes on ``sharedItems`` for one column."""
     has_s, has_n, has_d, has_b = (k in kinds for k in ("s", "n", "d", "b"))
     attrs: list[tuple[str, str]] = []
+    if "l" in kinds:
+        # Excel writes no other attribute for a true/false column, only containsBlank.
+        return [("containsBlank", "1")] if has_b else attrs
     if has_s and has_n:
         attrs.append(("containsMixedTypes", "1"))
     if not (has_s or has_b):

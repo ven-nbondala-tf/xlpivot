@@ -36,8 +36,8 @@ def from_dataframe(
 
     ``frame`` is a pandas DataFrame, or a Spark DataFrame (it is collected with ``toPandas``).
     ``rows``, ``columns``, ``values``, ``filters`` and ``options`` are the arguments of
-    ``xlpivot.add``. Dates with no time of day get the format ``yyyy-mm-dd``. Booleans are
-    written as the text ``True`` and ``False``. Missing values become empty cells. ``target`` is
+    ``xlpivot.add``. Dates with no time of day get the format ``yyyy-mm-dd``. Booleans stay
+    true/false cells. Missing values become empty cells. ``target`` is
     the pivot's top-left cell. It defaults to ``A3``, one row lower for each filter after the
     first. The file is saved through a temporary local file, so ``path`` can be a volume.
     """
@@ -118,8 +118,8 @@ def _cell(v: Any, column: str) -> Any:
         return None
     if isinstance(v, float) and v != v:
         return None
-    if isinstance(v, (bool,)) or type(v).__name__ == "bool_":
-        return "True" if v else "False"
+    if type(v).__name__ == "bool_":
+        return bool(v)
     if isinstance(v, pd.Timestamp):
         v = v.tz_localize(None) if v.tzinfo is not None else v
         return v.to_pydatetime()

@@ -28,7 +28,9 @@ class Source:
     bounds: tuple[int, int, int, int]  # min_col, min_row, max_col, max_row of the whole range
     headers: list[str]
     columns: list[list[Any]]  # values: str, int, float, datetime or None
-    kinds: list[frozenset[str]] = field(default_factory=list)  # of "s", "n", "d", "b"
+    kinds: list[frozenset[str]] = field(
+        default_factory=list
+    )  # of "s", "n", "d", "l" (true/false), "b" (blank)
     formats: list[str] = field(default_factory=list)  # number format of each column
     numfmt_ids: list[int] = field(default_factory=list)  # style id of each column's format
 
@@ -207,7 +209,7 @@ def _cell_value(cell: Any, header: str) -> Any:
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        raise UnsupportedPivotFeature(f"true/false values in the source ({where})", _LEAVE_OUT)
+        return value
     if isinstance(value, decimal.Decimal):
         # Excel stores doubles, so a Decimal keeps about 15 significant digits.
         if not value.is_finite():
@@ -244,6 +246,8 @@ def _kinds(column: list[Any], header: str) -> frozenset[str]:
     for v in column:
         if v is None:
             kinds.add("b")
+        elif isinstance(v, bool):
+            kinds.add("l")
         elif isinstance(v, str):
             kinds.add("s")
         elif isinstance(v, dt.datetime):
@@ -253,6 +257,11 @@ def _kinds(column: list[Any], header: str) -> frozenset[str]:
     if "d" in kinds and kinds - {"d", "b"}:
         raise UnsupportedPivotFeature(
             f"dates mixed with other values in one column ({header!r})",
+            "Keep one kind of value in each column.",
+        )
+    if "l" in kinds and kinds - {"l", "b"}:
+        raise UnsupportedPivotFeature(
+            f"true/false values mixed with other values in one column ({header!r})",
             "Keep one kind of value in each column.",
         )
     return frozenset(kinds)

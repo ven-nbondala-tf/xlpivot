@@ -392,6 +392,8 @@ def _shared_value(node: ET.Element) -> Any:
         return raw
     if tag == "s" and raw is not None:
         return raw
+    if tag == "b" and raw is not None:
+        return raw == "1"
     return None
 
 

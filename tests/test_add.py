@@ -177,7 +177,7 @@ def test_range_without_data_rows():
     ("value", "text"),
     [
         ("=1+1", "formulas"),
-        (True, "true/false"),
+        (True, "true/false values mixed with other values"),
         ("x" * 300, "longer than 255"),
         (dt.time(1, 2), "time or duration"),
         (dt.timedelta(1), "time or duration"),
