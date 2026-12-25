@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.10.0 - 2026-12-25
+
+Added
+
+- `show_values_as` for the options percent of grand total, percent of column and percent of row. Excel divides each cell by the same aggregate of the grand total, the column or the row, so an average is divided by an average. A group with no numbers shows 0, and the cells use `0.00%` unless the value field has its own format. Checked against 41 pivots Excel for Mac built (all three options with one and two row fields, one and two column fields, grand totals off, several values, a filter, values on rows, sum, count, average, min and max, negative values, blank cells and combinations with no source rows), and by Excel refreshing 15 files xlpivot wrote in every layout, with no cell changes.
+- `xlpivot.check` and `xlpivot.refresh` read the option back from a file.
+- The random audit run builds pivots with `show_values_as` and compares them with an independent calculation.
+
+Changed
+
+- A request where the total is zero or empty is refused, because Excel shows `#DIV/0!` there. Sorting by value together with `show_values_as` is refused.
+- Running totals, differences, rank and index in a file are reported by `check` as "not checked", as before.
+
+
 ## 0.9.0 - 2026-12-25
 
 Added

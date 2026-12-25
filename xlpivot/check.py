@@ -23,6 +23,12 @@ from xlpivot.errors import PivotError, PivotFileError, PivotValidationError
 from xlpivot.model import PivotSpec, check_layout
 from xlpivot.source import read_source, rows_with_data
 
+_SHOW_BACK: dict[str, str | None] = {
+    "normal": None,
+    "percentOfTotal": "percent_of_total",
+    "percentOfCol": "percent_of_column",
+    "percentOfRow": "percent_of_row",
+}
 _M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 _AGG = {
@@ -501,6 +507,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     if (-2 in fields("rowFields")) != on_rows:
         raise _NotChecked("the values are placed in a way xlpivot does not model: values_on_rows")
     values: list[tuple[str, str]] = []
+    shows: list[str | None] = []
     captions: list[str] = []
     data = root.find(_M + "dataFields")
     if data is None:
@@ -509,8 +516,10 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         how = _AGG.get(d.get("subtotal"))
         if how is None:
             raise _NotChecked(f"the {d.get('subtotal')!r} aggregation")
-        if d.get("showDataAs", "normal") != "normal":
-            raise _NotChecked("a value is shown as a percentage or running total")
+        shown = _SHOW_BACK.get(d.get("showDataAs", "normal"), "?")
+        if shown == "?":
+            raise _NotChecked("a value is shown as a running total, difference or rank")
+        shows.append(shown)
         values.append((names[int(d.get("fld", "0"))], how))
         captions.append(d.get("name", ""))
     box = root.find(_M + "pivotFields")
@@ -531,6 +540,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         rows=tuple(names[r] for r in rows),
         no_subtotals=off,
         values_on_rows=on_rows,
+        shows=tuple(shows),
         layout=form,
         classic=classic,
         repeat_labels=repeat,

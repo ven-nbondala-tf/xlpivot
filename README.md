@@ -198,6 +198,18 @@ Items are in ascending order of their names by default. `sort` orders a row or c
 
 Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending by name is the exact reverse of ascending, so a blank item comes first. When two items have the same total, a descending sort keeps them in the order they first appear in the source, and an ascending sort is the exact reverse, as in Excel. Sorting by value needs one row field, no column fields and one value field, and each item needs at least one number. `check` and `refresh` read the sort back from a file, so a sorted pivot stays sorted after a refresh.
 
+## Show values as
+
+`show_values_as` shows a value field as a share of the grand total, of its column or of its row, as Excel's "Show Values As" does:
+
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="Share", rows=["Region"], columns=["Quarter"],
+        values={"Revenue": "sum", "Units": "sum"},
+        show_values_as={"Revenue": "percent_of_column"},   # Units stay plain
+    )
+
+The options are `"percent_of_total"`, `"percent_of_column"` and `"percent_of_row"`, in any case. Name a field that is used twice in `values` as a pair, for example `{("Revenue", "sum"): "percent_of_total"}`. Each cell is divided by the same aggregate of the grand total, the column or the row (a sum by a sum, an average by an average), so a group with no numbers shows 0. The cells use the format `0.00%` unless you give the value field a number format. A total of zero shows `#DIV/0!` in Excel, so xlpivot refuses that request. Sorting by value cannot be combined with `show_values_as`.
+
 ## Command line
 
 `pip install xlpivot` also installs the `xlpivot` command. Use it in a shell, a scheduled job or CI:
@@ -286,6 +298,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.7: groups with no numbers for `average`, `min` and `max`
 - 0.8: a date field as a row, column or filter field, including repeated days, blanks and times of day
 - 0.9: `values_on_rows` with several row fields and with column fields
+- 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
 
 **Next**
 
@@ -297,7 +310,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 
 - [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
 - [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
-- ["Show values as", such as % of grand total](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
+- [More "Show values as" options: parent totals, running totals, differences, rank and index](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
 - [Compare outline and tabular XML with a pivot Excel wrote](https://github.com/ven-nbondala-tf/xlpivot/issues/18)
 

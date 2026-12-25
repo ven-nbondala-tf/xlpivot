@@ -89,6 +89,13 @@ def _options(rng: random.Random, k: int, formats: bool) -> dict[str, Any]:
         fmt = rng.choice([None, None, "currency", "number", "number2", "percent", '#,##0.0 "u"'])
         vals.append((field, agg, fmt) if fmt and formats else (field, agg))
     kw: dict[str, Any] = dict(rows=rows, columns=cols, filters=filt, values=vals, name=f"P{k}")
+    if rng.random() < 0.2:
+        pick = rng.choice(vals)
+        kw["show_values_as"] = {
+            (pick[0], pick[1]): rng.choice(
+                ["percent_of_total", "percent_of_column", "percent_of_row"]
+            )
+        }
     if rng.random() < 0.5:
         kw["layout"] = rng.choice(["compact", "outline", "tabular"])
     if rng.random() < 0.15:
@@ -217,7 +224,21 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
         axes = kw["rows"] + kw["columns"]
         leaf: list[float] = []
         allowed: list[float] = []
+        shown = kw.get("show_values_as", {})
         for field, how, *_ in kw["values"]:
+            if (field, how) in shown:
+                aggregates: list[float] = []
+                for take in range(len(axes) + 1):
+                    for sub in itertools.combinations(axes, take):
+                        groups_: dict[Any, list[Any]] = {}
+                        for r in data:
+                            groups_.setdefault(tuple(_key(r[ix[x]]) for x in sub), []).append(
+                                r[ix[field]]
+                            )
+                        aggregates += [v for v in (_agg(how, xs) for xs in groups_.values()) if v]
+                allowed.append(0.0)
+                allowed += [a / b for a in aggregates for b in aggregates]
+                continue
             for take in range(len(axes) + 1):
                 for sub in itertools.combinations(axes, take):
                     groups: dict[Any, list[Any]] = {}
@@ -572,6 +593,8 @@ def libreoffice_differences(
     compared = 0
     for entry in ok:
         fields = [v[0] for v in entry["kw"]["values"]]
+        if entry["kw"].get("show_values_as"):
+            continue  # LibreOffice does not reproduce Excel's Show values as
         if len(fields) != len(set(fields)):
             continue
         path: Path = entry["path"]

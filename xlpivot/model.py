@@ -47,6 +47,7 @@ class PivotSpec:
     values: tuple[tuple[str, str], ...]
     filters: tuple[str, ...]
     formats: tuple[str | None, ...] = ()  # one number format per value field, or None
+    shows: tuple[str | None, ...] = ()  # "Show values as" of each value field, or None
     grand_total_row: bool = True
     grand_total_column: bool = True
     no_subtotals: frozenset[str] = frozenset()  # fields whose subtotal is turned off
@@ -174,6 +175,41 @@ def _value_items(values: Any) -> list[tuple[str, Any, Any]]:
     ):
         return [(v[0], v[1], v[2] if len(v) == 3 else None) for v in values]
     raise PivotValidationError(shape)
+
+
+SHOW_VALUES_AS = ("percent_of_total", "percent_of_column", "percent_of_row")
+SHOW_XML = {
+    "percent_of_total": "percentOfTotal",
+    "percent_of_column": "percentOfCol",
+    "percent_of_row": "percentOfRow",
+}
+
+
+def _shows(request: Any, pairs: list[tuple[str, str]]) -> list[str | None]:
+    """Resolve ``show_values_as`` into one option (or None) for each value field."""
+    out: list[str | None] = [None] * len(pairs)
+    if request is None:
+        return out
+    if not isinstance(request, Mapping):
+        raise PivotValidationError(
+            "show_values_as must be a dict such as {'Revenue': 'percent_of_total'}."
+        )
+    for key, option in request.items():
+        if isinstance(key, tuple) and len(key) == 2:
+            where = [i for i, p in enumerate(pairs) if p == (key[0], str(key[1]).lower())]
+        else:
+            where = [i for i, p in enumerate(pairs) if p[0] == key]
+        if not where:
+            raise PivotValidationError(f"show_values_as names {key!r}, which is not a value field.")
+        if len(where) > 1:
+            raise PivotValidationError(
+                f"{key!r} is used more than once in values. Name it as a pair, for example "
+                f"show_values_as={{({key!r}, 'sum'): 'percent_of_total'}}."
+            )
+        if isinstance(option, str) and option.lower() in ("normal", "none"):
+            continue
+        out[where[0]] = _word("show_values_as", option, SHOW_VALUES_AS)
+    return out
 
 
 def check_layout(
@@ -325,6 +361,7 @@ def build_spec(
     column_header_caption: str | None = None,
     sort: Mapping[str, str] | None = None,
     sort_by_value: Mapping[str, str] | None = None,
+    show_values_as: Mapping[Any, str] | None = None,
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -460,6 +497,15 @@ def build_spec(
         raise PivotValidationError("repeat_item_labels needs layout='outline' or 'tabular'.")
     check_layout(rows, columns, len(pairs), filters, values_on_rows, layout, classic)
     sorts = _sorts(sort, sort_by_value, rows, columns, len(pairs))
+    shows = _shows(show_values_as, pairs)
+    if any(shows) and any(by_value for _, _, by_value in sorts):
+        raise UnsupportedPivotFeature(
+            "sorting by value together with show_values_as",
+            "Sort by name, or leave the values as they are.",
+        )
+    formats = [
+        f if f is not None or s is None else "0.00%" for f, s in zip(formats, shows, strict=True)
+    ]
 
     return PivotSpec(
         name=name,
@@ -467,6 +513,7 @@ def build_spec(
         columns=tuple(columns),
         values=tuple(pairs),
         formats=tuple(formats),
+        shows=tuple(shows),
         filters=tuple(filters),
         grand_total_row=grand_total_row,
         grand_total_column=grand_total_column,
