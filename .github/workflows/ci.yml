@@ -46,6 +46,8 @@ jobs:
           /tmp/clean/bin/pip install dist/*.whl
           cd /tmp
           /tmp/clean/bin/python -I -c "import xlpivot; print(xlpivot.__version__)"
+          /tmp/clean/bin/xlpivot --version
+          /tmp/clean/bin/python -I -m xlpivot --version
 
   libreoffice:
     runs-on: ubuntu-latest

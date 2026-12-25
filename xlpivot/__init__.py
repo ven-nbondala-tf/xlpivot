@@ -11,7 +11,7 @@ from xlpivot.errors import (
 from xlpivot.frame import from_dataframe
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 
-__version__ = "0.3.4"
+__version__ = "0.4.0"
 
 __all__ = [
     "CheckReport",
