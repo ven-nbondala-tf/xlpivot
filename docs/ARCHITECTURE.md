@@ -65,7 +65,7 @@ The cells are written so that Excel's own Refresh changes nothing. The rules, ea
 - A grand total is calculated from all the records, not from the other totals. That is why an average total is not an average of averages.
 - The bottom row is `rowGrandTotals` in the XML and the right-hand column is `colGrandTotals`.
 
-xlpivot refuses a case it cannot match. An average, minimum or maximum over a group with no numbers raises an error, because Excel shows something xlpivot has not checked.
+xlpivot refuses a case it cannot match.
 
 The XML itself follows what Excel writes, including the version numbers, the extension elements and the attribute set. The tests compare xlpivot's output with files saved by Excel.
 

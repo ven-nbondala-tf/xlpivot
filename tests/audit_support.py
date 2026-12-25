@@ -15,7 +15,6 @@ import os
 import random
 import traceback
 import warnings
-from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -204,6 +203,11 @@ def _agg(how: str, xs: list[Any]) -> float | None:
     return float(fn(nums))
 
 
+def _close(a: float, b: float) -> bool:
+    """Equal within the 15 digits that openpyxl keeps when it writes a number."""
+    return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+
 def oracle(ok: list[dict[str, Any]]) -> list[str]:
     """Pivots whose numbers differ from a calculation made from the source rows."""
     ix = {h: i for i, h in enumerate(HEADERS)}
@@ -211,8 +215,8 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
     for entry in ok:
         kw, data = entry["kw"], entry["data"]
         axes = kw["rows"] + kw["columns"]
-        leaf: Counter[float] = Counter()
-        allowed: set[float] = set()
+        leaf: list[float] = []
+        allowed: list[float] = []
         for field, how, *_ in kw["values"]:
             for take in range(len(axes) + 1):
                 for sub in itertools.combinations(axes, take):
@@ -224,10 +228,10 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
                     for xs in groups.values():
                         v = _agg(how, xs)
                         if v is not None:
-                            allowed.add(round(v, 6))
+                            allowed.append(v)
                             if sub == tuple(axes):
-                                leaf[round(v, 6)] += 1
-        got: Counter[float] = Counter()
+                                leaf.append(v)
+        got: list[float] = []
         for row in openpyxl.load_workbook(entry["path"])["S"].iter_rows():
             for c in row:
                 if (
@@ -235,15 +239,19 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
                     and not isinstance(c.value, bool)
                     and c.data_type == "n"
                 ):
-                    got[round(float(c.value), 6)] += 1
-        labels: Counter[float] = Counter()
-        if "Code" in axes or "Code" in kw["filters"]:
-            for code in (101.0, 205.0):
-                labels[code] = got[code]
-        missing = leaf - got
-        extra = {v for v in (got - labels) if v not in allowed}
+                    got.append(float(c.value))
+        pool = list(got)
+        missing: list[float] = []
+        for v in leaf:
+            hit = next((i for i, g in enumerate(pool) if _close(g, v)), None)
+            if hit is None:
+                missing.append(v)
+            else:
+                pool.pop(hit)
+        label_values = (101.0, 205.0) if "Code" in axes or "Code" in kw["filters"] else ()
+        extra = {g for g in got if g not in label_values and not any(_close(g, v) for v in allowed)}
         if missing or extra:
-            differ.append(f"{entry['path'].name}: missing {dict(missing)} unexplained {extra} {kw}")
+            differ.append(f"{entry['path'].name}: missing {missing} unexplained {extra} {kw}")
     return differ
 
 

@@ -74,10 +74,6 @@ def test_matches_pandas_on_random_data(how, seed, tmp_path):
         rnd.choice([None, rnd.randint(-50, 50), round(rnd.uniform(-5, 5), 2)]) for _ in range(40)
     ]
     rows = [[k, c, n] for k, c, n in zip(keys, cols, nums, strict=True)]
-    # Keep every group non-empty for average, min and max, which refuse a group with no numbers.
-    for k in set(keys):
-        for c in set(cols):
-            rows.append([k, c, 7])
     wb = workbook(rows, ["Key", "Col", "Num"])
     xlpivot.add(
         wb["Data"],
@@ -99,10 +95,21 @@ def test_matches_pandas_on_random_data(how, seed, tmp_path):
         margins=True,
         margins_name="Grand Total",
     )
+    counts = frame.pivot_table(
+        index="Key",
+        columns="Col",
+        values="Num",
+        aggfunc="count",
+        margins=True,
+        margins_name="Grand Total",
+    ).fillna(0)
     labels = [ws.cell(r, 1).value for r in range(5, ws.max_row + 1)]
     heads = [ws.cell(4, c).value for c in range(2, ws.max_column + 1)]
     assert sorted(map(str, labels)) == sorted(map(str, expected.index))
     assert sorted(heads) == sorted(expected.columns)
     for r, label in enumerate(labels, start=5):
         for c, head in enumerate(heads, start=2):
-            assert ws.cell(r, c).value == pytest.approx(float(expected.loc[str(label), head]))
+            if counts.loc[str(label), head] == 0:
+                assert ws.cell(r, c).value is None  # no numbers in the group: Excel shows nothing
+            else:
+                assert ws.cell(r, c).value == pytest.approx(float(expected.loc[str(label), head]))

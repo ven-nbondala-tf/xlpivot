@@ -1,0 +1,555 @@
+{
+ "n_average_allblank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Average of Revenue",
+   "C3": "Count of Revenue2",
+   "A4": "East",
+   "A5": "North",
+   "A6": "West",
+   "A7": "Grand Total"
+  },
+  "xml": {
+   "location": "<location ref=\"A3:C7\" firstHeaderRow=\"0\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"-2\"/>",
+   "colItems": "<colItems count=\"2\"><i><x/>",
+   "dataFields": "<dataFields count=\"2\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_average_cross": {
+  "cells": {
+   "A3": "Average of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q1",
+   "C4": "Q2",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 125,
+   "C5": 160,
+   "D5": 142.5,
+   "A6": "North",
+   "B6": 75,
+   "C6": 125,
+   "D6": 100,
+   "A7": "West",
+   "C7": 210,
+   "D7": 210,
+   "A8": "Grand Total",
+   "B8": 100,
+   "C8": 165,
+   "D8": 139
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_average_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Average of Revenue",
+   "A4": "East",
+   "B4": 142.5,
+   "A5": "North",
+   "B5": 100,
+   "A6": "West",
+   "A7": "Grand Total",
+   "B7": 121.25
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_average_tworows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Average of Revenue",
+   "A4": "East",
+   "B4": 142.5,
+   "A5": "Gadget",
+   "B5": 175,
+   "A6": "Widget",
+   "B6": 110,
+   "A7": "North",
+   "B7": 100,
+   "A8": "Gadget",
+   "B8": 100,
+   "A9": "Widget",
+   "B9": 100,
+   "A10": "West",
+   "B10": 235,
+   "A11": "Gadget",
+   "A12": "Widget",
+   "B12": 235,
+   "A13": "Grand Total",
+   "B13": 144
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_avg_two_values": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Average of Revenue",
+   "C3": "Sum of Units",
+   "A4": "East",
+   "B4": 142.5,
+   "C4": 46,
+   "A5": "North",
+   "B5": 100,
+   "C5": 30,
+   "A6": "West",
+   "C6": 55,
+   "A7": "Grand Total",
+   "B7": 121.25,
+   "C7": 131
+  },
+  "xml": {
+   "location": "<location ref=\"A3:C7\" firstHeaderRow=\"0\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"-2\"/>",
+   "colItems": "<colItems count=\"2\"><i><x/>",
+   "dataFields": "<dataFields count=\"2\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_count_allblank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Count of Revenue",
+   "C3": "Count of Revenue2",
+   "A4": "East",
+   "A5": "North",
+   "A6": "West",
+   "A7": "Grand Total"
+  },
+  "xml": {
+   "location": "<location ref=\"A3:C7\" firstHeaderRow=\"0\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"-2\"/>",
+   "colItems": "<colItems count=\"2\"><i><x/>",
+   "dataFields": "<dataFields count=\"2\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_count_cross": {
+  "cells": {
+   "A3": "Count of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q1",
+   "C4": "Q2",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 2,
+   "C5": 2,
+   "D5": 4,
+   "A6": "North",
+   "B6": 2,
+   "C6": 2,
+   "D6": 4,
+   "A7": "West",
+   "C7": 2,
+   "D7": 2,
+   "A8": "Grand Total",
+   "B8": 4,
+   "C8": 6,
+   "D8": 10
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_count_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Count of Revenue",
+   "A4": "East",
+   "B4": 4,
+   "A5": "North",
+   "B5": 4,
+   "A6": "West",
+   "A7": "Grand Total",
+   "B7": 8
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_count_tworows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Count of Revenue",
+   "A4": "East",
+   "B4": 4,
+   "A5": "Gadget",
+   "B5": 2,
+   "A6": "Widget",
+   "B6": 2,
+   "A7": "North",
+   "B7": 4,
+   "A8": "Gadget",
+   "B8": 2,
+   "A9": "Widget",
+   "B9": 2,
+   "A10": "West",
+   "B10": 2,
+   "A11": "Gadget",
+   "A12": "Widget",
+   "B12": 2,
+   "A13": "Grand Total",
+   "B13": 10
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_max_allblank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Max of Revenue",
+   "A4": "East",
+   "A5": "North",
+   "A6": "West",
+   "A7": "Grand Total"
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_max_cross": {
+  "cells": {
+   "A3": "Max of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q1",
+   "C4": "Q2",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 150,
+   "C5": 200,
+   "D5": 200,
+   "A6": "North",
+   "B6": 90,
+   "C6": 140,
+   "D6": 140,
+   "A7": "West",
+   "C7": 250,
+   "D7": 250,
+   "A8": "Grand Total",
+   "B8": 150,
+   "C8": 250,
+   "D8": 250
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_max_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Max of Revenue",
+   "A4": "East",
+   "B4": 200,
+   "A5": "North",
+   "B5": 140,
+   "A6": "West",
+   "A7": "Grand Total",
+   "B7": 200
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_max_tworows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Max of Revenue",
+   "A4": "East",
+   "B4": 200,
+   "A5": "Gadget",
+   "B5": 200,
+   "A6": "Widget",
+   "B6": 120,
+   "A7": "North",
+   "B7": 140,
+   "A8": "Gadget",
+   "B8": 110,
+   "A9": "Widget",
+   "B9": 140,
+   "A10": "West",
+   "B10": 300,
+   "A11": "Gadget",
+   "A12": "Widget",
+   "B12": 300,
+   "A13": "Grand Total",
+   "B13": 300
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_min_allblank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Min of Revenue",
+   "A4": "East",
+   "A5": "North",
+   "A6": "West",
+   "A7": "Grand Total"
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_min_cross": {
+  "cells": {
+   "A3": "Min of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q1",
+   "C4": "Q2",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 100,
+   "C5": 120,
+   "D5": 100,
+   "A6": "North",
+   "B6": 60,
+   "C6": 110,
+   "D6": 60,
+   "A7": "West",
+   "C7": 170,
+   "D7": 170,
+   "A8": "Grand Total",
+   "B8": 60,
+   "C8": 110,
+   "D8": 60
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_min_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Min of Revenue",
+   "A4": "East",
+   "B4": 100,
+   "A5": "North",
+   "B5": 60,
+   "A6": "West",
+   "A7": "Grand Total",
+   "B7": 60
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_min_tworows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Min of Revenue",
+   "A4": "East",
+   "B4": 100,
+   "A5": "Gadget",
+   "B5": 150,
+   "A6": "Widget",
+   "B6": 100,
+   "A7": "North",
+   "B7": 60,
+   "A8": "Gadget",
+   "B8": 90,
+   "A9": "Widget",
+   "B9": 60,
+   "A10": "West",
+   "B10": 170,
+   "A11": "Gadget",
+   "A12": "Widget",
+   "B12": 170,
+   "A13": "Grand Total",
+   "B13": 60
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_sum_allblank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "A5": "North",
+   "A6": "West",
+   "A7": "Grand Total"
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_sum_cross": {
+  "cells": {
+   "A3": "Sum of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q1",
+   "C4": "Q2",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 250,
+   "C5": 320,
+   "D5": 570,
+   "A6": "North",
+   "B6": 150,
+   "C6": 250,
+   "D6": 400,
+   "A7": "West",
+   "C7": 420,
+   "D7": 420,
+   "A8": "Grand Total",
+   "B8": 400,
+   "C8": 990,
+   "D8": 1390
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_sum_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 570,
+   "A5": "North",
+   "B5": 400,
+   "A6": "West",
+   "A7": "Grand Total",
+   "B7": 970
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ },
+ "n_sum_tworows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 570,
+   "A5": "Gadget",
+   "B5": 350,
+   "A6": "Widget",
+   "B6": 220,
+   "A7": "North",
+   "B7": 400,
+   "A8": "Gadget",
+   "B8": 200,
+   "A9": "Widget",
+   "B9": 200,
+   "A10": "West",
+   "B10": 470,
+   "A11": "Gadget",
+   "A12": "Widget",
+   "B12": 470,
+   "A13": "Grand Total",
+   "B13": 1440
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  }
+ }
+}
