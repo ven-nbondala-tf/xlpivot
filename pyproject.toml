@@ -36,7 +36,8 @@ Issues = "https://github.com/ven-nbondala-tf/xlpivot/issues"
 Changelog = "https://github.com/ven-nbondala-tf/xlpivot/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff", "mypy", "pandas", "lxml", "build", "twine", "hypothesis"]
+images = ["pillow"]
+dev = ["pillow", "pytest", "pytest-cov", "ruff", "mypy", "pandas", "lxml", "build", "twine", "hypothesis"]
 
 [tool.setuptools.dynamic]
 version = { attr = "xlpivot.__version__" }

@@ -152,12 +152,16 @@ The report lists each pivot with its old and new location and "refreshed" or "no
 What it does:
 
 - A pivot grows or shrinks with its data, including new row, column and filter items.
-- A worksheet source grows down to the last row of the block of data that starts at its header. Pass `extend_source=False` to keep the old range. A table source follows the table, so extend the table first.
+- A worksheet source follows the block of data that starts at its header, down to its last row. It grows when rows are added and shrinks when rows are deleted or cleared at the end. Pass `extend_source=False` to keep the old range. A table source follows the table, so extend the table first.
 - The pivot keeps its fields, layout, totals, number formats, captions and style.
 - A pivot that would grow into cells that hold values is left as it is and reported as "not refreshed". Nothing is overwritten.
 - A pivot xlpivot cannot model, for example one with a descending sort, is left as it is and reported.
 
+- A pivot with formatting set in Excel (bold totals, coloured cells) is left as it is and reported, because a rebuilt pivot would lose that formatting.
+
 The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes, slicers, macros, links to other workbooks or formulas, because openpyxl would drop or change them, and leaves the file untouched. Formulas are refused because openpyxl does not keep their saved results. Write the values with Python, or refresh in Excel.
+
+Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`). Without Pillow, `refresh` refuses a file that holds images. It also checks the image count after saving, and leaves the file as it was if any image was lost.
 
 ## Read the totals with pandas
 
@@ -194,7 +198,7 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 - stale: they differ. The report lists the cells.
 - not checked: the pivot uses something xlpivot cannot calculate, such as a hidden item. The report says why.
 
-`report.ok` is true only when every pivot is current. This works on files made by Excel too, as long as the layout is one xlpivot supports. To bring a stale file up to date without Excel, run `xlpivot.refresh`.
+`report.ok` is true only when every pivot is current. This works on files made by Excel too, as long as the layout is one xlpivot supports. `check` also notes when the data continues below the saved source range, for example after rows were appended. The status stays "current", because the stored numbers match the saved range, and the note appears in the report and in `report.warnings`. To bring a file up to date without Excel, run `xlpivot.refresh`.
 
 ## Examples
 

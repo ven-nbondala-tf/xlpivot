@@ -295,3 +295,184 @@ def test_a_pivot_without_a_valid_location_is_reported(tmp_path):
             z.writestr(n, data)
     item = xlpivot.refresh(path).pivots[0]
     assert item.status == "not refreshed" and "location" in " ".join(item.notes)
+
+
+def rewrite(path, edit):
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    edit(parts)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+
+
+def test_refusal_messages_read_as_sentences(tmp_path):
+    from xlpivot.errors import RefreshRefused
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    wb["Summary"]["H1"] = "=1+1"
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    with pytest.raises(RefreshRefused) as err:
+        xlpivot.refresh(path)
+    text = str(err.value)
+    assert text.startswith("The file holds formulas") and "does not support" not in text
+    assert isinstance(err.value, UnsupportedPivotFeature)
+
+
+def test_images_are_refused_when_pillow_is_missing(tmp_path, monkeypatch):
+    import openpyxl.reader.drawings as drawings
+
+    path = build(tmp_path)
+    rewrite(path, lambda parts: parts.update({"xl/media/image1.png": b"not really a png"}))
+    monkeypatch.setattr(drawings, "PILImage", None)
+    original = path.read_bytes()
+    with pytest.raises(UnsupportedPivotFeature, match="Pillow"):
+        xlpivot.refresh(path)
+    assert path.read_bytes() == original
+
+
+def make_logo_file(tmp_path):
+    pytest.importorskip("PIL")
+    from openpyxl.drawing.image import Image
+    from PIL import Image as PILImage
+
+    logo = tmp_path / "logo.png"
+    PILImage.new("RGB", (8, 8), "red").save(logo)
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    wb["Summary"].add_image(Image(str(logo)), "H1")
+    path = tmp_path / "logo.xlsx"
+    wb.save(path)
+    return path
+
+
+def media(path):
+    with zipfile.ZipFile(path) as z:
+        return [n for n in z.namelist() if n.startswith("xl/media/")]
+
+
+def test_images_survive_a_refresh_when_pillow_is_installed(tmp_path):
+    path = make_logo_file(tmp_path)
+    grow(path)
+    assert media(path)
+    assert xlpivot.refresh(path).ok
+    assert media(path)
+
+
+def test_lost_images_leave_the_file_untouched(tmp_path, monkeypatch):
+    import openpyxl.reader.drawings as drawings
+
+    path = make_logo_file(tmp_path)
+    original = path.read_bytes()
+    monkeypatch.setattr(drawings, "PILImage", None)  # openpyxl now drops images silently
+    import sys
+
+    monkeypatch.setattr(sys.modules["xlpivot.refresh"], "_keeps_images", lambda: True)
+    with pytest.raises(UnsupportedPivotFeature, match="every image"):
+        xlpivot.refresh(path)
+    assert path.read_bytes() == original
+
+
+def test_a_source_that_loses_its_last_row_shrinks_the_pivot(tmp_path):
+    path = build(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    wb["Data"].delete_rows(13)
+    wb.save(path)
+    assert xlpivot.refresh(path).ok
+    assert xlpivot.check(path).pivots[0].source == "Data!A1:F12"
+    assert xlpivot.check(path).ok
+
+
+def test_a_deleted_middle_row_shrinks_the_source(tmp_path):
+    path = build(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    wb["Data"].delete_rows(5)
+    wb.save(path)
+    assert xlpivot.refresh(path).ok
+    assert xlpivot.check(path).pivots[0].source == "Data!A1:F12"
+
+
+def test_a_cleared_last_row_shrinks_the_source(tmp_path):
+    path = build(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    for cell in wb["Data"][13]:
+        cell.value = None
+    wb.save(path)
+    assert xlpivot.refresh(path).ok
+    assert xlpivot.check(path).pivots[0].source == "Data!A1:F12"
+
+
+def test_a_cleared_middle_row_is_still_reported_as_empty(tmp_path):
+    path = build(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    for cell in wb["Data"][6]:
+        cell.value = None
+    wb.save(path)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed" and "empty" in " ".join(item.notes)
+
+
+def test_a_source_with_no_data_rows_is_refused(tmp_path):
+    path = build(tmp_path)
+    wb = openpyxl.load_workbook(path)
+    wb["Data"].delete_rows(2, 12)
+    wb.save(path)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed" and "data row" in " ".join(item.notes)
+
+
+FORMATTING = {
+    "formats": '<formats count="1"><format dxfId="0"><pivotArea type="all"/></format></formats>',
+    "conditionalFormats": (
+        '<conditionalFormats count="1"><conditionalFormat priority="1">'
+        '<pivotAreas count="1"><pivotArea type="all"/></pivotAreas>'
+        "</conditionalFormat></conditionalFormats>"
+    ),
+    "chartFormats": (
+        '<chartFormats count="1"><chartFormat chart="0" format="0">'
+        '<pivotArea type="all"/></chartFormat></chartFormats>'
+    ),
+}
+
+
+@pytest.mark.parametrize("tag", sorted(FORMATTING))
+def test_a_pivot_with_formatting_from_excel_is_not_refreshed(tmp_path, tag):
+    path = build(tmp_path)
+    child = FORMATTING[tag].encode()
+
+    def edit(parts):
+        name = "xl/pivotTables/pivotTable1.xml"
+        parts[name] = parts[name].replace(
+            b"<pivotTableStyleInfo", child + b"<pivotTableStyleInfo", 1
+        )
+
+    grow(path)
+    rewrite(path, edit)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed"
+    assert f"formatting set in Excel ({tag})" in " ".join(item.notes)
+
+
+def test_check_notes_rows_below_the_saved_range(tmp_path):
+    path = build(tmp_path)
+    grow(path)
+    report = xlpivot.check(path)
+    assert report.ok and report.pivots[0].status == "current"
+    assert "2 more rows below its saved range Data!A1:F13".replace("Data!", "") in " ".join(
+        report.pivots[0].notes
+    )
+    assert report.warnings and report.warnings[0].startswith("P: ")
+    assert "Run xlpivot.refresh" in str(report)
+    assert xlpivot.refresh(path).ok
+    assert xlpivot.check(path).warnings == []
+
+
+def test_check_has_no_note_for_a_table_or_an_exact_range(tmp_path):
+    assert xlpivot.check(build(tmp_path)).warnings == []
+    assert xlpivot.check(build(tmp_path, table=True, name="t.xlsx")).warnings == []

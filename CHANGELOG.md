@@ -1,19 +1,30 @@
 # Changelog
 
-## 0.3.1 - 2026-12-27
+## 0.3.2 - 2026-12-24
+
+Fixed
+
+- `refresh` refuses a file that holds images when Pillow is not installed, because openpyxl would drop them without a word. After saving, it compares the image count, and leaves the file as it was if any image was lost. `pip install 'xlpivot[images]'` installs Pillow.
+- `refresh` follows a worksheet source when it shrinks. Deleting or clearing rows at the end of the data no longer stops the refresh. A cleared row inside the data is still reported as empty.
+- `refresh` leaves a pivot with formatting set in Excel (`formats`, `conditionalFormats`, `chartFormats`) as it is and reports why, because a rebuilt pivot would lose that formatting.
+- The messages for files that `refresh` refuses read as sentences. They are raised as `RefreshRefused`, a subclass of `UnsupportedPivotFeature`, so existing handlers keep working.
+- `check` notes when data continues below the saved source range, for example after rows were appended, and says to run `refresh`. The status stays "current". `CheckReport.warnings` lists the notes.
+- The dates of 0.2.1 to 0.3.1 in this file are corrected. They were all released on 24 December 2026.
+
+## 0.3.1 - 2026-12-24
 
 Fixed
 
 - `refresh` restores a pivot's old cells exactly when it has to leave a pivot as it was, including text that starts with `=`, which was restored as a formula.
 - `refresh` no longer loops over every cell of the area named in a pivot's location. A file with a location such as `A1:XFD1048576` made it run for a very long time. A location that is empty, or outside the sheet, is reported as "not refreshed".
 
-## 0.3.0 - 2026-12-27
+## 0.3.0 - 2026-12-24 (tagged, not published; its changes are in 0.3.1)
 
 Added
 
 - `xlpivot.refresh(path, out=None, extend_source=True)` recalculates every xlpivot pivot in a file from its current source, without Excel. It rewrites the cache and the cell values, resizes the pivot when the source grew (a worksheet range grows down, a table follows the table), and returns a report like `check`. A pivot it cannot model, or that would grow into occupied cells, is left as it is and reported as "not refreshed", with the reason. A file with charts, shapes, slicers, macros, external links or formulas is refused and left untouched.
 
-## 0.2.3 - 2026-12-26
+## 0.2.3 - 2026-12-24
 
 Fixed
 
@@ -21,7 +32,7 @@ Fixed
 - `from_dataframe` has `target=None` by default, which means `A3`, one row lower for each filter after the first. With two filters the default `A3` was too high.
 - A number format may contain the word `General` in any section, for example `General;[Red]-General`.
 
-## 0.2.2 - 2026-12-26
+## 0.2.2 - 2026-12-24
 
 Added
 
@@ -32,7 +43,7 @@ Fixed
 - A number format that holds date or time codes (`y`, `m`, `d`, `h`, `s`, `AM/PM`, `A/P`) or other letters outside double quotes is refused, with the nearest shortcut as a hint. Text in double quotes, anything in square brackets, and escaped characters are ignored, so `0.0 "units"`, `[Red]#,##0` and `[$€-x-euro2] #,##0.00` still work. `General` and `@` are accepted.
 - A formula in a header cell of the source is refused. It was read as a field name.
 
-## 0.2.1 - 2026-12-25
+## 0.2.1 - 2026-12-24
 
 Fixed
 
