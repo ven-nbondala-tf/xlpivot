@@ -11,7 +11,7 @@ Changed
 
 - A column that mixes true/false values with text or numbers is refused. `sum`, `average`, `min` and `max` of a true/false field are refused with a hint to use `count`.
 
-## 0.4.1 - 2026-12-24
+## 0.4.1 - 2026-12-24 (tagged, not published; its changes are in 0.5.0)
 
 Added
 
