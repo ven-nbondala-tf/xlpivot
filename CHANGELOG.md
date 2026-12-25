@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-27
+
+Added
+
+- `xlpivot.refresh(path, out=None, extend_source=True)` recalculates every xlpivot pivot in a file from its current source, without Excel. It rewrites the cache and the cell values, resizes the pivot when the source grew (a worksheet range grows down, a table follows the table), and returns a report like `check`. A pivot it cannot model, or that would grow into occupied cells, is left as it is and reported as "not refreshed", with the reason. A file with charts, shapes, slicers, macros, external links or formulas is refused and left untouched.
+
 ## 0.2.3 - 2026-12-26
 
 Fixed

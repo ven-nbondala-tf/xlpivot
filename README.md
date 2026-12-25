@@ -137,6 +137,28 @@ Every combination of these works, with each combination checked as described in 
 
 Anything else raises `UnsupportedPivotFeature` and names the combination.
 
+## Refresh a file without Excel
+
+`xlpivot.refresh` recalculates every pivot in an existing file from its current source and writes the new numbers into the cells and the cache. Nobody needs to open Excel, so a scheduled job can update a report:
+
+    import xlpivot
+
+    report = xlpivot.refresh("report.xlsx")              # rewrites the file
+    report = xlpivot.refresh("report.xlsx", "new.xlsx")  # or write a copy
+    print(report)
+
+The report lists each pivot with its old and new location and "refreshed" or "not refreshed". When a pivot is not refreshed, the line below it says why. `report.ok` is true when every pivot was refreshed.
+
+What it does:
+
+- A pivot grows or shrinks with its data, including new row, column and filter items.
+- A worksheet source grows down to the last row of the block of data that starts at its header. Pass `extend_source=False` to keep the old range. A table source follows the table, so extend the table first.
+- The pivot keeps its fields, layout, totals, number formats, captions and style.
+- A pivot that would grow into cells that hold values is left as it is and reported as "not refreshed". Nothing is overwritten.
+- A pivot xlpivot cannot model, for example one with a descending sort, is left as it is and reported.
+
+The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes, slicers, macros, links to other workbooks or formulas, because openpyxl would drop or change them, and leaves the file untouched. Formulas are refused because openpyxl does not keep their saved results. Write the values with Python, or refresh in Excel.
+
 ## Read the totals with pandas
 
 A file written by xlpivot read by pandas shows the real totals, because the cells hold them:
@@ -172,7 +194,7 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 - stale: they differ. The report lists the cells.
 - not checked: the pivot uses something xlpivot cannot calculate, such as a hidden item. The report says why.
 
-`report.ok` is true only when every pivot is current. This works on files made by Excel too, as long as the layout is one xlpivot supports.
+`report.ok` is true only when every pivot is current. This works on files made by Excel too, as long as the layout is one xlpivot supports. To bring a stale file up to date without Excel, run `xlpivot.refresh`.
 
 ## Examples
 

@@ -182,3 +182,48 @@ def test_libreoffice_numbers_for_new_shapes_and_layouts(shape, layout, tmp_path)
     found = list(csv.reader(convert(path, tmp_path).open(newline="")))
     want = pivot_numbers(BASE, rows, cols, vals, **opts)
     assert sorted(numbers(found)) == pytest.approx(sorted(want))
+
+
+@pytest.mark.parametrize(
+    ("rows", "columns", "options"),
+    [
+        (["Region"], [], {}),
+        (["Region", "Product"], ["Quarter"], {}),
+        (["Region", "Product"], [], {"layout": "tabular"}),
+    ],
+)
+def test_libreoffice_agrees_with_a_refreshed_pivot_of_a_grown_source(
+    rows, columns, options, tmp_path
+):
+    """After refresh, the stored cells and LibreOffice's own pivot both equal pandas."""
+    import openpyxl
+    from helpers import BASE, workbook
+
+    import xlpivot
+
+    new = [["Overseas", "Q1", "Online", "Widget", 55, 5], ["East", "Q3", "Store", "Cog", 12, 2]]
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A3"],
+        name="P",
+        rows=rows,
+        columns=columns,
+        values=REV,
+        **options,
+    )
+    path = tmp_path / "grown.xlsx"
+    wb.save(path)
+    grown = openpyxl.load_workbook(path)
+    for row in new:
+        grown["Data"].append(row)
+    grown.save(path)
+    assert xlpivot.refresh(path).ok
+    want = pivot_numbers([*BASE, *new], rows, columns, REV)
+    stored = openpyxl.load_workbook(path)["Summary"]
+    cells = [
+        c.value for line in stored.iter_rows() for c in line if isinstance(c.value, (int, float))
+    ]
+    assert sorted(cells) == pytest.approx(sorted(want))
+    out = list(csv.reader(convert(path, tmp_path).open(newline="")))
+    assert sorted(numbers(out)) == pytest.approx(sorted(want))

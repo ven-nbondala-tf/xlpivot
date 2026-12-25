@@ -1,0 +1,283 @@
+"""Recalculate the pivots of an existing file from their current source, without Excel."""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+import re
+import shutil
+from dataclasses import dataclass, field
+from typing import Any
+from xml.etree import ElementTree as ET
+
+import openpyxl
+from openpyxl.styles.numbers import BUILTIN_FORMATS
+from openpyxl.utils import get_column_letter, range_boundaries
+
+from xlpivot.api import add, save_to
+from xlpivot.check import (
+    _M,
+    _R,
+    _Archive,
+    _NotChecked,
+    _pivot_parts,
+    _read_spec,
+    _targets,
+)
+from xlpivot.compute import compute
+from xlpivot.errors import PivotError, PivotValidationError, UnsupportedPivotFeature
+from xlpivot.model import PivotSpec
+from xlpivot.source import read_source
+
+_UNSAFE = (
+    ("xl/charts/", "charts"),
+    ("xl/slicers/", "slicers"),
+    ("xl/slicerCaches/", "slicers"),
+    ("xl/timelines/", "timelines"),
+    ("xl/timelineCaches/", "timelines"),
+    ("xl/externalLinks/", "links to other workbooks"),
+    ("xl/vbaProject.bin", "macros"),
+)
+_SHAPES = re.compile(rb"<(?:xdr:)?(?:sp|cxnSp|graphicFrame|grpSp)[ >]")
+
+
+@dataclass
+class PivotRefresh:
+    """What happened to one pivot."""
+
+    name: str
+    sheet: str
+    before: str  # location before
+    after: str  # location after, the same as before when nothing was written
+    status: str  # "refreshed" or "not refreshed"
+    notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RefreshReport:
+    """The result for one file."""
+
+    path: str
+    out: str
+    pivots: list[PivotRefresh]
+
+    @property
+    def ok(self) -> bool:
+        """True when every pivot was refreshed."""
+        return all(p.status == "refreshed" for p in self.pivots)
+
+    def __str__(self) -> str:
+        lines = [f"{self.path} -> {self.out}"]
+        for p in self.pivots:
+            where = p.before if p.before == p.after else f"{p.before} -> {p.after}"
+            lines.append(f"  {p.name} ({p.sheet}!{where}): {p.status}")
+            lines.extend(f"    {note}" for note in p.notes)
+        return "\n".join(lines)
+
+
+def refresh(
+    path: str | os.PathLike[str],
+    out: str | os.PathLike[str] | None = None,
+    *,
+    extend_source: bool = True,
+) -> RefreshReport:
+    """Recalculate every xlpivot pivot in ``path`` from its current source.
+
+    The cache and the cell values are written again, and the pivot is resized when the source
+    grew. ``out`` is the file to write, ``path`` itself when it is left out. A worksheet source
+    grows down to the last row of the block of data that starts at its header, unless
+    ``extend_source=False``. A table source follows the table. A pivot that xlpivot cannot model,
+    or that would grow into cells that hold values, is left as it is and reported as
+    "not refreshed", with the reason.
+
+    The file is rewritten with openpyxl. A file with charts, slicers, macros, links to other
+    workbooks or formulas is refused, because openpyxl would drop or change them.
+    """
+    src = os.fspath(path)
+    dest = os.fspath(out) if out is not None else src
+    plans: list[tuple[str, str, dict[str, Any] | None, PivotRefresh]] = []
+    with _Archive(src) as z:
+        _refuse_unsafe(z)
+        wb_rels = _targets(z, "xl/workbook.xml")
+        sheets = [
+            (s.get("name", ""), wb_rels[s.get(_R + "id", "")][1])
+            for s in ET.fromstring(z.read("xl/workbook.xml")).iter(_M + "sheet")
+        ]
+        styles = _custom_formats(z)
+        for sheet, part in _pivot_parts(z, sheets):
+            root = ET.fromstring(z.read(part))
+            loc = root.find(_M + "location")
+            ref = loc.get("ref", "") if loc is not None else ""
+            item = PivotRefresh(root.get("name", part), sheet, ref, ref, "not refreshed")
+            try:
+                plans.append((sheet, part, _plan(z, part, root, styles), item))
+            except (_NotChecked, PivotError) as why:
+                item.notes.append(str(why))
+                plans.append((sheet, part, None, item))
+    if not plans:
+        return RefreshReport(src, dest, [])
+
+    wb = openpyxl.load_workbook(src)
+    changed = False
+    for sheet, _, plan, item in plans:
+        if plan is None:
+            continue
+        try:
+            item.after = _rebuild(wb, sheet, item, plan, extend_source)
+            item.status = "refreshed"
+            changed = True
+        except PivotError as why:
+            item.notes.append(str(why))
+    if changed:
+        save_to(wb, dest)
+    elif dest != src:
+        shutil.copyfile(src, dest)
+    return RefreshReport(src, dest, [item for *_, item in plans])
+
+
+def _refuse_unsafe(z: _Archive) -> None:
+    names = z.namelist()
+    for prefix, what in _UNSAFE:
+        if any(n.startswith(prefix) for n in names):
+            raise UnsupportedPivotFeature(
+                f"The file holds {what}, which openpyxl would drop when it rewrites the file. "
+                "Nothing was changed."
+            )
+    for n in names:
+        if n.startswith("xl/drawings/drawing") and n.endswith(".xml") and _SHAPES.search(z.read(n)):
+            raise UnsupportedPivotFeature(
+                "The file holds charts or shapes, which openpyxl would drop when it rewrites "
+                "the file. Nothing was changed."
+            )
+        if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"):
+            if re.search(rb"<f[ >/]", z.read(n)):
+                raise UnsupportedPivotFeature(
+                    "The file holds formulas. openpyxl drops their saved results when it "
+                    "rewrites the file, so nothing was changed."
+                )
+
+
+def _custom_formats(z: _Archive) -> dict[int, str]:
+    if "xl/styles.xml" not in z.namelist():
+        return {}
+    root = ET.fromstring(z.read("xl/styles.xml"))
+    return {int(n.get("numFmtId", "0")): n.get("formatCode", "") for n in root.iter(_M + "numFmt")}
+
+
+def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> dict[str, Any]:
+    cache_parts = [t for _, (k, t) in _targets(z, part).items() if k.endswith("CacheDefinition")]
+    if not cache_parts:
+        raise _NotChecked("the pivot has no cache definition")
+    cache = ET.fromstring(z.read(cache_parts[0]))
+    kind = cache.find(_M + "cacheSource")
+    ws_src = cache.find(f"{_M}cacheSource/{_M}worksheetSource")
+    if kind is None or kind.get("type") != "worksheet" or ws_src is None:
+        raise _NotChecked("the source is not a worksheet range or table")
+    if ws_src.get(_R + "id"):
+        raise _NotChecked("the source is in another file")
+    spec = _read_spec(root, cache)
+    plain = dataclasses.replace(spec, captions=())
+    if any(spec.data_caption(f, how) != plain.data_caption(f, how) for f, how in spec.values):
+        raise _NotChecked("the value fields have custom captions")
+    formats: list[str | None] = []
+    fields_node = root.find(_M + "dataFields")
+    for d in fields_node if fields_node is not None else []:
+        ident = int(d.get("numFmtId", "0"))
+        formats.append(None if ident == 0 else styles.get(ident, BUILTIN_FORMATS.get(ident)))
+    style = root.find(_M + "pivotTableStyleInfo")
+    return {
+        "spec": spec,
+        "formats": formats,
+        "style": style.get("name") if style is not None else None,
+        "on_open": cache.get("refreshOnLoad") == "1",
+        "table": ws_src.get("name"),
+        "sheet": ws_src.get("sheet"),
+        "ref": ws_src.get("ref"),
+    }
+
+
+def _box(spec: PivotSpec, laid: Any, row0: int, col0: int) -> tuple[int, int, int, int]:
+    top = row0 - (len(laid.page) + 1 if laid.page else 0)
+    return top, col0, row0 + laid.height - 1, col0 + laid.width - 1
+
+
+def _rebuild(
+    wb: Any, sheet: str, item: PivotRefresh, plan: dict[str, Any], extend_source: bool
+) -> str:
+    ws = wb[sheet]
+    spec: PivotSpec = plan["spec"]
+    old = next((p for p in ws._pivots if p.name == item.name), None)
+    if old is None:
+        raise PivotValidationError("the pivot was not found when the file was loaded")
+    c0, r0, c1, r1 = range_boundaries(item.before)
+    n_pages = len(spec.filters)
+    o_top = r0 - (n_pages + 1 if n_pages else 0)
+
+    if plan["table"]:
+        source: Any = plan["table"]
+    else:
+        if plan["sheet"] not in wb.sheetnames:
+            raise PivotValidationError(f"the source sheet {plan['sheet']!r} is missing")
+        data = wb[plan["sheet"]]
+        s0, t0, s1, t1 = range_boundaries(plan["ref"])
+        if extend_source:
+            while any(data.cell(t1 + 1, c).value is not None for c in range(s0, s1 + 1)):
+                t1 += 1
+        source = (data, f"{get_column_letter(s0)}{t0}:{get_column_letter(s1)}{t1}")
+
+    # The area the pivot will cover, found before anything is touched.
+    snapshot = read_source(source, wb)
+    laid = compute(spec, snapshot, r0)
+    n_top, n_left, n_bottom, n_right = _box(spec, laid, r0, c0)
+    for r in range(n_top, n_bottom + 1):
+        for c in range(n_left, n_right + 1):
+            inside_old = o_top <= r <= r1 and c0 <= c <= c1
+            held = ws._cells.get((r, c))
+            if not inside_old and held is not None and held.value is not None:
+                raise PivotValidationError(
+                    f"The pivot would grow into cell {get_column_letter(c)}{r}, which holds a "
+                    "value. Move what is there, or move the pivot, and run refresh again."
+                )
+
+    saved = {
+        (r, c): (ws._cells[(r, c)].value, ws._cells[(r, c)].number_format)
+        for r in range(o_top, r1 + 1)
+        for c in range(c0, c1 + 1)
+        if (r, c) in ws._cells
+    }
+    for r, c in saved:
+        ws._cells[(r, c)].value = None
+        ws._cells[(r, c)].number_format = "General"
+    ws._pivots.remove(old)
+    values = [(f, how, fmt) for (f, how), fmt in zip(spec.values, plan["formats"], strict=True)]
+    try:
+        info = add(
+            source,
+            target=ws.cell(r0, c0),
+            name=spec.name,
+            rows=list(spec.rows),
+            columns=list(spec.columns),
+            values=values,
+            filters=list(spec.filters),
+            grand_total_row=spec.grand_total_row,
+            grand_total_column=spec.grand_total_column,
+            subtotals={f: False for f in spec.no_subtotals} or True,
+            values_on_rows=spec.values_on_rows,
+            layout=spec.layout,
+            classic=spec.classic,
+            repeat_item_labels=spec.repeat_labels,
+            subtotal_position=spec.subtotal_position,
+            row_header_caption=None if spec.row_header == "Row Labels" else spec.row_header,
+            column_header_caption=(
+                None if spec.column_header == "Column Labels" else spec.column_header
+            ),
+            refresh_on_open=plan["on_open"],
+            **({"style": plan["style"]} if plan["style"] else {}),
+        )
+    except PivotError:
+        for (r, c), (value, fmt) in saved.items():
+            ws._cells[(r, c)].value = value
+            ws._cells[(r, c)].number_format = fmt
+        ws._pivots.append(old)
+        raise
+    return info.location

@@ -4,19 +4,23 @@ from xlpivot.api import PivotInfo, add, save
 from xlpivot.check import CheckReport, PivotReport, check
 from xlpivot.errors import PivotError, PivotValidationError, UnsupportedPivotFeature
 from xlpivot.frame import from_dataframe
+from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 
-__version__ = "0.2.3"
+__version__ = "0.3.0"
 
 __all__ = [
     "CheckReport",
     "PivotError",
     "PivotInfo",
+    "PivotRefresh",
     "PivotReport",
+    "RefreshReport",
     "PivotValidationError",
     "UnsupportedPivotFeature",
     "__version__",
     "add",
     "check",
     "from_dataframe",
+    "refresh",
     "save",
 ]
