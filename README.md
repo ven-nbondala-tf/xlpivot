@@ -149,7 +149,7 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
 Every combination of these works, with each combination checked as described in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md):
 
 - 0 to 3 row fields, and 0 to 2 column fields. With no row field you need one column field and one value field.
-- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (one row field, no column field, two or more values).
+- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (two or more values, at least one row field, any column fields, compact layout).
 - Up to two filter fields, with any of the above.
 
 Anything else raises `UnsupportedPivotFeature` and names the combination.
@@ -285,12 +285,13 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.6: sorting by name and by value (`sort`, `sort_by_value`)
 - 0.7: groups with no numbers for `average`, `min` and `max`
 - 0.8: a date field as a row, column or filter field, including repeated days, blanks and times of day
+- 0.9: `values_on_rows` with several row fields and with column fields
 
 **Next**
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
-- [Values on rows with more fields, and the other combinations that raise today](https://github.com/ven-nbondala-tf/xlpivot/issues/17), listed in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md)
+- [Values on rows in the outline, tabular and classic layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/17), needs Excel reference files
 
 **Later**
 

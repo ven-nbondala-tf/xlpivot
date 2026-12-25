@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 - 2026-12-25
+
+Added
+
+- `values_on_rows=True` works with two or three row fields and with one or two column fields, as well as the single row field of before. Outer row items list after their group, with one subtotal row per value (`East Sum of Revenue`) and one total row per value at the bottom, as Excel does. Checked against 7 pivots Excel for Mac built (two and three row fields, one and two column fields, with and without grand totals), and by Excel refreshing 13 files xlpivot wrote (subtotals off for all or one field, top and bottom position, three row fields, a filter, an average and a maximum, four values, a custom row header, grand totals off).
+- Random pivots in the long audit run now reach these shapes, and match the independent calculation and LibreOffice.
+
+Changed
+
+- `values_on_rows` with one value field, or with no row field, is refused with a clearer message. It stays unavailable for the outline, tabular and classic layouts, which still need Excel reference files.
+
+
 ## 0.8.0 - 2026-12-25
 
 Added

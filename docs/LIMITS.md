@@ -22,7 +22,7 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 |---|---|---|---|
 | 1 to 3 | 0 to 2 | 1 to 4 | In every layout. |
 | 0 | 1 or 2 | 1 | No row field needs a column field and one value. |
-| 1 | 0 | 2 to 4 | `values_on_rows=True`, compact layout only. |
+| 1 to 3 | 0 to 2 | 2 to 4 | `values_on_rows=True`, compact layout only. Subtotals of outer row fields always list after their group, one row per value, whatever `subtotal_position` says, as in Excel. |
 
 Anything else raises `UnsupportedPivotFeature`.
 
@@ -55,7 +55,7 @@ These raise `UnsupportedPivotFeature`.
 
 - More than three row fields, more than two column fields, more than two filter fields, more than four value fields.
 - No row field with several value fields.
-- `values_on_rows` with more than one row field, with a column field, with one value field, or in the outline and tabular layouts.
+- `values_on_rows` with one value field, with no row field, or in the outline, tabular and classic layouts.
 - The classic layout with no row field, or with several values and no column field.
 - Subtotals at the top in the tabular layout. Excel does not offer it.
 - `subtotal_function` other than `"default"`.

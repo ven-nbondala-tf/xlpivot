@@ -82,7 +82,7 @@ def test_unsupported_aggregation_names_the_feature():
             },
             "more than four value fields",
         ),
-        ({"values_on_rows": True}, "values_on_rows other than"),
+        ({"values_on_rows": True}, "values_on_rows with no row field or with one value"),
         (
             {"rows": [], "columns": ["Quarter"], "values": {"Revenue": "sum", "Units": "sum"}},
             "no row fields",
