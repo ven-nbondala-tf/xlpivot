@@ -10,7 +10,7 @@ from typing import Any
 
 import openpyxl
 
-from xlpivot.api import PivotInfo, add
+from xlpivot.api import PivotInfo, add, save_to
 from xlpivot.errors import PivotValidationError
 
 EXCEL_MAX_ROWS = 1_048_576
@@ -29,7 +29,7 @@ def from_dataframe(
     name: str = "Pivot",
     data_sheet: str = "Data",
     pivot_sheet: str = "Summary",
-    target: str = "A3",
+    target: str | None = None,
     **options: Any,
 ) -> PivotInfo:
     """Write ``frame`` to a ``Data`` sheet, add one pivot on a ``Summary`` sheet and save.
@@ -37,7 +37,9 @@ def from_dataframe(
     ``frame`` is a pandas DataFrame, or a Spark DataFrame (it is collected with ``toPandas``).
     ``rows``, ``columns``, ``values``, ``filters`` and ``options`` are the arguments of
     ``xlpivot.add``. Dates with no time of day get the format ``yyyy-mm-dd``. Booleans are
-    written as the text ``True`` and ``False``. Missing values become empty cells.
+    written as the text ``True`` and ``False``. Missing values become empty cells. ``target`` is
+    the pivot's top-left cell. It defaults to ``A3``, one row lower for each filter after the
+    first. The file is saved through a temporary local file, so ``path`` can be a volume.
     """
     if hasattr(frame, "toPandas"):
         frame = frame.toPandas()
@@ -61,7 +63,7 @@ def from_dataframe(
             data.cell(i, j + 1).number_format = _DATE_ONLY
     info = add(
         data,
-        target=summary[target],
+        target=summary[target or f"A{3 + max(0, len(filters) - 1)}"],
         name=name,
         rows=rows,
         columns=columns,
@@ -69,7 +71,7 @@ def from_dataframe(
         filters=filters,
         **options,
     )
-    wb.save(path)
+    save_to(wb, path)
     return info
 
 

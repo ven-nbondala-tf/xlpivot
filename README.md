@@ -72,7 +72,7 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
         values={"Revenue": ("sum", "currency")},
     )
 
-It takes the same `rows`, `columns`, `values`, `filters` and options as `add`. `name`, `data_sheet`, `pivot_sheet` and `target` choose the pivot name, the two sheet names and the top-left cell (default `A3`). It returns the same `PivotInfo` as `add`.
+It takes the same `rows`, `columns`, `values`, `filters` and options as `add`. `name`, `data_sheet`, `pivot_sheet` and `target` choose the pivot name, the two sheet names and the top-left cell. `target` defaults to `A3`, one row lower for each filter after the first, so the filter cells fit above the pivot. It returns the same `PivotInfo` as `add`.
 
 What it does with your data:
 
@@ -82,6 +82,8 @@ What it does with your data:
 - Missing values (`None`, `NaN`, `NaT`) become empty cells.
 - `Decimal` values become numbers, as in `add`.
 - It refuses more than 1,048,575 data rows, column names that are not text or are duplicated, multi-level columns, and values Excel cannot show in a cell, such as time differences. Nothing is written in those cases.
+
+The file is written to a temporary local file and then copied to `path`, so `path` can be a Unity Catalog volume such as `/Volumes/<catalog>/<schema>/<volume>/report.xlsx`. Saving an .xlsx directly to a volume fails with `OSError: [Errno 5]`, because the format needs random-access writes. `xlpivot.save(wb, path)` does the same for a workbook you built yourself.
 
 The Spark DataFrame is collected to the driver, so it must fit in memory there. For a workbook with several pivots, build it with openpyxl and call `add` for each one.
 

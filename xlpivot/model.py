@@ -137,7 +137,7 @@ def _format_problem(fmt: str) -> str | None:
     """
     if fmt.strip() == "@":
         return None
-    bare = _EXPONENT.sub("", _QUOTED.sub("", fmt))
+    bare = _EXPONENT.sub("", re.sub("General", "", _QUOTED.sub("", fmt), flags=re.IGNORECASE))
     if _DATE_CODES.search(bare):
         return "holds date or time codes, so the totals would show as dates"
     if re.search(r"[A-Za-z]", bare):

@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime as dt
 import os
 import re
+import shutil
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -231,6 +233,26 @@ def add(
     return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 
+def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
+    """Save through a temporary local file, then copy it to ``path``.
+
+    An .xlsx file is a zip archive and openpyxl writes it with random access. Some
+    destinations, such as a Unity Catalog volume under ``/Volumes``, accept only sequential
+    writes, so saving to them directly fails with ``OSError: [Errno 5]``.
+    """
+    fd, tmp = tempfile.mkstemp(suffix=".xlsx")
+    os.close(fd)
+    try:
+        workbook.save(tmp)
+        shutil.copyfile(tmp, path)
+    finally:
+        os.unlink(tmp)
+
+
 def save(workbook: Workbook, path: str | os.PathLike[str]) -> None:
-    """Save the workbook with its pivots to ``path``. Same as ``workbook.save(path)``."""
-    workbook.save(path)
+    """Save the workbook with its pivots to ``path``.
+
+    The file is written to a temporary local file first and then copied, so ``path`` can be a
+    Unity Catalog volume (``/Volumes/...``) or another location that cannot seek.
+    """
+    save_to(workbook, path)

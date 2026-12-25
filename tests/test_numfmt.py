@@ -137,3 +137,11 @@ def test_formats_with_date_codes_or_stray_letters_are_refused(spec, hint):
 def test_real_numeric_formats_are_accepted(spec):
     _, data = build({"Revenue": ("sum", spec)})
     assert "numFmtId" in table_xml(data)
+
+
+@pytest.mark.parametrize(
+    "spec", ["General;[Red]-General", "General;-General;0", '0.0;"none";General']
+)
+def test_general_is_allowed_inside_a_format(spec):
+    _, data = build({"Revenue": ("sum", spec)})
+    assert "numFmtId" in table_xml(data)
