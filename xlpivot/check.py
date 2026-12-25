@@ -19,7 +19,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from xlpivot.compute import compute, sort_key
 from xlpivot.errors import PivotError, PivotValidationError
 from xlpivot.model import PivotSpec, check_layout
-from xlpivot.source import read_source
+from xlpivot.source import read_source, rows_with_data
 
 _M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -257,7 +257,7 @@ def _check_one(
         report.notes.append(f"Not checked: {why}")
         return report
 
-    more = _rows_below(cache, source, values)
+    more = _rows_below(cache, source, values, sources, cache_parts[0])
     if more:
         report.notes.append(
             f"The source has {more} more row{'s' if more != 1 else ''} below its saved range "
@@ -292,22 +292,19 @@ def _check_one(
     return report
 
 
-def _rows_below(cache: ET.Element, source: Any, values: Any) -> int:
+def _rows_below(cache: ET.Element, source: Any, values: Any, memo: dict[str, Any], key: str) -> int:
     """How many rows of data continue directly under a worksheet range source."""
     src = cache.find(f"{_M}cacheSource/{_M}worksheetSource")
     if src is None or src.get("name"):
         return 0
-    c0, r0, c1, r1 = source.bounds
-    sheet = values[source.sheet]
-    n = 0
-    row = r1 + 1
-    while row <= 1_048_576 and any(
-        (held := sheet._cells.get((row, c))) is not None and held.value is not None
-        for c in range(c0, c1 + 1)
-    ):
-        n += 1
-        row += 1
-    return n
+    if f"{key}#below" not in memo:
+        c0, r0, c1, r1 = source.bounds
+        rows = rows_with_data(values[source.sheet], c0, c1, r1)
+        n = 0
+        while r1 + 1 + n in rows:
+            n += 1
+        memo[f"{key}#below"] = n
+    return int(memo[f"{key}#below"])
 
 
 def _repeats_lost(spec: PivotSpec, source: Any, ws: Any, c0: int, r0: int, layout: Any) -> bool:

@@ -256,3 +256,16 @@ def _kinds(column: list[Any], header: str) -> frozenset[str]:
             "Keep one kind of value in each column.",
         )
     return frozenset(kinds)
+
+
+def rows_with_data(sheet: Any, first_col: int, last_col: int, after_row: int) -> set[int]:
+    """The rows below ``after_row`` that hold a value in the given columns.
+
+    The cost follows the cells that exist, not the size of the area, so a file that names a huge
+    range costs no more than its real content.
+    """
+    return {
+        r
+        for (r, c), cell in sheet._cells.items()
+        if r > after_row and first_col <= c <= last_col and cell.value is not None
+    }

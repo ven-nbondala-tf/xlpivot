@@ -476,3 +476,48 @@ def test_check_notes_rows_below_the_saved_range(tmp_path):
 def test_check_has_no_note_for_a_table_or_an_exact_range(tmp_path):
     assert xlpivot.check(build(tmp_path)).warnings == []
     assert xlpivot.check(build(tmp_path, table=True, name="t.xlsx")).warnings == []
+
+
+def cache_part(path):
+    with zipfile.ZipFile(path) as z:
+        return next(n for n in z.namelist() if "pivotCacheDefinition" in n and n.endswith(".xml"))
+
+
+@pytest.mark.parametrize("ref", ["A1:XFD30000", "A1:XFD1048576", "A1:F2000000", "A5:A1", ""])
+def test_a_crafted_source_range_is_reported_quickly(tmp_path, ref):
+    import time
+
+    path = build(tmp_path)
+    grow(path)
+
+    def edit(parts):
+        name = cache_part(path)
+        parts[name] = parts[name].replace(b'ref="A1:F13"', f'ref="{ref}"'.encode())
+
+    rewrite(path, edit)
+    start = time.time()
+    report = xlpivot.refresh(path)
+    assert time.time() - start < 2
+    assert len(report.pivots) == 1
+    assert report.pivots[0].status in ("refreshed", "not refreshed")
+
+
+def test_rows_with_data_depends_on_the_cells_that_exist():
+    from xlpivot.source import rows_with_data
+
+    ws = openpyxl.Workbook().active
+    ws["B2"], ws["B3"], ws["XFD9"], ws["C500000"] = 1, 2, 3, 4
+    assert rows_with_data(ws, 1, 3, 1) == {2, 3, 500000}
+    assert rows_with_data(ws, 1, 16384, 2) == {3, 9, 500000}
+    assert rows_with_data(ws, 4, 5, 0) == set()
+
+
+def test_check_counts_rows_below_a_wide_range_without_scanning_it(tmp_path):
+    import time
+
+    path = build(tmp_path)
+    grow(path, [["Overseas", "Q1", "Online", "Widget", 5, 1]] * 3)
+    start = time.time()
+    report = xlpivot.check(path)
+    assert time.time() - start < 5
+    assert "3 more rows" in " ".join(report.pivots[0].notes)
