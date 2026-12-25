@@ -42,6 +42,11 @@ def _parser() -> argparse.ArgumentParser:
 
     one = sub.add_parser("check", help="compare each pivot's stored numbers with its source")
     one.add_argument("files", nargs="+", metavar="FILE", help=".xlsx files to check")
+    one.add_argument(
+        "--strict",
+        action="store_true",
+        help="also exit 1 when a report has a warning, such as rows below the saved source range",
+    )
     one.add_argument("--json", action="store_true", help="print the result as JSON")
 
     two = sub.add_parser("refresh", help="recalculate each pivot from its current source")
@@ -68,9 +73,10 @@ def _run_check(args: argparse.Namespace) -> int:
             if not args.json:
                 print(f"{path}: error: {_reason(why)}", file=sys.stderr)
             continue
-        if not report.ok and code == OK:
+        passed = report.ok and not (args.strict and report.warnings)
+        if not passed and code == OK:
             code = NOT_OK
-        results.append(_check_json(report))
+        results.append(_check_json(report, passed))
         if not args.json:
             print(report)
     if args.json:
@@ -109,11 +115,12 @@ def _reason(why: BaseException) -> str:
     return f"unexpected {type(why).__name__}: {why}"
 
 
-def _check_json(report: CheckReport) -> dict[str, Any]:
+def _check_json(report: CheckReport, passed: bool) -> dict[str, Any]:
     return {
         "path": report.path,
-        "ok": report.ok,
+        "ok": passed,
         "error": None,
+        "warnings": report.warnings,
         "pivots": [
             {
                 "name": p.name,

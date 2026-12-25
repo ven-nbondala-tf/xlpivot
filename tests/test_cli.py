@@ -177,3 +177,90 @@ def test_a_real_process_returns_the_exit_code(tmp_path):
         text=True,
     )
     assert result.returncode == 1 and "stale" in result.stdout
+
+
+def dated_stale(tmp_path, when=None):
+    import datetime as dt
+
+    head = ["Day", "Quarter", "Channel", "Product", "Revenue", "Units"]
+    rows = [[dt.datetime(2026, 1, d), "Q1", "Online", "Widget", 10 * d, d] for d in (1, 2, 3)]
+    wb = workbook(rows, head)
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Day"], values={"Revenue": "sum"}
+    )
+    path = tmp_path / "dates.xlsx"
+    wb.save(path)
+    wb = openpyxl.load_workbook(path)
+    wb["Data"]["A3"] = when or dt.datetime(2026, 1, 9)
+    wb.save(path)
+    return path
+
+
+def test_stale_details_show_dates_as_iso_text(tmp_path, capsys):
+    import datetime as dt
+
+    path = dated_stale(tmp_path, dt.datetime(2026, 1, 9))
+    assert main(["check", str(path)]) == 1
+    text = capsys.readouterr().out
+    assert "stored 2026-01-0" in text and "2026-01-09" in text and "datetime" not in text
+    assert main(["check", "--json", str(path)]) == 1
+    data = json.loads(capsys.readouterr().out)
+    diffs = " ".join(data["files"][0]["pivots"][0]["differences"])
+    assert "2026-01-" in diffs and "datetime" not in diffs
+
+
+def test_show_formats_dates_with_and_without_a_time():
+    import datetime as dt
+
+    from xlpivot.check import _show
+
+    assert _show(dt.datetime(2026, 1, 1)) == "2026-01-01"
+    assert _show(dt.datetime(2026, 1, 1, 10, 30)) == "2026-01-01 10:30"
+    assert _show(dt.datetime(2026, 1, 1, 10, 30, 5)) == "2026-01-01 10:30:05"
+    assert _show(dt.date(2026, 1, 1)) == "2026-01-01"
+    assert _show("East") == "'East'" and _show(5) == "5"
+
+
+def test_the_rows_below_note_names_the_command(tmp_path, capsys):
+    path = make(tmp_path)
+    grow(path)
+    main(["check", str(path)])
+    out = capsys.readouterr().out
+    assert "Run `xlpivot refresh FILE` (or xlpivot.refresh in Python) to include it." in out
+
+
+def test_strict_makes_a_warning_exit_1(tmp_path, capsys):
+    path = make(tmp_path)
+    grow(path)
+    assert main(["check", str(path)]) == 0
+    assert main(["check", "--strict", str(path)]) == 1
+    capsys.readouterr()
+    assert main(["check", "--strict", "--json", str(path)]) == 1
+    data = json.loads(capsys.readouterr().out)
+    assert data["ok"] is False and data["files"][0]["warnings"]
+    assert data["files"][0]["ok"] is False
+    assert main(["check", "--strict", str(make(tmp_path, "clean.xlsx"))]) == 0
+
+
+def test_every_refresh_note_starts_with_a_capital_and_ends_with_a_full_stop(tmp_path):
+    import zipfile
+
+    path = make(tmp_path)
+
+    def formatting(parts):
+        name = "xl/pivotTables/pivotTable1.xml"
+        parts[name] = parts[name].replace(
+            b"<pivotTableStyleInfo",
+            b'<formats count="1"><format dxfId="0"><pivotArea type="all"/></format></formats>'
+            b"<pivotTableStyleInfo",
+            1,
+        )
+
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    formatting(parts)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+    notes = xlpivot.refresh(path).pivots[0].notes
+    assert notes and all(n[0].isupper() and n.endswith(".") for n in notes)

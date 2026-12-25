@@ -115,7 +115,7 @@ def refresh(
             try:
                 plans.append((sheet, part, _plan(z, part, root, styles), item))
             except (_NotChecked, PivotError) as why:
-                item.notes.append(str(why))
+                item.notes.append(_sentence(str(why)))
                 plans.append((sheet, part, None, item))
     if not plans:
         return RefreshReport(src, dest, [])
@@ -130,7 +130,7 @@ def refresh(
             item.status = "refreshed"
             changed = True
         except PivotError as why:
-            item.notes.append(str(why))
+            item.notes.append(_sentence(str(why)))
     if changed:
         _save_keeping_images(wb, src, dest)
     elif dest != src:
@@ -154,6 +154,12 @@ def _save_keeping_images(wb: Any, src: str, dest: str) -> None:
         shutil.copyfile(tmp, dest)
     finally:
         os.unlink(tmp)
+
+
+def _sentence(text: str) -> str:
+    """A note starts with a capital letter and ends with a full stop."""
+    text = text[:1].upper() + text[1:]
+    return text if text.endswith((".", "!", "?")) else text + "."
 
 
 def _refuse_unsafe(z: _Archive) -> None:

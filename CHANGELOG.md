@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 - 2026-12-24
+
+Added
+
+- `xlpivot check --strict` exits 1 when a report has a warning, such as rows below the saved source range, even if every pivot is current. In `--json`, `ok` follows `--strict` and `warnings` lists the notes.
+
+Fixed
+
+- Differences in `check` show dates as ISO text (`2026-01-01`, or `2026-01-01 10:30` with a time), in the text and the JSON output, not as Python `datetime` objects.
+- The note about rows below the saved range names the command: "Run `xlpivot refresh FILE` (or xlpivot.refresh in Python) to include it."
+- Every note in a `refresh` report starts with a capital letter and ends with a full stop.
+
 ## 0.4.0 - 2026-12-24
 
 Added

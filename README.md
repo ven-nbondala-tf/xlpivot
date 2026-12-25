@@ -171,6 +171,7 @@ Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`).
     xlpivot refresh report.xlsx                   # recalculate in place
     xlpivot refresh report.xlsx --out new.xlsx    # write a copy
     xlpivot refresh report.xlsx --no-extend       # keep the source range as it is
+    xlpivot check report.xlsx --strict            # also fail when new rows are waiting
     xlpivot check report.xlsx --json              # machine-readable output
 
 `python -m xlpivot` runs the same command. The output is the same text as `print(report)` in Python.
@@ -185,9 +186,11 @@ Exit codes:
 
 With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's name, sheet, location, source, status, differences and notes. `refresh` prints one object with each pivot's old and new location, status and notes. An error is reported in the JSON as `"error"`, with exit code 2. When `check` is given several files, it continues after an error and exits with the worst result.
 
-A CI step that fails when a report is out of date:
+`check` exits 0 for a file whose pivots are current even when data was added below the saved source range, because the stored numbers still match that range. The report carries a warning for it. With `--strict`, any warning also gives exit code 1, so a CI job catches a report that has not picked up new data. In `--json`, `ok` follows `--strict`, and `warnings` lists the notes.
 
-    xlpivot check reports/*.xlsx
+A CI step that fails when a report is out of date, or has not taken in new rows:
+
+    xlpivot check --strict reports/*.xlsx
 
 ## Read the totals with pandas
 
