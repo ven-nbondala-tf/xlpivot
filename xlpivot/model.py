@@ -31,7 +31,7 @@ NUMBER_FORMATS = {
 
 _SHORTCUTS = ("currency", "number", "number2", "percent")
 
-_STYLE = re.compile(r"^PivotStyle(Light|Medium|Dark)(\d{1,2})$")
+_STYLE = re.compile(r"^PivotStyle(Light|Medium|Dark)(\d{1,2})$", re.IGNORECASE)
 
 # Aggregations Excel has but xlpivot does not write. Each one is named in the error.
 _KNOWN_UNSUPPORTED_AGGREGATIONS = ("product", "countnums", "stddev", "stddevp", "var", "varp")
@@ -87,14 +87,16 @@ class PivotSpec:
         return self.data_caption(*self.values[k])
 
 
-def _check_style(style: str) -> None:
-    match = _STYLE.match(style)
-    if not match or not 1 <= int(match.group(2)) <= 28:
-        raise PivotValidationError(
-            f"Unknown pivot style {style!r}. Use a built-in name such as {DEFAULT_STYLE}, "
-            "from PivotStyleLight1 to PivotStyleLight28, PivotStyleMedium1 to PivotStyleMedium28, "
-            "or PivotStyleDark1 to PivotStyleDark28."
-        )
+def _check_style(style: Any) -> str:
+    """Check a pivot style name, in any case, and return it spelled the way Excel does."""
+    match = _STYLE.match(style) if isinstance(style, str) else None
+    if match and 1 <= int(match.group(2)) <= 28:
+        return f"PivotStyle{match.group(1).capitalize()}{int(match.group(2))}"
+    raise PivotValidationError(
+        f"Unknown pivot style {style!r}. Use a built-in name such as {DEFAULT_STYLE}, "
+        "from PivotStyleLight1 to PivotStyleLight28, PivotStyleMedium1 to PivotStyleMedium28, "
+        "or PivotStyleDark1 to PivotStyleDark28."
+    )
 
 
 def resolve_format(fmt: Any, currency_symbol: str = "$") -> str | None:
@@ -126,8 +128,7 @@ def resolve_format(fmt: Any, currency_symbol: str = "$") -> str | None:
             )
     fmt = shortcut if shortcut in _SHORTCUTS else fmt
     if fmt == "currency":
-        if any(ord(ch) < 32 or ch == '"' for ch in currency_symbol):
-            raise PivotValidationError("The currency symbol must be plain text without quotes.")
+        check_currency_symbol(currency_symbol)
         return f'"{currency_symbol}"#,##0.00'
     return NUMBER_FORMATS.get(fmt, fmt)
 
@@ -143,7 +144,7 @@ def _format_problem(fmt: str) -> str | None:
     Text in double quotes, anything in square brackets and escaped characters are ignored.
     """
     if fmt.strip() == "@":
-        return None
+        return "is the text format, so the totals would show as text"
     bare = _EXPONENT.sub("", re.sub("General", "", _QUOTED.sub("", fmt), flags=re.IGNORECASE))
     if _DATE_CODES.search(bare):
         return "holds date or time codes, so the totals would show as dates"
@@ -232,6 +233,36 @@ _ORDERS = {
 }
 
 
+def check_currency_symbol(symbol: Any) -> None:
+    if (
+        not isinstance(symbol, str)
+        or not symbol.strip()
+        or len(symbol) > 10
+        or any(ord(ch) < 32 or ch == '"' for ch in symbol)
+    ):
+        raise PivotValidationError(
+            "The currency symbol must be non-empty plain text of up to 10 characters, "
+            f"without quotes. Found {symbol!r}."
+        )
+
+
+def check_flag(name: str, value: Any) -> bool:
+    """An on/off option must be True or False (or numpy's bool), never another kind of value."""
+    if isinstance(value, bool) or (
+        type(value).__module__ == "numpy" and type(value).__name__ in ("bool_", "bool")
+    ):
+        return bool(value)
+    raise PivotValidationError(f"{name} must be True or False. Found {value!r}.")
+
+
+def _word(name: str, value: Any, allowed: Sequence[str]) -> str:
+    """A keyword option in any case, returned in lower case."""
+    if isinstance(value, str) and value.lower() in allowed:
+        return value.lower()
+    names = " or ".join(repr(a) for a in allowed)
+    raise PivotValidationError(f"{name} must be {names}. Found {value!r}.")
+
+
 def _sorts(
     by_name: Mapping[str, str] | None,
     by_value: Mapping[str, str] | None,
@@ -259,9 +290,9 @@ def _sorts(
                     f"{label} names {field!r}, which is not a row or column field."
                 )
             if flag and (list(rows) != [field] or columns or n_values != 1):
-                raise UnsupportedPivotFeature(
-                    "sorting by value unless the pivot has one row field, no columns and one value",
-                    "Sort by name with sort=, or reduce the pivot to that shape.",
+                raise PivotValidationError(
+                    "Sorting by value needs one row field, no column fields and one value field. "
+                    "Sort by name instead."
                 )
             out.append((field, _ORDERS[key], flag))
     names = [f for f, _, _ in out]
@@ -306,6 +337,24 @@ def build_spec(
             raise PivotValidationError(
                 f"{label} must be a list of field names, not one string. Use [{group!r}]."
             )
+        if not isinstance(group, (list, tuple)):
+            raise PivotValidationError(
+                f"{label} must be a list of field names, or left out. Found {group!r}."
+            )
+    for label, group in (("rows", rows), ("columns", columns), ("filters", filters)):
+        for field_name in group:
+            try:
+                hash(field_name)
+            except TypeError:
+                raise PivotValidationError(
+                    f"Each field in {label} must be a field name. Found {field_name!r}."
+                ) from None
+    check_currency_symbol(currency_symbol)
+    grand_total_row = check_flag("grand_total_row", grand_total_row)
+    grand_total_column = check_flag("grand_total_column", grand_total_column)
+    values_on_rows = check_flag("values_on_rows", values_on_rows)
+    classic = check_flag("classic", classic)
+    repeat_item_labels = check_flag("repeat_item_labels", repeat_item_labels)
     if not isinstance(name, str):
         raise PivotValidationError(f"The pivot name must be text. Found {name!r}.")
     if not name or not name.strip():
@@ -319,7 +368,7 @@ def build_spec(
     items = _value_items(values)
     if not items:
         raise PivotValidationError("The pivot needs at least one value field.")
-    _check_style(style)
+    style = _check_style(style)
     for label_, text in (
         ("row_header_caption", row_header_caption),
         ("column_header_caption", column_header_caption),
@@ -380,8 +429,10 @@ def build_spec(
         off = set() if subtotals else set(all_fields)
     else:
         raise PivotValidationError("subtotals must be True, False or a dict of field names.")
-    if layout not in ("compact", "outline", "tabular"):
-        raise PivotValidationError("layout must be 'compact', 'outline' or 'tabular'.")
+    layout = _word("layout", layout, ("compact", "outline", "tabular"))
+    subtotal_function = (
+        subtotal_function.lower() if isinstance(subtotal_function, str) else subtotal_function
+    )
     if subtotal_function != "default":
         if subtotal_function in ("sum", "count", "average", "min", "max"):
             raise UnsupportedPivotFeature(
@@ -390,9 +441,10 @@ def build_spec(
             )
         raise PivotValidationError("subtotal_function must be 'default'.")
     subtotal_position_given = subtotal_position is not None
-    subtotal_position = subtotal_position or ("bottom" if layout == "tabular" else "top")
-    if subtotal_position not in ("top", "bottom"):
-        raise PivotValidationError("subtotal_position must be 'top' or 'bottom'.")
+    if subtotal_position is None:
+        subtotal_position = "bottom" if layout == "tabular" else "top"
+    else:
+        subtotal_position = _word("subtotal_position", subtotal_position, ("top", "bottom"))
     if classic:
         if layout == "compact":
             layout = "tabular"

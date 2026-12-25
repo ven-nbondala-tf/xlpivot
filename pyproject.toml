@@ -63,6 +63,9 @@ extend-exclude = ["_local"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/audit_support.py" = ["E501"]  # the tables of random options and bad inputs stay on one line
+
 [tool.mypy]
 python_version = "3.10"
 strict = true

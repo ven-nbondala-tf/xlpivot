@@ -1,0 +1,109 @@
+"""Every code block in the README runs as written, against a small fixture.
+
+Blocks are the indented ones. Python blocks run in a fresh namespace that has ``wb`` (a workbook
+with a Data and a Summary sheet), ``df`` (a DataFrame) and ``pandas``. Command line blocks run
+each line through the xlpivot command. Doctest blocks are compared with their printed output. The
+only blocks not run are the ones that install packages.
+"""
+
+import contextlib
+import doctest
+import glob
+import io
+import pathlib
+import shlex
+
+import openpyxl
+import pytest
+from helpers import workbook
+
+import xlpivot
+from xlpivot.cli import main
+
+README = pathlib.Path(__file__).parent.parent / "README.md"
+INSTALL = ("pip install", "python -m venv")
+
+
+def blocks() -> list[str]:
+    found: list[str] = []
+    current: list[str] = []
+    for line in [*README.read_text().split("\n"), ""]:
+        if line.startswith("    "):
+            current.append(line[4:])
+        elif not line.strip() and current:
+            current.append("")
+        elif current:
+            while current and not current[-1]:
+                current.pop()
+            found.append("\n".join(current))
+            current = []
+    return found
+
+
+BLOCKS = blocks()
+
+
+def kind(block: str) -> str:
+    if block.startswith(INSTALL):
+        return "install"
+    if block.startswith(">>>"):
+        return "doctest"
+    if block.startswith("xlpivot "):
+        return "shell"
+    return "python"
+
+
+def fixtures(folder: pathlib.Path, sales_has_pivot: bool) -> None:
+    """sales.xlsx has a pivot only for blocks that read one. The others add their own."""
+    for name in ("sales.xlsx", "report.xlsx", "other.xlsx", "reports/a.xlsx", "reports/b.xlsx"):
+        wb = workbook()
+        if name != "sales.xlsx" or sales_has_pivot:
+            xlpivot.add(
+                wb["Data"], target=wb["Summary"]["A3"], rows=["Region"],
+                values={"Revenue": "sum"}, name="RevenueByRegion",
+            )  # fmt: skip
+        path = folder / name
+        path.parent.mkdir(exist_ok=True)
+        wb.save(path)
+
+
+def test_the_readme_has_code_blocks_and_each_one_is_classified():
+    assert len(BLOCKS) >= 14
+    assert {kind(b) for b in BLOCKS} == {"install", "python", "shell", "doctest"}
+
+
+@pytest.mark.parametrize("index", range(len(BLOCKS)))
+def test_readme_block_runs_as_written(index, tmp_path, monkeypatch):
+    block = BLOCKS[index]
+    what = kind(block)
+    if what == "install":
+        return
+    pd = pytest.importorskip("pandas")
+    fixtures(tmp_path, what == "doctest" or "xlpivot.check(" in block)
+    monkeypatch.chdir(tmp_path)
+    frame = pd.DataFrame(
+        {"Region": ["East", "West", "East"], "Quarter": ["Q1", "Q1", "Q2"], "Revenue": [1, 2, 3]}
+    )
+    if what == "python":
+        namespace = {
+            "wb": openpyxl.load_workbook("sales.xlsx"),
+            "df": frame,
+            "pandas": pd,
+            "xlpivot": xlpivot,
+        }
+        exec(compile(block, f"README block {index}", "exec"), namespace)
+    elif what == "shell":
+        for line in block.split("\n"):
+            words = shlex.split(line.split("#")[0])
+            if not words:
+                continue
+            args = [a for w in words[1:] for a in (sorted(glob.glob(w)) if "*" in w else [w])]
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert main(args) in (0, 1), line
+    else:
+        test = doctest.DocTestParser().get_doctest(
+            block, {"pandas": pd}, f"README block {index}", None, 0
+        )
+        runner = doctest.DocTestRunner(optionflags=doctest.NORMALIZE_WHITESPACE)
+        runner.run(test)
+        assert runner.failures == 0

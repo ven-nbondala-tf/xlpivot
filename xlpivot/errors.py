@@ -11,6 +11,10 @@ class PivotValidationError(PivotError, ValueError):
     """The pivot request is wrong: a missing field, a clash, or a bad value."""
 
 
+class PivotFileError(PivotError):
+    """A file given to ``check`` or ``refresh`` cannot be read as an Excel workbook."""
+
+
 class UnsupportedPivotFeature(PivotError):
     """The request uses something this version of xlpivot does not write.
 
@@ -18,9 +22,14 @@ class UnsupportedPivotFeature(PivotError):
     and names the feature instead.
     """
 
-    def __init__(self, feature: str, hint: str = "") -> None:
+    def __init__(self, feature: str, hint: str = "", permanent: bool = False) -> None:
         self.feature = feature
-        message = f"xlpivot does not support {feature} yet."
+        # "yet" only for things on the roadmap. Permanent refusals are plain statements.
+        message = (
+            f"xlpivot does not support {feature}."
+            if permanent
+            else (f"xlpivot does not support {feature} yet.")
+        )
         if hint:
             message = f"{message} {hint}"
         super().__init__(message)

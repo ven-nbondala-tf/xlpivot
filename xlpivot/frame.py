@@ -18,6 +18,22 @@ EXCEL_MAX_COLUMNS = 16_384
 _DATE_ONLY = "yyyy-mm-dd"
 
 
+def _sheet_name_problem(name: Any) -> str | None:
+    """Why Excel would not open a workbook with this sheet name, or None."""
+    if not isinstance(name, str) or not name:
+        return "must be non-empty text."
+    if len(name) > 31:
+        return "is longer than 31 characters, which Excel does not allow."
+    bad = sorted({ch for ch in name if ch in "[]:*?/\\"})
+    if bad:
+        return f"holds {' '.join(bad)}, which Excel does not allow in a sheet name."
+    if name.startswith("'") or name.endswith("'"):
+        return "starts or ends with an apostrophe, which Excel does not allow."
+    if name.casefold() == "history":
+        return "is a name Excel keeps for itself."
+    return None
+
+
 def from_dataframe(
     frame: Any,
     path: str | os.PathLike[str],
@@ -44,7 +60,11 @@ def from_dataframe(
     if hasattr(frame, "toPandas"):
         frame = frame.toPandas()
     heads, table, date_only = _read_frame(frame)
-    if data_sheet == pivot_sheet:
+    for label, sheet in (("data_sheet", data_sheet), ("pivot_sheet", pivot_sheet)):
+        problem = _sheet_name_problem(sheet)
+        if problem:
+            raise PivotValidationError(f"{label} {sheet!r} {problem}")
+    if data_sheet.casefold() == pivot_sheet.casefold():
         raise PivotValidationError("data_sheet and pivot_sheet must be different sheets.")
     wb = openpyxl.Workbook()
     data = wb.active

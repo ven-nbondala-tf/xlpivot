@@ -9,6 +9,7 @@ import math
 import os
 import posixpath
 import re
+import shlex
 import zipfile
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,7 +19,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter, range_boundaries
 
 from xlpivot.compute import compute, sort_key
-from xlpivot.errors import PivotError, PivotValidationError
+from xlpivot.errors import PivotError, PivotFileError, PivotValidationError
 from xlpivot.model import PivotSpec, check_layout
 from xlpivot.source import read_source, rows_with_data
 
@@ -133,6 +134,9 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
         sources: dict[str, Any] = {}
         for sheet, part in found:
             reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
+    command = f"xlpivot refresh {shlex.quote(path)}"
+    for item in reports:
+        item.notes = [n.replace("xlpivot refresh FILE", command) for n in item.notes]
     return CheckReport(path, reports)
 
 
@@ -154,7 +158,14 @@ class _Archive:
     """A zip file that refuses duplicate names and counts the bytes it really unpacks."""
 
     def __init__(self, path: str) -> None:
-        self._zip = zipfile.ZipFile(path)
+        try:
+            self._zip = zipfile.ZipFile(path)
+        except zipfile.BadZipFile as why:
+            raise PivotFileError(
+                f"{path} is not an Excel workbook (.xlsx). It is empty or not a zip file."
+            ) from why
+        except IsADirectoryError as why:
+            raise PivotFileError(f"{path} is a folder, not an Excel workbook (.xlsx).") from why
         names = self._zip.namelist()
         if len(names) != len(set(names)):
             raise PivotValidationError("The file has two parts with the same name.")

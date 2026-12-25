@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.1 - 2026-12-24
+
+Fixed
+
+- A target cell in another workbook than the source is refused. Before, the pivot went into that workbook with a cache that pointed at a sheet that was not there.
+- `from_dataframe` refuses sheet names Excel cannot open: longer than 31 characters, with `[ ] : * ? / \`, starting or ending with an apostrophe, empty, or `History`. Two names that differ only in case count as the same sheet.
+- On/off options (`grand_total_row`, `grand_total_column`, `classic`, `values_on_rows`, `repeat_item_labels`, `refresh_on_open`) accept only `True` or `False` (and numpy's bool). `"no"` used to switch a total on.
+- `refresh` checks `out` before it starts: a folder or a missing folder gives a plain error that names the path. A file with no pivots is copied to `out` unchanged, so `out` always exists after a successful call.
+- `check` and `refresh` raise `PivotFileError` for a file that is empty, not a zip, or a folder, with a plain message, in place of `BadZipFile` or `IsADirectoryError`. The command line says the same.
+- `currency_symbol` must be non-empty text of up to 10 characters without quotes, whether or not a currency format is used.
+- `columns=None`, `filters=None`, `style=None`, `subtotal_position=""`, a nested list as a field name and `save(None, path)` raise a plain error in place of a Python `TypeError` or `AttributeError`.
+- `layout`, `subtotal_position`, `subtotal_function` and `style` accept any case, as aggregations and number format shortcuts already did.
+- The text format `@` is refused for value fields, with the same kind of hint as date codes.
+- Refusals that will not change (formulas in the source, error values, text over 255 characters, true/false mixed with other values, `sum`, `average`, `min` and `max` of true/false values) no longer end with "yet".
+- The note about rows below the saved range names the real file: `xlpivot refresh report.xlsx`.
+- Sorting by value that the pivot shape does not allow, or an item with no numbers, gives a plain sentence and tells you to sort by name.
+- `sum` and `average` add floats exactly (`math.fsum`), so `add` and `refresh` write the same number for the same data, whatever the order of the rows. Before, a total could change in the last digit after a refresh.
+- The README no longer says a descending sort is left alone by `refresh`, and lists what was delivered in 0.2 to 0.6. The title of `docs/LIMITS.md` has no version.
+
+Added
+
+- Tests that run every README code block, and a fixed-seed random run of about 100 pivots and 60 sorted pivots, checked against an independent calculation, in the normal suite. A scheduled workflow runs 2,000 random pivots and sends 260 of them through LibreOffice.
+- A table of bad arguments, tested so that each one gets a `PivotError` and none is silently accepted.
+- The CI `wheel` job installs the wheel on Python 3.10 and 3.13 and runs an example from the installed package.
+
 ## 0.6.0 - 2026-12-24
 
 Added

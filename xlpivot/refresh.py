@@ -98,6 +98,12 @@ def refresh(
     """
     src = os.fspath(path)
     dest = os.fspath(out) if out is not None else src
+    if out is not None:
+        if os.path.isdir(dest):
+            raise PivotValidationError(f"The output path {dest} is a folder. Give a file name.")
+        folder = os.path.dirname(os.path.abspath(dest))
+        if not os.path.isdir(folder):
+            raise PivotValidationError(f"The folder for the output file does not exist: {folder}")
     plans: list[tuple[str, str, dict[str, Any] | None, PivotRefresh]] = []
     with _Archive(src) as z:
         _refuse_unsafe(z)
@@ -118,6 +124,8 @@ def refresh(
                 item.notes.append(_sentence(str(why)))
                 plans.append((sheet, part, None, item))
     if not plans:
+        if dest != src:
+            shutil.copyfile(src, dest)  # no pivot tables: the output is a copy, unchanged
         return RefreshReport(src, dest, [])
 
     wb = openpyxl.load_workbook(src)

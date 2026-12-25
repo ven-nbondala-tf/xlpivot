@@ -95,9 +95,7 @@ def test_layouts_not_checked_against_excel_are_refused(kw, feature):
         good(**kw)
 
 
-@pytest.mark.parametrize(
-    "style", ["Fancy", "PivotStyleLight0", "PivotStyleDark29", "pivotstylelight1"]
-)
+@pytest.mark.parametrize("style", ["Fancy", "PivotStyleLight0", "PivotStyleDark29"])
 def test_unknown_style(style):
     with pytest.raises(PivotValidationError, match="Unknown pivot style"):
         good(style=style)
