@@ -183,7 +183,7 @@ def test_two_pivots(tmp_path):
             "xl/pivotTables/pivotTable1.xml",
             '<pivotField axis="axisRow" showAll="0">',
             '<pivotField axis="axisRow" sortType="descending" showAll="0">',
-            "descending",
+            "different order",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",

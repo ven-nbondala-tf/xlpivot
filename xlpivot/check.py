@@ -397,6 +397,19 @@ def _shared_value(node: ET.Element) -> Any:
     return None
 
 
+def _plain_value_scope(scope: ET.Element) -> bool:
+    """True for the one sort-by-value shape Excel wrote in the references: the first value."""
+    areas = list(scope)
+    refs = [r for a in areas for rs in a for r in rs]
+    return (
+        len(areas) == 1
+        and areas[0].get("fieldPosition", "0") == "0"
+        and len(refs) == 1
+        and refs[0].get("field") == "4294967294"
+        and [x.get("v") for x in refs[0]] == ["0"]
+    )
+
+
 def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     names = [f.get("name", "") for f in cache.iter(_M + "cacheField")]
 
@@ -436,8 +449,17 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         if any(i.get("n") for i in listed):
             raise _NotChecked("items were renamed")
         order = [int(i.get("x", "0")) for i in listed]
-        if order and index < len(shared):
+        kind = pf.get("sortType", "manual")
+        scope = pf.find(_M + "autoSortScope")
+        if kind != "manual" and pf.get("axis") == "axisPage":
+            raise _NotChecked("a filter field is sorted")
+        if scope is not None:
+            if not _plain_value_scope(scope):
+                raise _NotChecked("items are sorted by a value in a way xlpivot does not model")
+        elif order and index < len(shared):
             expected = sorted(range(len(shared[index])), key=lambda j: sort_key(shared[index][j]))
+            if kind == "descending":
+                expected.reverse()
             if order != expected[: len(order)] or len(order) != len(expected):
                 raise _NotChecked("the items are in a different order than xlpivot gives them")
     bottoms: set[bool] = set()
@@ -455,8 +477,6 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
                     for e in pf.iter()
                 )
             )
-        if pf.get("sortType", "manual") not in ("manual", "ascending"):
-            raise _NotChecked("items are sorted in descending order")
         if pf.get("insertBlankRow") == "1":
             raise _NotChecked("the layout has blank rows")
     if len(bottoms) > 1 or len(fills) > 1:
@@ -490,6 +510,11 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         if i < len(listed_fields) and listed_fields[i].get("defaultSubtotal") == "0"
     )
     check_layout(rows, cols, len(values), pages, on_rows, form, classic)
+    sorts: list[tuple[str, str, bool]] = []
+    for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
+        kind = pf.get("sortType", "manual")
+        if kind in ("ascending", "descending") and index in (*rows, *cols):
+            sorts.append((names[index], kind, pf.find(_M + "autoSortScope") is not None))
     return PivotSpec(
         name=root.get("name", ""),
         rows=tuple(names[r] for r in rows),
@@ -507,4 +532,5 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         captions=tuple(captions),
         row_header=root.get("rowHeaderCaption") or "Row Labels",
         column_header=root.get("colHeaderCaption") or "Column Labels",
+        sorts=tuple(sorts),
     )

@@ -70,7 +70,7 @@ def test_booleans_match_excel(case):
     for tag in TAGS:
         found = re.search(rf"<{tag}[ >/].*?(?:</{tag}>|/>)", pivot, re.S)
         assert (found[0] if found else None) == REF[case]["xml"][tag], tag
-    fields = re.findall(r"<pivotField[^>]*?(?:/>|>.*?</pivotField>)", pivot, re.S)
+    fields = re.findall(r"<pivotField(?=[ />])[^>]*?(?:/>|>.*?</pivotField>)", pivot, re.S)
     assert fields[2] == REF[case]["channel_field"]
     assert (
         re.search(r'<cacheField name="Channel".*?</cacheField>', cache, re.S)[0]
