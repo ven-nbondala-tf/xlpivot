@@ -87,6 +87,6 @@ def test_long_random_run(seed, tmp_path):
 def test_long_run_numbers_match_libreoffice(tmp_path):
     result = fuzz(550, 99, tmp_path, formats=False)
     assert not result["bugs"], show(result["bugs"])
-    differ, compared = libreoffice_differences(result["ok"][:260], SOFFICE, tmp_path)
+    differ, compared = libreoffice_differences(result["ok"][:360], SOFFICE, tmp_path)
     assert compared >= 100, compared
     assert not differ, show(differ)

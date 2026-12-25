@@ -2,7 +2,7 @@
 
 Excel divides the aggregate of a cell by the aggregate of the grand total, the column or the row
 in the same way (sum by sum, average by average). A group with no numbers shows 0. A total of zero
-shows #DIV/0!, which xlpivot refuses.
+or an empty total shows #DIV/0!, written as an error value.
 """
 
 import io
@@ -89,6 +89,50 @@ case(
     values={"Revenue": "sum", "Units": "sum"}, values_on_rows=True,
     show_values_as={"Revenue": "percent_of_row"},
 )  # fmt: skip
+ZERO = [(r, 5, 0) for r in range(2, 14)]
+Q1 = [(r, 5, None) for r in (2, 3, 6, 7, 10, 11)]
+EAST = [(r, 5, None) for r in (2, 3, 4, 5)]
+KINDS = {"tot": "percent_of_total", "col": "percent_of_column", "row": "percent_of_row"}
+case(
+    "t_zero_row",
+    edits=[(r, 5, 0) for r in range(6, 10)],
+    rows=["Region"],
+    columns=["Quarter"],
+    show_values_as={"Revenue": "percent_of_row"},
+)
+case(
+    "t_zero_tot",
+    edits=ZERO,
+    rows=["Region"],
+    columns=["Quarter"],
+    show_values_as={"Revenue": "percent_of_total"},
+)
+for tag, kind in KINDS.items():
+    show = {"Revenue": kind}
+    case(f"u_emptycol_{tag}", edits=Q1, rows=["Region"], columns=["Quarter"], show_values_as=show)
+    case(
+        f"u_zerocol_{tag}",
+        edits=[(r, 5, 0) for r, _, _ in Q1],
+        rows=["Region"],
+        columns=["Quarter"],
+        show_values_as=show,
+    )
+    case(f"u_emptyrow_{tag}", edits=EAST, rows=["Region"], columns=["Quarter"], show_values_as=show)
+    case(
+        f"u_emptycol_avg_{tag}",
+        edits=Q1,
+        rows=["Region"],
+        columns=["Quarter"],
+        values={"Revenue": "average"},
+        show_values_as=show,
+    )
+    case(
+        f"u_emptycol_rows_{tag}",
+        edits=Q1,
+        rows=["Region", "Product"],
+        columns=["Quarter"],
+        show_values_as=show,
+    )
 assert set(CASES) == set(REF), set(CASES) ^ set(REF)
 
 
@@ -156,17 +200,12 @@ def test_current_and_survives_refresh_and_resave(name, tmp_path):
     assert xlpivot.check(resaved).ok
 
 
-@pytest.mark.parametrize("which", ["row", "total"])
-def test_a_total_of_zero_is_refused(which):
-    wb = workbook()
-    for r in range(2, 14):
-        wb["Data"].cell(r, 5).value = 0
-    with pytest.raises(UnsupportedPivotFeature, match="zero or empty"):
-        xlpivot.add(
-            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"],
-            columns=["Quarter"], values={"Revenue": "sum"},
-            show_values_as={"Revenue": f"percent_of_{which}"},
-        )  # fmt: skip
+def test_a_total_of_zero_shows_an_error_value_like_excel():
+    wb = build("u_emptycol_col")
+    cell = wb["Summary"]["B5"]
+    assert cell.value == "#DIV/0!"
+    assert cell.data_type == "e"
+    assert wb["Summary"]["C5"].data_type == "n"
 
 
 def test_bad_requests():

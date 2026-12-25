@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 - 2026-12-25
+
+Added
+
+- `show_values_as` no longer refuses a pivot whose total is zero or empty. Cells that divide by a zero or empty total hold the error value `#DIV/0!`, and a group with no numbers over a usable total shows 0, as Excel does. Before, one column with no sales yet refused the whole pivot. Checked against 17 pivots Excel for Mac built (a column with no numbers, a column of zeros, a row with no numbers, a zero total, for the three options, with average, and with two row fields), and by Excel refreshing 10 files xlpivot wrote with no cell changes.
+
+Changed
+
+- The development status is now "Beta" (classifier and README). Excel for Windows checks are still in progress.
+
+
 ## 0.10.1 - 2026-12-25
 
 Fixed

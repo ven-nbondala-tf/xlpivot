@@ -91,6 +91,9 @@ def _total(values: list[Any]) -> Any:
     return math.fsum(values)
 
 
+DIV_ZERO = "#DIV/0!"  # what Excel shows where a share has a total of zero
+
+
 def aggregate(how: str, values: list[Any], field_name: str) -> Any:
     """Aggregate the non-blank values of one group the way Excel does."""
     if not values:
@@ -202,10 +205,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         }[option]
         whole = cell(base[0], base[1], k)
         if not whole:
-            raise UnsupportedPivotFeature(
-                f"show_values_as where a total is zero or empty ({spec.values[k][0]!r})",
-                "Excel shows #DIV/0! in these cells. Leave the values as they are.",
-            )
+            return DIV_ZERO  # Excel shows #DIV/0! when the total is zero or empty
         part = cell(rp, cp, k)
         return 0 if part is None else part / whole
 
