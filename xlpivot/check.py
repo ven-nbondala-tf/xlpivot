@@ -261,7 +261,8 @@ def _check_one(
     if more:
         report.notes.append(
             f"The source has {more} more row{'s' if more != 1 else ''} below its saved range "
-            f"{report.source.split('!')[-1]}. Run xlpivot.refresh to include them."
+            f"{report.source.split('!')[-1]}. Run xlpivot.refresh to include "
+            f"{'it' if more == 1 else 'them'}."
         )
     c0, r0, c1, r1 = range_boundaries(ref)
     last = f"{get_column_letter(c0 + layout.width - 1)}{r0 + layout.height - 1}"
