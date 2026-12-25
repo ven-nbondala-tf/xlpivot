@@ -225,12 +225,12 @@ def test_dates_in_a_plain_column_are_cached():
     assert '<d v="2024-01-12T00:00:00"/>' in z.read("xl/pivotCache/pivotCacheRecords1.xml").decode()
 
 
-def test_dates_on_an_axis_are_refused():
+def test_dates_are_accepted_on_every_axis():
     wb = workbook()
     for row in wb["Data"].iter_rows(min_row=2, min_col=2, max_col=2):
         row[0].value = dt.datetime(2024, 1, 1)
-    with pytest.raises(UnsupportedPivotFeature, match="date field as a column"):
-        add(wb, rows=["Region"], columns=["Quarter"])
+    add(wb, rows=["Region"], columns=["Quarter"])
+    add(wb, rows=["Region"], filters=["Quarter"], name="Q", target="H4")
 
 
 def test_date_as_value_is_refused():

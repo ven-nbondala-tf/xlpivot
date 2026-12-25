@@ -14,6 +14,7 @@ from typing import Any
 
 from openpyxl.utils import get_column_letter
 
+from xlpivot.dates import format_date
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 from xlpivot.model import PivotSpec
 from xlpivot.source import Source
@@ -121,26 +122,6 @@ def check_value_field(source: Source, field_name: str, how: str) -> None:
         )
 
 
-def check_axis_field(source: Source, field_name: str, role: str, alone: bool) -> None:
-    """Refuse axis fields whose Excel layout has not been checked against Excel.
-
-    A date field is allowed as the only row field, when every value is a whole day.
-    """
-    kinds = source.kinds[source.index(field_name)]
-    if "d" not in kinds:
-        return
-    column = source.columns[source.index(field_name)]
-    plain = kinds == frozenset({"d"}) and all(v.time() == dt.time(0) for v in column)
-    if role == "row" and alone and plain:
-        return
-    raise UnsupportedPivotFeature(
-        f"a date field as a column, filter or second row field ({field_name!r})"
-        if role != "row" or not alone
-        else f"a date field with blanks or times as a row field ({field_name!r})",
-        "Excel may group dates. Use the date as the only row field, or as a plain source column.",
-    )
-
-
 def _tree(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
     """Every distinct row prefix in display order: each item, then what sits under it."""
     keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
@@ -171,12 +152,6 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     """Lay the pivot out. ``target_row`` is only used to check there is room for a filter."""
     for f, how in spec.values:
         check_value_field(source, f, how)
-    for f in spec.rows:
-        check_axis_field(source, f, "row", len(spec.rows) == 1)
-    for f in spec.columns:
-        check_axis_field(source, f, "column", False)
-    for f in spec.filters:
-        check_axis_field(source, f, "filter", False)
     for f, how in spec.values:
         caption = spec.data_caption(f, how)
         if caption in source.headers:
@@ -207,6 +182,12 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         f, how = spec.values[k]
         vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
         return aggregate(how, vals, f)
+
+    def title(field_name: str, item: Any) -> Any:
+        """An item as it reads in a subtotal title: a date in the source column's format."""
+        if isinstance(item, dt.datetime):
+            return format_date(item, source.formats[source.index(field_name)])
+        return label(item)
 
     # Item order of each row and column field. Excel sorts by value with ties in the order the
     # items first appear in the source for descending, and the exact reverse for ascending.
@@ -308,7 +289,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                     )
                 walk(key)
                 if on and bottom:
-                    text = f"{label(item)} Total"
+                    text = f"{title(spec.rows[depth], item)} Total"
                     rows.append(
                         RowEntry(
                             "subtotal",
@@ -378,7 +359,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                 head[1][j] = "Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}"
                 previous_col = None
             elif kind == "sub":
-                name = label(cp[0])
+                name = title(spec.columns[0], cp[0])
                 head[1][j] = f"{name} Total" if n_vals == 1 else f"{name} {spec.caption(k)}"
                 previous_col = None
             else:

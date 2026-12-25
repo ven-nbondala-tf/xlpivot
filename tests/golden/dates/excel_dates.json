@@ -1,0 +1,3527 @@
+{
+ "d01_col": {
+  "cells": {
+   "A3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Column Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "C4": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "D4": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "E4": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "F4": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "G4": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "H4": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "I4": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "J4": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "K4": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "L4": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "M4": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "N4": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D5": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "E5": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "N5": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "J6": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "K6": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "L6": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "M6": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "N6": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "F7": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "G7": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "H7": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "I7": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "N7": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B8": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C8": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D8": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "E8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "F8": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "G8": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "H8": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "I8": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "J8": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "K8": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "L8": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "M8": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "N8": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:N8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"6\"/>",
+   "colItems": "<colItems count=\"13\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisCol\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d02_filter": {
+  "cells": {
+   "A1": [
+    "Date",
+    "General",
+    null,
+    0.0
+   ],
+   "B1": [
+    "(All)",
+    "General",
+    null,
+    0.0
+   ],
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B4": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "B6": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B7": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"1\" colPageCount=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": "<pageFields count=\"1\"><pageField fld=\"6\" hier=\"-1\"/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisPage\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d03_row2_date": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B4": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B6": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B7": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "B9": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B10": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B11": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B12": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B13": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "B14": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B15": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B16": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A17": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B17": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A18": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B18": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A19": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B19": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B19\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"16\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d04_row1_date_then": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B4": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    1.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "East",
+    "General",
+    "left",
+    1.0
+   ],
+   "B7": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B8": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "East",
+    "General",
+    "left",
+    1.0
+   ],
+   "B9": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "East",
+    "General",
+    "left",
+    1.0
+   ],
+   "B11": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B12": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "West",
+    "General",
+    "left",
+    1.0
+   ],
+   "B13": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B14": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "West",
+    "General",
+    "left",
+    1.0
+   ],
+   "B15": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B16": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A17": [
+    "West",
+    "General",
+    "left",
+    1.0
+   ],
+   "B17": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A18": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B18": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A19": [
+    "West",
+    "General",
+    "left",
+    1.0
+   ],
+   "B19": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A20": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B20": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A21": [
+    "North",
+    "General",
+    "left",
+    1.0
+   ],
+   "B21": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A22": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B22": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A23": [
+    "North",
+    "General",
+    "left",
+    1.0
+   ],
+   "B23": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A24": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B24": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A25": [
+    "North",
+    "General",
+    "left",
+    1.0
+   ],
+   "B25": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A26": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B26": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A27": [
+    "North",
+    "General",
+    "left",
+    1.0
+   ],
+   "B27": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A28": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B28": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B28\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"25\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d05_dupes_col": {
+  "cells": {
+   "A3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Column Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "C4": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "D4": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "E4": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "F4": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "G4": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "H4": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "I4": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "J4": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "K4": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    450,
+    "General",
+    null,
+    0.0
+   ],
+   "C5": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "K5": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "G6": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "H6": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "I6": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "J6": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "K6": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "C7": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "D7": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "E7": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "F7": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "K7": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B8": [
+    450,
+    "General",
+    null,
+    0.0
+   ],
+   "C8": [
+    420,
+    "General",
+    null,
+    0.0
+   ],
+   "D8": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "E8": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "F8": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "G8": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "H8": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "I8": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "J8": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "K8": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:K8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"6\"/>",
+   "colItems": "<colItems count=\"10\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisCol\" numFmtId=\"164\" showAll=\"0\"><items count=\"10\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"9\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>"
+  ]
+ },
+ "d06_dupes_row": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B4": [
+    450,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B5": [
+    420,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B7": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B8": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B9": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B11": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B12": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B13": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"10\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"9\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>"
+  ]
+ },
+ "d07_blank_row": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B4": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B7": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B8": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B9": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B11": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B12": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B13": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B14": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "(blank)",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B15": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B16": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B16\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"13\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item x=\"2\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" containsBlank=\"1\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><m/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d08_times_row": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B4": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-02T12:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-04T01:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B7": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B8": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B9": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B11": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B12": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B13": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B14": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B15": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B16": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B16\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"13\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T12:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T01:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d09_blank_col": {
+  "cells": {
+   "A3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Column Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "C4": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "D4": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "E4": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "F4": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "G4": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "H4": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "I4": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "J4": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "K4": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "L4": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "M4": [
+    "(blank)",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "N4": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D5": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "M5": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "N5": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "I6": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "J6": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "K6": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "L6": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "N6": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "E7": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "F7": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "G7": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "H7": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "N7": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B8": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C8": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "E8": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "F8": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "G8": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "H8": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "I8": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "J8": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "K8": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "L8": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "M8": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "N8": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:N8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"6\"/>",
+   "colItems": "<colItems count=\"13\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisCol\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item x=\"2\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" containsBlank=\"1\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><m/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d10_two_filters": {
+  "cells": {
+   "A1": [
+    "Channel",
+    "General",
+    null,
+    0.0
+   ],
+   "B1": [
+    "(All)",
+    "General",
+    null,
+    0.0
+   ],
+   "A2": [
+    "Date",
+    "General",
+    null,
+    0.0
+   ],
+   "B2": [
+    "(All)",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "B6": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "B7": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B8": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A4:B8\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"2\" colPageCount=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": "<pageFields count=\"2\"><pageField fld=\"2\" hier=\"-1\"/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisPage\" showAll=\"0\"><items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisPage\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d11_row_date_col_q": {
+  "cells": {
+   "A3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Column Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "Q1",
+    "General",
+    null,
+    0.0
+   ],
+   "C4": [
+    "Q2",
+    "General",
+    null,
+    0.0
+   ],
+   "D4": [
+    "Grand Total",
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "D5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D6": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C7": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "D7": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "D8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B9": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "D9": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "D10": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C11": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "D11": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C12": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "D12": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B13": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "D13": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B14": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "D14": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C15": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "D15": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "C16": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "D16": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A17": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B17": [
+    780,
+    "General",
+    null,
+    0.0
+   ],
+   "C17": [
+    990,
+    "General",
+    null,
+    0.0
+   ],
+   "D17": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D17\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"13\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisCol\" showAll=\"0\"><items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d12_times_col": {
+  "cells": {
+   "A3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Column Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "C4": [
+    "2024-01-02T12:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "D4": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "E4": [
+    "2024-01-04T01:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "F4": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "G4": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "H4": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "I4": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "J4": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "K4": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "L4": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "M4": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "N4": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    null,
+    0.0
+   ],
+   "A5": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D5": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "E5": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "N5": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "J6": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "K6": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "L6": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "M6": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "N6": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "F7": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "G7": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "H7": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "I7": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "N7": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B8": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C8": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "D8": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "E8": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "F8": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "G8": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "H8": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "I8": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "J8": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "K8": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "L8": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "M8": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "N8": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:N8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"6\"/>",
+   "colItems": "<colItems count=\"13\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisCol\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T12:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T01:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d13_blank_row2": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B4": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B5": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B6": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B7": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "(blank)",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B8": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "B9": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B10": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B11": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B12": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B13": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "B14": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B15": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B16": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "A17": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B17": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "A18": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    1.0
+   ],
+   "B18": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "A19": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B19": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B19\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"16\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item x=\"2\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" containsBlank=\"1\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><m/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d14_row_date_two_v": {
+  "cells": {
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "C3": [
+    "Sum of Units",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "2024-01-01T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B4": [
+    100,
+    "General",
+    null,
+    0.0
+   ],
+   "C4": [
+    10,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "2024-01-02T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B5": [
+    150,
+    "General",
+    null,
+    0.0
+   ],
+   "C5": [
+    12,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "2024-01-03T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B6": [
+    200,
+    "General",
+    null,
+    0.0
+   ],
+   "C6": [
+    15,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "2024-01-04T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B7": [
+    120,
+    "General",
+    null,
+    0.0
+   ],
+   "C7": [
+    9,
+    "General",
+    null,
+    0.0
+   ],
+   "A8": [
+    "2024-01-05T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B8": [
+    300,
+    "General",
+    null,
+    0.0
+   ],
+   "C8": [
+    20,
+    "General",
+    null,
+    0.0
+   ],
+   "A9": [
+    "2024-01-06T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B9": [
+    80,
+    "General",
+    null,
+    0.0
+   ],
+   "C9": [
+    6,
+    "General",
+    null,
+    0.0
+   ],
+   "A10": [
+    "2024-01-07T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B10": [
+    250,
+    "General",
+    null,
+    0.0
+   ],
+   "C10": [
+    18,
+    "General",
+    null,
+    0.0
+   ],
+   "A11": [
+    "2024-01-08T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B11": [
+    170,
+    "General",
+    null,
+    0.0
+   ],
+   "C11": [
+    11,
+    "General",
+    null,
+    0.0
+   ],
+   "A12": [
+    "2024-01-09T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B12": [
+    90,
+    "General",
+    null,
+    0.0
+   ],
+   "C12": [
+    7,
+    "General",
+    null,
+    0.0
+   ],
+   "A13": [
+    "2024-01-10T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B13": [
+    60,
+    "General",
+    null,
+    0.0
+   ],
+   "C13": [
+    5,
+    "General",
+    null,
+    0.0
+   ],
+   "A14": [
+    "2024-01-11T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B14": [
+    140,
+    "General",
+    null,
+    0.0
+   ],
+   "C14": [
+    10,
+    "General",
+    null,
+    0.0
+   ],
+   "A15": [
+    "2024-01-12T00:00:00",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B15": [
+    110,
+    "General",
+    null,
+    0.0
+   ],
+   "C15": [
+    8,
+    "General",
+    null,
+    0.0
+   ],
+   "A16": [
+    "Grand Total",
+    "yyyy\\-mm\\-dd",
+    "left",
+    0.0
+   ],
+   "B16": [
+    1770,
+    "General",
+    null,
+    0.0
+   ],
+   "C16": [
+    131,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:C16\" firstHeaderRow=\"0\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"6\"/>",
+   "rowItems": "<rowItems count=\"13\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"-2\"/>",
+   "colItems": "<colItems count=\"2\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"2\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" numFmtId=\"164\" showAll=\"0\"><items count=\"13\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item x=\"9\"/><item x=\"10\"/><item x=\"11\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"12\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-02T00:00:00\"/><d v=\"2024-01-03T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-05T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>",
+   "<x v=\"9\"/>",
+   "<x v=\"10\"/>",
+   "<x v=\"11\"/>"
+  ]
+ },
+ "d15_filter_dupes": {
+  "cells": {
+   "A1": [
+    "Date",
+    "General",
+    null,
+    0.0
+   ],
+   "B1": [
+    "(All)",
+    "General",
+    null,
+    0.0
+   ],
+   "A3": [
+    "Row Labels",
+    "General",
+    null,
+    0.0
+   ],
+   "B3": [
+    "Sum of Revenue",
+    "General",
+    null,
+    0.0
+   ],
+   "A4": [
+    "East",
+    "General",
+    "left",
+    0.0
+   ],
+   "B4": [
+    570,
+    "General",
+    null,
+    0.0
+   ],
+   "A5": [
+    "North",
+    "General",
+    "left",
+    0.0
+   ],
+   "B5": [
+    400,
+    "General",
+    null,
+    0.0
+   ],
+   "A6": [
+    "West",
+    "General",
+    "left",
+    0.0
+   ],
+   "B6": [
+    800,
+    "General",
+    null,
+    0.0
+   ],
+   "A7": [
+    "Grand Total",
+    "General",
+    "left",
+    0.0
+   ],
+   "B7": [
+    1770,
+    "General",
+    null,
+    0.0
+   ]
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"1\" colPageCount=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": "<pageFields count=\"1\"><pageField fld=\"6\" hier=\"-1\"/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisPage\" numFmtId=\"164\" showAll=\"0\"><items count=\"10\"><item x=\"0\"/><item x=\"1\"/><item x=\"2\"/><item x=\"3\"/><item x=\"4\"/><item x=\"5\"/><item x=\"6\"/><item x=\"7\"/><item x=\"8\"/><item t=\"default\"/></items></pivotField>"
+  ],
+  "cache_field": "<cacheField name=\"Date\" numFmtId=\"164\"><sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" containsString=\"0\" minDate=\"2024-01-01T00:00:00\" maxDate=\"2024-01-13T00:00:00\" count=\"9\"><d v=\"2024-01-01T00:00:00\"/><d v=\"2024-01-04T00:00:00\"/><d v=\"2024-01-06T00:00:00\"/><d v=\"2024-01-07T00:00:00\"/><d v=\"2024-01-08T00:00:00\"/><d v=\"2024-01-09T00:00:00\"/><d v=\"2024-01-10T00:00:00\"/><d v=\"2024-01-11T00:00:00\"/><d v=\"2024-01-12T00:00:00\"/></sharedItems></cacheField>",
+  "records": [
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"3\"/>",
+   "<x v=\"4\"/>",
+   "<x v=\"5\"/>",
+   "<x v=\"6\"/>",
+   "<x v=\"7\"/>",
+   "<x v=\"8\"/>"
+  ]
+ }
+}

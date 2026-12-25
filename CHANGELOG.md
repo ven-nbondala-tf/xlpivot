@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 - 2026-12-25
+
+Added
+
+- A date field can be a column field, a filter field, or any row field (first, second or third), not only the single row field. Repeated days, blank dates and dates with a time of day work in every position. Checked against 15 pivots Excel for Mac built over a source with a Date column (column, filter, second row field, date first, repeated days, blank, times of day, two filters, with a column field, two values), and by Excel refreshing 15 files xlpivot wrote.
+- Subtotal titles for a date item (`2024-01-04 Total`) are written in the source column's number format, as Excel does. 24 number formats were compared with Excel for Mac, covering date, time, weekday, month name and 12 hour formats.
+
+Changed
+
+- Date labels in a column field use the number format of the source column. In the compact layout, date labels of a second or third row field are indented one step per level, as Excel does.
+- Elapsed time formats such as `[h]:mm` are refused when a date appears in a subtotal title, with a plain message.
+
+
 ## 0.7.0 - 2026-12-25
 
 Added

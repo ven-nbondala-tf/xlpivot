@@ -13,7 +13,7 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 - Subtotal position: top (compact and outline) or bottom. Tabular is always bottom.
 - Layouts: compact, outline, tabular and classic, with optional repeated item labels.
 - Number formats on value fields, and header captions.
-- Source values: text, numbers, `Decimal` (converted to float, so about 15 significant digits), dates, true/false values and blanks. A true/false column must hold only true/false values and blanks, and only `count` works on it. A date column can be the only row field, when every value is a whole day with no blanks. Any other date column must not be a column, filter or value field.
+- Source values: text, numbers, `Decimal` (converted to float, so about 15 significant digits), dates, true/false values and blanks. A true/false column must hold only true/false values and blanks, and only `count` works on it. A date column works as a row, column or filter field, with repeated days, blanks and times of day. A date as a value field is not supported.
 - Several pivots in one workbook, including several on one source. Pivots on the same source share one cache.
 
 ## Combinations
@@ -59,11 +59,11 @@ These raise `UnsupportedPivotFeature`.
 - The classic layout with no row field, or with several values and no column field.
 - Subtotals at the top in the tabular layout. Excel does not offer it.
 - `subtotal_function` other than `"default"`.
-- Sorting items in descending order, or by value.
+- Sorting by value for a pivot with more than one row field, a column field or several values, and sorting a filter field.
 - A field used both as a row, column or filter and as a value.
-- Dates as a column field, a filter field, a second row field or a value, and a date row field with blanks or times of day.
+- A date as a value field.
 - Formulas in the source. Write the values first.
-- True or false values, error values, times and durations in the source.
+- Error values, times and durations in the source.
 - Text longer than 255 characters in the source.
 - Calculated fields and items.
 - Grouping of dates or numbers.
@@ -83,7 +83,7 @@ These raise `UnsupportedPivotFeature`.
 - openpyxl 3.1.x only. xlpivot uses some openpyxl internals, so a new openpyxl minor version is checked before the limit is raised.
 - The source is copied when you call `add`. Add every pivot for one source before you change the source.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
-- Dates in a row field show with the number format of the source column, left aligned, as Excel does. A date that openpyxl or pandas wrote has the format `yyyy-mm-dd h:mm:ss`, so the labels show a time of 00:00:00. Excel shows the same when you build the pivot by hand. Set the source column's number format (for example `yyyy-mm-dd`) before you call `add` if you want dates only.
+- Dates in a row field show with the number format of the source column, left aligned and indented one step for each level in the compact layout, as Excel does. Dates in a column field use the source format too. A date with a time of day is its own item, shown with the date format, as in Excel. A date that openpyxl or pandas wrote has the format `yyyy-mm-dd h:mm:ss`, so the labels show a time of 00:00:00. Excel shows the same when you build the pivot by hand. Set the source column's number format (for example `yyyy-mm-dd`) before you call `add` if you want dates only.
 - Repeated item labels (`repeat_item_labels=True`) are stored in an extension that openpyxl drops when it loads a file and saves it again. Excel then stops repeating the labels at the next refresh. Add every pivot before you re-save with openpyxl, or rebuild the workbook. `xlpivot.check` reports such a file as "not checked" with the reason.
 - The text format `@` is refused for value fields, because Excel would show the totals as text.
 - A number format with date or time codes, or with letters outside double quotes, such as `"money"` or `"dd/mm/yyyy"`, is refused with a hint, because the totals would show as dates or text. Text in double quotes and anything in square brackets is ignored. Shortcuts are not case sensitive. `"General"` is accepted.
