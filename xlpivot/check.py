@@ -108,11 +108,7 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
             (s.get("name", ""), wb_rels[s.get(_R + "id", "")][1])
             for s in ET.fromstring(z.read(wb_part)).iter(_M + "sheet")
         ]
-        found: list[tuple[str, str]] = []
-        for name, part in sheets:
-            for _, (kind, target) in _targets(z, part).items():
-                if kind.endswith("/pivotTable"):
-                    found.append((name, target))
+        found = _pivot_parts(z, sheets)
         if not found:
             return CheckReport(path, [])
         raw = _without_pivots(z)
@@ -132,6 +128,16 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
         for sheet, part in found:
             reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
     return CheckReport(path, reports)
+
+
+def _pivot_parts(z: _Archive, sheets: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The (sheet name, pivot table part) pairs of a workbook."""
+    found: list[tuple[str, str]] = []
+    for name, part in sheets:
+        for _, (kind, target) in _targets(z, part).items():
+            if kind.endswith("/pivotTable"):
+                found.append((name, target))
+    return found
 
 
 MAX_UNPACKED = 2_000_000_000  # bytes, for everything read from one file
