@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 import io
 import math
 import os
@@ -261,8 +262,8 @@ def _check_one(
     if more:
         report.notes.append(
             f"The source has {more} more row{'s' if more != 1 else ''} below its saved range "
-            f"{report.source.split('!')[-1]}. Run xlpivot.refresh to include "
-            f"{'it' if more == 1 else 'them'}."
+            f"{report.source.split('!')[-1]}. Run `xlpivot refresh FILE` (or xlpivot.refresh in "
+            f"Python) to include {'it' if more == 1 else 'them'}."
         )
     c0, r0, c1, r1 = range_boundaries(ref)
     last = f"{get_column_letter(c0 + layout.width - 1)}{r0 + layout.height - 1}"
@@ -277,7 +278,9 @@ def _check_one(
             found_any = found_any or actual is not None
             if not _same(actual, expected):
                 where = f"{get_column_letter(c0 + j)}{r0 + i}"
-                report.differences.append(f"{where}: stored {actual!r}, source gives {expected!r}.")
+                report.differences.append(
+                    f"{where}: stored {_show(actual)}, source gives {_show(expected)}."
+                )
     if not found_any:
         report.notes.append(
             "The cells hold no values. Excel fills them when the pivot is refreshed."
@@ -318,6 +321,17 @@ def _repeats_lost(spec: PivotSpec, source: Any, ws: Any, c0: int, r0: int, layou
         for i, line in enumerate(again.grid)
         for j, expected in enumerate(line)
     )
+
+
+def _show(value: Any) -> str:
+    """A value for a message: dates as ISO text, everything else as Python shows it."""
+    if isinstance(value, dt.datetime):
+        if value.time() == dt.time(0):
+            return value.date().isoformat()
+        return value.strftime("%Y-%m-%d %H:%M" + (":%S" if value.second else ""))
+    if isinstance(value, dt.date):
+        return value.isoformat()
+    return repr(value)
 
 
 def _same(actual: Any, expected: Any) -> bool:
