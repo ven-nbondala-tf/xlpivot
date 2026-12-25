@@ -77,6 +77,15 @@ def _workbook_pivots(wb: Workbook) -> list[Any]:
     return [p for ws in wb.worksheets for p in ws._pivots]
 
 
+def _date_format(spec: Any, snapshot: Any, value: dt.datetime) -> str:
+    """The number format of the date column that holds ``value`` on the pivot's axes."""
+    for name in (*spec.rows, *spec.columns, *spec.filters):
+        i = snapshot.index(name)
+        if "d" in snapshot.kinds[i] and value in snapshot.columns[i]:
+            return str(snapshot.formats[i])
+    return "General"
+
+
 def _existing_box(p: Any) -> tuple[int, int, int, int]:
     box = getattr(p, "box", None)
     if box is not None:
@@ -221,8 +230,13 @@ def add(
                 if isinstance(value, str):
                     written.data_type = "s"  # text that starts with "=" must stay text
                 if isinstance(value, dt.datetime):
-                    written.number_format = snapshot.formats[snapshot.index(spec.rows[0])]
-                    written.alignment = Alignment(horizontal="left")
+                    written.number_format = _date_format(spec, snapshot, value)
+                    if j < laid.n_label_cols:  # a row label: left aligned, indented as Excel does
+                        entry = i - laid.first_data_row
+                        depth = 0
+                        if spec.layout == "compact" and 0 <= entry < len(laid.rows):
+                            depth = max(len(laid.rows[entry].key) - 1, 0)
+                        written.alignment = Alignment(horizontal="left", indent=depth)
     for i, line in enumerate(laid.page):
         for j, value in enumerate(line):
             page_cell = ws.cell(top + i, col0 + j)

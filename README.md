@@ -284,6 +284,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.5: true/false values in the source
 - 0.6: sorting by name and by value (`sort`, `sort_by_value`)
 - 0.7: groups with no numbers for `average`, `min` and `max`
+- 0.8: a date field as a row, column or filter field, including repeated days, blanks and times of day
 
 **Next**
 
