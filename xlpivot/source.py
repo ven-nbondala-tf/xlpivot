@@ -134,6 +134,10 @@ def read_source(source: Any, wb: Workbook) -> Source:
         where = f"{get_column_letter(col)}{r0}"
         if not isinstance(head, str) or not head.strip():
             raise PivotValidationError(f"The header in {where} must be text. Found {head!r}.")
+        if cell.data_type == "f":
+            raise PivotValidationError(
+                f"The header in {where} is a formula. Write the header as text first."
+            )
         if len(head) > MAX_TEXT:
             raise PivotValidationError(
                 f"The header in {where} is longer than {MAX_TEXT} characters."

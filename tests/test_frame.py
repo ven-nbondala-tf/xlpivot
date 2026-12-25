@@ -152,3 +152,23 @@ def test_a_failed_pivot_writes_no_file(tmp_path):
     with pytest.raises(PivotValidationError):
         xlpivot.from_dataframe(frame(), path, rows=["Nope"], values={"Units": "sum"})
     assert not path.exists()
+
+
+def test_text_that_starts_with_equals_stays_text(tmp_path):
+    f = pd.DataFrame({"=HYPERLINK(1)": ["=1+1", "-2+3", "@SUM(1)"], "V": [1, 2, 3]})
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(f, path, rows=["=HYPERLINK(1)"], values={"V": "sum"})
+    data = openpyxl.load_workbook(path)["Data"]
+    assert data["A1"].data_type == "s" and data["A1"].value == "=HYPERLINK(1)"
+    assert data["A2"].data_type == "s" and data["A2"].value == "=1+1"
+    assert xlpivot.check(path).ok
+
+
+def test_a_formula_in_a_source_header_is_refused():
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "D"
+    ws["A1"], ws["B1"], ws["A2"], ws["B2"] = "=1+1", "V", "a", 1
+    wb.create_sheet("S")
+    with pytest.raises(PivotValidationError, match="is a formula"):
+        xlpivot.add(ws, target=wb["S"]["A1"], name="P", rows=["a"], values={"V": "sum"})

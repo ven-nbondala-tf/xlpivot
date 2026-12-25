@@ -52,6 +52,10 @@ def from_dataframe(
     data.append(heads)
     for line in table:
         data.append(line)
+    for sheet_row in data.iter_rows():
+        for cell in sheet_row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"  # text that starts with "=" must stay text
     for j in date_only:
         for i in range(2, len(table) + 2):
             data.cell(i, j + 1).number_format = _DATE_ONLY
