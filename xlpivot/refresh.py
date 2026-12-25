@@ -147,7 +147,9 @@ def _save_keeping_images(wb: Any, src: str, dest: str) -> None:
         if _media_count(tmp) < _media_count(src):
             raise RefreshRefused(
                 "openpyxl could not keep every image in the file, so the file was not "
-                "rewritten. Nothing was changed."
+                "rewritten. Install Pillow with pip install 'xlpivot[images]', or refresh in "
+                "Excel. If Pillow is installed, an image may be in a format openpyxl cannot "
+                "read. Nothing was changed."
             )
         shutil.copyfile(tmp, dest)
     finally:

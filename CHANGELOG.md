@@ -1,12 +1,19 @@
 # Changelog
 
+## 0.3.4 - 2026-12-24
+
+Fixed
+
+- The message for a refresh that lost images says how to fix it: `pip install 'xlpivot[images]'`.
+- `check` says "include it" when one row is below the saved range, and "include them" for more.
+
 ## 0.3.3 - 2026-12-24
 
 Fixed
 
 - `refresh` and `check` find the rows under a worksheet source by reading the cells that exist, not by testing every cell of the range the file names. A file that names a huge source range, such as `A1:XFD1048576`, made `refresh` run for a very long time. A source range that is missing, reversed or outside the sheet is reported as "not refreshed".
 
-## 0.3.2 - 2026-12-24
+## 0.3.2 - 2026-12-24 (tagged, not published; its changes are in 0.3.3)
 
 Fixed
 

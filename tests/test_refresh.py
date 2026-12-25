@@ -374,8 +374,9 @@ def test_lost_images_leave_the_file_untouched(tmp_path, monkeypatch):
     import sys
 
     monkeypatch.setattr(sys.modules["xlpivot.refresh"], "_keeps_images", lambda: True)
-    with pytest.raises(UnsupportedPivotFeature, match="every image"):
+    with pytest.raises(UnsupportedPivotFeature, match="every image") as err:
         xlpivot.refresh(path)
+    assert "xlpivot[images]" in str(err.value)
     assert path.read_bytes() == original
 
 
@@ -521,3 +522,13 @@ def test_check_counts_rows_below_a_wide_range_without_scanning_it(tmp_path):
     report = xlpivot.check(path)
     assert time.time() - start < 5
     assert "3 more rows" in " ".join(report.pivots[0].notes)
+
+
+def test_check_note_uses_it_for_one_row_and_them_for_more(tmp_path):
+    one = build(tmp_path, name="one.xlsx")
+    grow(one, NEW[:1])
+    text = " ".join(xlpivot.check(one).pivots[0].notes)
+    assert "1 more row below" in text and text.endswith("include it.")
+    two = build(tmp_path, name="two.xlsx")
+    grow(two)
+    assert " ".join(xlpivot.check(two).pivots[0].notes).endswith("include them.")
