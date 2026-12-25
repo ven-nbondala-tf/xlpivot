@@ -1,4 +1,4 @@
-# Limits of xlpivot 0.2
+# Limits of xlpivot
 
 xlpivot writes a pivot only when it is sure the pivot is correct. Anything else raises
 `UnsupportedPivotFeature`, and the error names the feature.
@@ -85,8 +85,11 @@ These raise `UnsupportedPivotFeature`.
 - The pivot cells hold the numbers as they stand at that moment. Excel recalculates them when you refresh the pivot. A refresh also picks up later changes to the source.
 - Dates in a row field show with the number format of the source column, left aligned, as Excel does. A date that openpyxl or pandas wrote has the format `yyyy-mm-dd h:mm:ss`, so the labels show a time of 00:00:00. Excel shows the same when you build the pivot by hand. Set the source column's number format (for example `yyyy-mm-dd`) before you call `add` if you want dates only.
 - Repeated item labels (`repeat_item_labels=True`) are stored in an extension that openpyxl drops when it loads a file and saves it again. Excel then stops repeating the labels at the next refresh. Add every pivot before you re-save with openpyxl, or rebuild the workbook. `xlpivot.check` reports such a file as "not checked" with the reason.
+- The text format `@` is refused for value fields, because Excel would show the totals as text.
 - A number format with date or time codes, or with letters outside double quotes, such as `"money"` or `"dd/mm/yyyy"`, is refused with a hint, because the totals would show as dates or text. Text in double quotes and anything in square brackets is ignored. Shortcuts are not case sensitive. `"General"` is accepted.
+- `from_dataframe` refuses data and pivot sheet names Excel cannot open (over 31 characters, containing `[ ] : * ? / \`, starting or ending with an apostrophe, or `History`).
 - `from_dataframe` writes one pivot, with the data on a `Data` sheet. Booleans stay true/false cells. A Spark DataFrame is collected to the driver with `toPandas`.
+- `check` and `refresh` raise `PivotFileError` for a file that is not an Excel workbook, and `FileNotFoundError` for a file that does not exist. `refresh` on a file with no pivots copies it to `out` unchanged.
 - `refresh` rewrites the file with openpyxl, so it refuses a file with charts, shapes, slicers, timelines, macros, links to other workbooks or formulas, and changes nothing. A pivot it cannot model, or that would grow into occupied cells, is left as it is. An unsupported pivot is saved again by openpyxl with the rest of the file, which drops the extensions openpyxl does not read, such as repeated item labels. Cells of the old pivot area that the new pivot does not use are cleared and given the General format. A worksheet source follows the block of data under its header, so it grows and shrinks at the bottom. A pivot with formatting set in Excel is left as it is. Images are kept only when Pillow is installed, and a file with images is refused without it.
 - Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
 - `sort` works on row and column fields, and `sort_by_value` on a pivot with one row field, no column fields and one value field. Manual item order, sorting by a value inside a nested field or under a column field, and sorting a filter field are not written. `check` reports a pivot with those as not checked, and `refresh` leaves it alone.

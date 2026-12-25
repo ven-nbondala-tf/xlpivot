@@ -469,7 +469,7 @@ def test_check_notes_rows_below_the_saved_range(tmp_path):
         report.pivots[0].notes
     )
     assert report.warnings and report.warnings[0].startswith("P: ")
-    assert "xlpivot refresh FILE" in str(report)
+    assert f"xlpivot refresh {path}" in str(report)
     assert xlpivot.refresh(path).ok
     assert xlpivot.check(path).warnings == []
 

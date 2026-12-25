@@ -1,0 +1,25 @@
+name: audit
+
+# A long random run: 2,000 random pivots and 1,000 random sorted ones, each checked against an
+# independent calculation, and 200 of them through LibreOffice. It runs weekly and on request.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      XLPIVOT_LONG: "1"
+      XLPIVOT_LIBREOFFICE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libreoffice-calc
+      - run: pip install -e ".[dev]"
+      - run: pytest tests/test_audit.py -v -rs

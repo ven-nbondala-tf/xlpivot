@@ -38,16 +38,21 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: |
+            3.10
+            3.13
+            3.12
       - run: pip install build twine && python -m build && twine check --strict dist/*
-      - name: Install the wheel in a clean environment and import it
+      - name: Install the wheel in a clean environment on Python 3.10 and 3.13
         run: |
-          python -m venv /tmp/clean
-          /tmp/clean/bin/pip install dist/*.whl
-          cd /tmp
-          /tmp/clean/bin/python -I -c "import xlpivot; print(xlpivot.__version__)"
-          /tmp/clean/bin/xlpivot --version
-          /tmp/clean/bin/python -I -m xlpivot --version
+          for v in 3.10 3.13; do
+            python$v -m venv /tmp/clean$v
+            /tmp/clean$v/bin/pip install "$(ls dist/*.whl)[images]" pandas
+            (cd /tmp && /tmp/clean$v/bin/python -I -c "import xlpivot; print(xlpivot.__version__)")
+            /tmp/clean$v/bin/xlpivot --version
+            (cd /tmp && /tmp/clean$v/bin/python -I -m xlpivot --version)
+            (cd /tmp && /tmp/clean$v/bin/python -I "$GITHUB_WORKSPACE/tests/installed_example.py")
+          done
 
   libreoffice:
     runs-on: ubuntu-latest

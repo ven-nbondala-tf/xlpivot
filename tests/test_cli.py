@@ -226,7 +226,7 @@ def test_the_rows_below_note_names_the_command(tmp_path, capsys):
     grow(path)
     main(["check", str(path)])
     out = capsys.readouterr().out
-    assert "Run `xlpivot refresh FILE` (or xlpivot.refresh in Python) to include it." in out
+    assert f"Run `xlpivot refresh {path}` (or xlpivot.refresh in Python) to include it." in out
 
 
 def test_strict_makes_a_warning_exit_1(tmp_path, capsys):

@@ -4,6 +4,7 @@ from xlpivot.api import PivotInfo, add, save
 from xlpivot.check import CheckReport, PivotReport, check
 from xlpivot.errors import (
     PivotError,
+    PivotFileError,
     PivotValidationError,
     RefreshRefused,
     UnsupportedPivotFeature,
@@ -11,11 +12,12 @@ from xlpivot.errors import (
 from xlpivot.frame import from_dataframe
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 __all__ = [
     "CheckReport",
     "PivotError",
+    "PivotFileError",
     "PivotInfo",
     "PivotRefresh",
     "PivotReport",

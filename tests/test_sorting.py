@@ -16,7 +16,7 @@ import pytest
 from helpers import BASE, workbook
 
 import xlpivot
-from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
+from xlpivot.errors import PivotValidationError
 
 REF = json.loads((pathlib.Path(__file__).parent / "golden/sorting/excel_sorting.json").read_text())
 V1 = {"Revenue": "sum"}
@@ -130,11 +130,11 @@ def test_the_sort_requests_are_checked():
         add(sort={"Product": "asc"})
     with pytest.raises(PivotValidationError, match="sorted twice"):
         add(sort=ASC, sort_by_value=DESC)
-    with pytest.raises(UnsupportedPivotFeature, match="sorting by value"):
+    with pytest.raises(PivotValidationError, match="Sorting by value needs one row field"):
         add(rows=["Region", "Product"], sort_by_value=DESC)
-    with pytest.raises(UnsupportedPivotFeature, match="sorting by value"):
+    with pytest.raises(PivotValidationError, match="Sorting by value needs one row field"):
         add(values={"Revenue": "sum", "Units": "sum"}, sort_by_value=DESC)
-    with pytest.raises(UnsupportedPivotFeature, match="sorting by value"):
+    with pytest.raises(PivotValidationError, match="Sorting by value needs one row field"):
         add(columns=["Quarter"], sort_by_value=DESC)
     with pytest.raises(PivotValidationError, match="dict of field name"):
         add(sort="descending")
@@ -146,7 +146,7 @@ def test_sorting_by_value_refuses_an_item_with_no_numbers():
         if r[0] == "East":
             r[4] = None
     wb = workbook(rows)
-    with pytest.raises(UnsupportedPivotFeature, match="no numbers"):
+    with pytest.raises(PivotValidationError, match="needs a number for every item of 'Region'"):
         xlpivot.add(
             wb["Data"],
             target=wb["Summary"]["A3"],

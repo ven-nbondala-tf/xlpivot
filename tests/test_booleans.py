@@ -103,21 +103,14 @@ def test_booleans_survive_a_refresh_and_a_new_row(tmp_path):
 
 
 def test_true_false_mixed_with_other_values_is_refused():
-    rows = flags()
-    rows[0][2] = "Online"
-    wb = workbook(rows)
-    with pytest.raises(UnsupportedPivotFeature, match="mixed with other values"):
-        xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Channel"], values=V1)
-    rows = flags()
-    rows[0][2] = 1
-    with pytest.raises(UnsupportedPivotFeature, match="mixed with other values"):
-        xlpivot.add(
-            workbook(rows)["Data"],
-            target=workbook(rows)["Summary"]["A3"],
-            name="P",
-            rows=["Channel"],
-            values=V1,
-        )
+    for odd in ("Online", 1):
+        rows = flags()
+        rows[0][2] = odd
+        wb = workbook(rows)
+        with pytest.raises(UnsupportedPivotFeature, match="mixed with other values in one column"):
+            xlpivot.add(
+                wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Channel"], values=V1
+            )
 
 
 @pytest.mark.parametrize("how", ["sum", "average", "min", "max"])

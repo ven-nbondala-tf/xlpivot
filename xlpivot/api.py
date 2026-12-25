@@ -20,7 +20,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from xlpivot.compute import compute
 from xlpivot.errors import PivotValidationError
-from xlpivot.model import DEFAULT_STYLE, build_spec
+from xlpivot.model import DEFAULT_STYLE, build_spec, check_flag
 from xlpivot.source import read_source
 from xlpivot.xml.package import CachePart, TablePart
 
@@ -117,6 +117,7 @@ def add(
     ``"Data!A1:F13"``, or the name of an Excel table. ``target`` is the top-left cell of the
     pivot. The request is checked before anything is written to the workbook.
     """
+    refresh_on_open = check_flag("refresh_on_open", refresh_on_open)
     spec = build_spec(
         name=name,
         rows=rows,
@@ -141,6 +142,9 @@ def add(
     )
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
+    source_sheet = source[0] if isinstance(source, tuple) and source else source
+    if isinstance(source_sheet, Worksheet) and source_sheet.parent is not wb:
+        raise PivotValidationError("The target must be in the same workbook as the source.")
     snapshot = read_source(source, wb)
     for field in spec.fields():
         snapshot.index(field)
@@ -259,4 +263,8 @@ def save(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     The file is written to a temporary local file first and then copied, so ``path`` can be a
     Unity Catalog volume (``/Volumes/...``) or another location that cannot seek.
     """
+    if not isinstance(workbook, Workbook):
+        raise PivotValidationError(
+            f"save needs an openpyxl Workbook as its first argument. Found {workbook!r}."
+        )
     save_to(workbook, path)

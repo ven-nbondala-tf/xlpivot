@@ -129,7 +129,6 @@ def test_formats_with_date_codes_or_stray_letters_are_refused(spec, hint):
         '[>=100]"big" 0;0',
         '"day" 0',
         "0.00E+00",
-        "@",
         "General",
         r"0\d",
     ],

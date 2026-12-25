@@ -203,9 +203,12 @@ def _cell_value(cell: Any, header: str) -> Any:
             f"formulas in the source ({where})",
             "Write the values into the source first, because xlpivot cannot calculate formulas. "
             + _LEAVE_OUT,
+            permanent=True,
         )
     if cell.data_type == "e":
-        raise UnsupportedPivotFeature(f"error values in the source ({where})", _LEAVE_OUT)
+        raise UnsupportedPivotFeature(
+            f"error values in the source ({where})", _LEAVE_OUT, permanent=True
+        )
     if value is None or value == "":
         return None
     if isinstance(value, bool):
@@ -233,7 +236,9 @@ def _cell_value(cell: Any, header: str) -> Any:
     if isinstance(value, str):
         if len(value) > MAX_TEXT:
             raise UnsupportedPivotFeature(
-                f"text longer than {MAX_TEXT} characters in the source ({where})", _LEAVE_OUT
+                f"text longer than {MAX_TEXT} characters in the source ({where})",
+                _LEAVE_OUT,
+                permanent=True,
             )
         if any(ord(ch) < 32 and ch not in "\t\n\r" for ch in value):
             raise PivotValidationError(f"{where} holds a control character that XML cannot store.")
@@ -258,11 +263,13 @@ def _kinds(column: list[Any], header: str) -> frozenset[str]:
         raise UnsupportedPivotFeature(
             f"dates mixed with other values in one column ({header!r})",
             "Keep one kind of value in each column.",
+            permanent=True,
         )
     if "l" in kinds and kinds - {"l", "b"}:
         raise UnsupportedPivotFeature(
             f"true/false values mixed with other values in one column ({header!r})",
             "Keep one kind of value in each column.",
+            permanent=True,
         )
     return frozenset(kinds)
 

@@ -7,6 +7,7 @@ fields, one or several value fields, and up to two filter fields above the pivot
 from __future__ import annotations
 
 import datetime as dt
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -82,6 +83,13 @@ def _number(value: float | int) -> float | int:
     return value
 
 
+def _total(values: list[Any]) -> Any:
+    """The sum of a group. Floats are added exactly, so the result does not depend on the order."""
+    if all(isinstance(v, int) for v in values):
+        return sum(values)
+    return math.fsum(values)
+
+
 def aggregate(how: str, values: list[Any], field_name: str) -> Any:
     """Aggregate the non-blank values of one group the way Excel does."""
     if how in ("count", "sum") and not values:
@@ -89,14 +97,14 @@ def aggregate(how: str, values: list[Any], field_name: str) -> Any:
     if how == "count":
         return len(values)
     if how == "sum":
-        return _number(sum(values))
+        return _number(_total(values))
     if not values:
         raise UnsupportedPivotFeature(
             f"a group with no numbers for {how!r} of {field_name!r}",
             "Excel shows an error or an empty cell there, and xlpivot does not write that yet.",
         )
     if how == "average":
-        return _number(sum(values) / len(values))
+        return _number(_total(values) / len(values))
     return _number(min(values) if how == "min" else max(values))
 
 
@@ -107,7 +115,9 @@ def check_value_field(source: Source, field_name: str, how: str) -> None:
         raise UnsupportedPivotFeature(f"a date field as a value ({field_name!r})")
     if how != "count" and "l" in kinds:
         raise UnsupportedPivotFeature(
-            f"{how!r} of true/false values ({field_name!r})", "Use 'count' for a true/false field."
+            f"{how!r} of true/false values ({field_name!r})",
+            "Use 'count' for a true/false field.",
+            permanent=True,
         )
     if how != "count" and "s" in kinds:
         raise PivotValidationError(
@@ -211,9 +221,9 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         if chosen is not None and chosen[1]:
             totals: dict[Any, Any] = {item: cell((item,), (), 0) for item in distinct(column)}
             if any(t is None for t in totals.values()):
-                raise UnsupportedPivotFeature(
-                    f"sorting by value when an item of {fname!r} has no numbers",
-                    "Excel's order for those items has not been checked. Sort by name instead.",
+                raise PivotValidationError(
+                    f"Sorting by value needs a number for every item of {fname!r}. "
+                    "Sort by name instead."
                 )
             ranked = sorted(totals, key=lambda it: totals[it], reverse=True)
             shown[fname] = ranked[::-1] if chosen[0] == "ascending" else ranked

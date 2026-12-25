@@ -58,6 +58,8 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 
 `xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
+Keyword options such as `layout`, `subtotal_position`, `style`, aggregations and sort directions accept any case. On/off options such as `grand_total_row` accept only `True` or `False`.
+
 ## From a DataFrame
 
 `xlpivot.from_dataframe` writes a pandas or Spark DataFrame to a `Data` sheet, adds one pivot on a `Summary` sheet, and saves the file:
@@ -91,6 +93,14 @@ The Spark DataFrame is collected to the driver, so it must fit in memory there. 
 
 `decimal.Decimal` works wherever a number does: in source cells, in value fields, and as row, column and filter items. Spark DECIMAL columns arrive as `Decimal` through `collect()`, so you can write them straight into the Data sheet.
 
+    from decimal import Decimal
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(["Region", "Revenue"])
     ws.append(["East", Decimal("10.25")])
 
 xlpivot converts a `Decimal` to a float, because Excel stores doubles. Digits beyond about 15 significant digits are lost. `Decimal("NaN")` and infinities raise `PivotValidationError`.
@@ -107,7 +117,11 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
 
 ## Totals and subtotals
 
-    xlpivot.add(..., rows=["Region", "Quarter", "Product"], subtotals={"Quarter": False})
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="NoQuarterSubtotals",
+        rows=["Region", "Quarter", "Product"], values={"Revenue": "sum"},
+        subtotals={"Quarter": False},
+    )
 
 - `grand_total_row` and `grand_total_column` turn the grand totals on or off in every layout.
 - `subtotals` is `True`, `False`, or a dict by field name for any row or column field. The last row field and the last column field have nothing to subtotal, so their entry has no effect.
@@ -116,10 +130,13 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
 
 ## Layouts
 
-    xlpivot.add(..., layout="tabular")                 # "compact" (default), "outline" or "tabular"
-    xlpivot.add(..., classic=True)                     # Classic PivotTable layout, with drag-and-drop in the grid
-    xlpivot.add(..., layout="outline", repeat_item_labels=True)
-    xlpivot.add(..., row_header_caption="Region", column_header_caption="Quarter")
+    data, summary = wb["Data"], wb["Summary"]
+    pivot = dict(rows=["Region", "Product"], columns=["Quarter"], values={"Revenue": "sum"})
+
+    xlpivot.add(data, target=summary["A3"], name="Tabular", layout="tabular", **pivot)    # "compact" (default), "outline" or "tabular"
+    xlpivot.add(data, target=summary["A20"], name="Classic", classic=True, **pivot)       # Classic PivotTable layout, with drag-and-drop in the grid
+    xlpivot.add(data, target=summary["A40"], name="Outline", layout="outline", repeat_item_labels=True, **pivot)
+    xlpivot.add(data, target=summary["A60"], name="Captions", row_header_caption="Region", column_header_caption="Quarter", **pivot)
 
 - `classic=True` is the tabular layout with Excel's "Classic PivotTable layout" turned on. It needs at least one row field, and with no column field it needs one value field.
 - `repeat_item_labels=True` repeats item labels in the outline and tabular layouts.
@@ -155,7 +172,7 @@ What it does:
 - A worksheet source follows the block of data that starts at its header, down to its last row. It grows when rows are added and shrinks when rows are deleted or cleared at the end. Pass `extend_source=False` to keep the old range. A table source follows the table, so extend the table first.
 - The pivot keeps its fields, layout, totals, number formats, captions and style.
 - A pivot that would grow into cells that hold values is left as it is and reported as "not refreshed". Nothing is overwritten.
-- A pivot xlpivot cannot model, for example one with a descending sort, is left as it is and reported.
+- A pivot xlpivot cannot model, for example one with conditional formats, is left as it is and reported.
 
 - A pivot with formatting set in Excel (bold totals, coloured cells) is left as it is and reported, because a rebuilt pivot would lose that formatting.
 
@@ -168,13 +185,13 @@ Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`).
 Items are in ascending order of their names by default. `sort` orders a row or column field by name, and `sort_by_value` orders a row field by its totals:
 
     xlpivot.add(
-        ws, target=summary["A3"], name="Sales", rows=["Region"],
+        wb["Data"], target=wb["Summary"]["A3"], name="Sales", rows=["Region"],
         values={"Revenue": "sum"},
         sort_by_value={"Region": "descending"},   # largest total first
     )
 
     xlpivot.add(
-        ws, target=summary["H3"], name="ByProduct", rows=["Region", "Product"],
+        wb["Data"], target=wb["Summary"]["H3"], name="ByProduct", rows=["Region", "Product"],
         values={"Revenue": "sum"},
         sort={"Region": "descending", "Product": "ascending"},
     )
@@ -230,9 +247,9 @@ A file written by xlpivot read by pandas shows the real totals, because the cell
 - sum, count, average, min and max.
 - Grand totals, which you can turn off.
 - Several pivots in one workbook, including several on one source. They share one cache.
-- Text, numbers, `Decimal` values, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
+- Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
 
-Everything else raises `UnsupportedPivotFeature` with the name of the feature. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
+A request that is wrong raises `PivotValidationError`, a file that is not a workbook raises `PivotFileError`, and everything else xlpivot does not write raises `UnsupportedPivotFeature` with the name of the feature. All three are `PivotError`. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
 
 ## Check a file
 
@@ -259,17 +276,17 @@ How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlp
 
 No dates, only an order. React with a thumbs-up on the matching issue to move something up, or open a feature request.
 
-**Delivered in 0.2.0**
+**Delivered**
 
-- Two row fields with a column field or several values, and three row fields
-- Number formats for value fields
-- Tabular, outline and classic layouts
-- `Decimal` values
+- 0.2: two row fields with a column field or several values, and three row fields; number formats for value fields; tabular, outline and classic layouts; `Decimal` values; `from_dataframe`; saving to a Unity Catalog volume
+- 0.3: `xlpivot.refresh`, which recalculates the pivots in a file without Excel
+- 0.4: the `xlpivot check` and `xlpivot refresh` commands, with `--json` and `--strict`
+- 0.5: true/false values in the source
+- 0.6: sorting by name and by value (`sort`, `sort_by_value`)
 
 **Next**
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
-- [Sort items by value, or in descending order](https://github.com/ven-nbondala-tf/xlpivot/issues/8)
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
 - [Values on rows with more fields, and the other combinations that raise today](https://github.com/ven-nbondala-tf/xlpivot/issues/17), listed in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md)
 
@@ -278,7 +295,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
 - [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - ["Show values as", such as % of grand total](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
-- [True/false values and times in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/12)
+- [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
 - [Compare outline and tabular XML with a pivot Excel wrote](https://github.com/ven-nbondala-tf/xlpivot/issues/18)
 
 **Before 1.0**

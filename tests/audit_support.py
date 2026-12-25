@@ -1,0 +1,620 @@
+"""Random pivots, an independent calculation of their numbers, and a table of bad arguments.
+
+Ported from the audit scripts. ``fuzz`` builds random pivots and, for each one that builds,
+checks that ``check`` says current, that ``refresh`` of the unchanged file changes no cell, and
+that an openpyxl load and save leaves it current. ``oracle`` recomputes every leaf group and every
+number a subtotal or grand total could hold from the source rows alone.
+"""
+
+from __future__ import annotations
+
+import datetime
+import datetime as dt
+import itertools
+import os
+import random
+import traceback
+import warnings
+from collections import Counter
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import openpyxl
+
+import xlpivot
+from xlpivot import PivotError
+
+HEADERS = ["Region", "Quarter", "Flag", "Day", "Revenue", "Units", "Code"]
+AGGS = ["sum", "count", "average", "min", "max"]
+
+
+def sales(path: Path) -> None:
+    """A small sales workbook with a Data sheet and an empty Summary sheet."""
+    rev = {
+        ("East", "Q1", "Online"): 100, ("East", "Q1", "Store"): 150,
+        ("East", "Q2", "Online"): 200, ("East", "Q2", "Store"): 120,
+        ("West", "Q1", "Online"): 300, ("West", "Q1", "Store"): 80,
+        ("West", "Q2", "Online"): 250, ("West", "Q2", "Store"): 170,
+        ("North", "Q1", "Online"): 90, ("North", "Q1", "Store"): 60,
+        ("North", "Q2", "Online"): 140, ("North", "Q2", "Store"): 110,
+    }  # fmt: skip
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    data.append(["Region", "Quarter", "Channel", "Product", "Revenue", "Units"])
+    for (region, quarter, channel), value in rev.items():
+        data.append([region, quarter, channel, "Widget", value, value // 10])
+    wb.create_sheet("Summary")
+    wb.save(path)
+
+
+def _source(rng: random.Random) -> tuple[list[str], list[list[Any]]]:
+    regions = rng.choice(
+        [["East", "West", "North"], ["East", "east", "West"], ["A"], list("xyzwv")]
+    )
+    day0 = dt.datetime(2026, 1, 1)
+    rows = []
+    for _ in range(rng.randint(1, 40)):
+        rows.append(
+            [
+                rng.choice(regions + [None] * rng.choice([0, 0, 1])),
+                rng.choice(["Q1", "Q2", "Q3"]),
+                rng.choice([True, False] + [None] * rng.choice([0, 1])),
+                day0 + dt.timedelta(days=rng.randint(0, 4)),
+                rng.choice(
+                    [
+                        rng.randint(-50, 500),
+                        round(rng.uniform(-10, 999), 2),
+                        Decimal(str(round(rng.uniform(0, 99), 2))),
+                        None,
+                    ]
+                ),
+                rng.randint(0, 20),
+                rng.choice([101, 205, "A7", "B2"]),
+            ]
+        )
+    return HEADERS, rows
+
+
+def _options(rng: random.Random, k: int, formats: bool) -> dict[str, Any]:
+    axis = ["Region", "Quarter", "Flag", "Code"] + (["Day"] if rng.random() < 0.15 else [])
+    rng.shuffle(axis)
+    nr, nc, nf = rng.randint(1, 3), rng.randint(0, 2), rng.randint(0, 2)
+    rows, cols, filt = axis[:nr], axis[nr : nr + nc], axis[nr + nc : nr + nc + nf]
+    vals: list[tuple[str, ...]] = []
+    for _ in range(rng.randint(1, 4)):
+        field, agg = rng.choice(["Revenue", "Units"]), rng.choice(AGGS)
+        if any(v[0] == field and v[1] == agg for v in vals):
+            continue
+        fmt = rng.choice([None, None, "currency", "number", "number2", "percent", '#,##0.0 "u"'])
+        vals.append((field, agg, fmt) if fmt and formats else (field, agg))
+    kw: dict[str, Any] = dict(rows=rows, columns=cols, filters=filt, values=vals, name=f"P{k}")
+    if rng.random() < 0.5:
+        kw["layout"] = rng.choice(["compact", "outline", "tabular"])
+    if rng.random() < 0.15:
+        kw["classic"] = True
+        kw.pop("layout", None)
+    if rng.random() < 0.25 and kw.get("layout") in ("outline", "tabular"):
+        kw["repeat_item_labels"] = True
+    if rng.random() < 0.3:
+        kw["subtotals"] = rng.choice(
+            [False, True, {f: rng.choice([True, False]) for f in rows + cols}]
+        )
+    if rng.random() < 0.25:
+        kw["subtotal_position"] = rng.choice(["top", "bottom"])
+    if rng.random() < 0.25:
+        kw["grand_total_row"] = False
+    if rng.random() < 0.25:
+        kw["grand_total_column"] = False
+    if rng.random() < 0.15:
+        kw["values_on_rows"] = True
+    if rng.random() < 0.15:
+        kw["row_header_caption"] = "Things"
+    if rng.random() < 0.15:
+        kw["refresh_on_open"] = True
+    if formats and rng.random() < 0.2:
+        kw["currency_symbol"] = rng.choice(["€", "₹", "USD "])
+    return kw
+
+
+def fuzz(n: int, seed: int, folder: Path, *, formats: bool = True) -> dict[str, Any]:
+    """Build ``n`` random pivots in ``folder``. Returns the ones that built and every problem."""
+    rng = random.Random(seed)
+    result: dict[str, Any] = {"ok": [], "refused": {}, "bugs": []}
+    warnings.simplefilter("ignore")
+    for k in range(n):
+        head, data = _source(rng)
+        wb = openpyxl.Workbook()
+        d = wb.active
+        d.title = "Data"
+        d.append(head)
+        for r in data:
+            d.append(r)
+        for r in range(2, len(data) + 2):
+            d.cell(r, 4).number_format = "yyyy-mm-dd"
+        s = wb.create_sheet("S", 0)
+        kw = _options(rng, k, formats)
+        target = f"{rng.choice('ABC')}{rng.randint(4, 8)}"
+        path = folder / f"f{seed}_{k}.xlsx"
+        try:
+            xlpivot.add(d, target=s[target], **kw)
+            wb.save(path)
+        except PivotError as e:
+            key = f"{type(e).__name__}: {str(e).split('(')[0][:70]}"
+            result["refused"][key] = result["refused"].get(key, 0) + 1
+            continue
+        except Exception as e:  # noqa: BLE001
+            result["bugs"].append(
+                {"k": k, "stage": "add", "err": f"{type(e).__name__}: {e}", "kw": kw}
+            )
+            continue
+        problem = _after_build(path, kw)
+        if problem:
+            result["bugs"].append({"k": k, "kw": kw, **problem})
+        else:
+            result["ok"].append({"path": path, "kw": kw, "data": data})
+    return result
+
+
+def _grid(path: Path) -> list[list[Any]]:
+    return [[c.value for c in r] for r in openpyxl.load_workbook(path)["S"].iter_rows()]
+
+
+def _after_build(path: Path, kw: dict[str, Any]) -> dict[str, str] | None:
+    try:
+        c = xlpivot.check(path)
+        if not c.ok:
+            return {"stage": "check-after-add", "err": str(c)[:400]}
+        before = _grid(path)
+        copy = path.with_name(path.stem + "-r.xlsx")
+        r = xlpivot.refresh(path, copy)
+        if not r.ok:
+            return {"stage": "refresh-unchanged", "err": str(r)[:400]}
+        if before != _grid(copy):
+            return {"stage": "refresh-changed-cells", "err": "grid differs"}
+        resaved = path.with_name(path.stem + "-o.xlsx")
+        openpyxl.load_workbook(path).save(resaved)
+        if "stale" in [p.status for p in xlpivot.check(resaved).pivots]:
+            return {"stage": "openpyxl-resave", "err": str(xlpivot.check(resaved))[:300]}
+    except Exception as e:  # noqa: BLE001
+        return {
+            "stage": "post",
+            "err": f"{type(e).__name__}: {e}",
+            "tb": traceback.format_exc()[-600:],
+        }
+    return None
+
+
+def _key(v: Any) -> tuple[Any, ...]:
+    if v is None:
+        return ("blank",)
+    if isinstance(v, str):
+        return ("s", v.casefold())
+    return ("v", v)
+
+
+def _agg(how: str, xs: list[Any]) -> float | None:
+    nums = [float(x) for x in xs if x is not None and not isinstance(x, (bool, str))]
+    if how == "count":
+        return float(len(nums)) if nums else None
+    if not nums:
+        return None
+    fn = {"sum": sum, "min": min, "max": max, "average": lambda z: sum(z) / len(z)}[how]
+    return float(fn(nums))
+
+
+def oracle(ok: list[dict[str, Any]]) -> list[str]:
+    """Pivots whose numbers differ from a calculation made from the source rows."""
+    ix = {h: i for i, h in enumerate(HEADERS)}
+    differ: list[str] = []
+    for entry in ok:
+        kw, data = entry["kw"], entry["data"]
+        axes = kw["rows"] + kw["columns"]
+        leaf: Counter[float] = Counter()
+        allowed: set[float] = set()
+        for field, how, *_ in kw["values"]:
+            for take in range(len(axes) + 1):
+                for sub in itertools.combinations(axes, take):
+                    groups: dict[Any, list[Any]] = {}
+                    for r in data:
+                        groups.setdefault(tuple(_key(r[ix[x]]) for x in sub), []).append(
+                            r[ix[field]]
+                        )
+                    for xs in groups.values():
+                        v = _agg(how, xs)
+                        if v is not None:
+                            allowed.add(round(v, 6))
+                            if sub == tuple(axes):
+                                leaf[round(v, 6)] += 1
+        got: Counter[float] = Counter()
+        for row in openpyxl.load_workbook(entry["path"])["S"].iter_rows():
+            for c in row:
+                if (
+                    isinstance(c.value, (int, float))
+                    and not isinstance(c.value, bool)
+                    and c.data_type == "n"
+                ):
+                    got[round(float(c.value), 6)] += 1
+        labels: Counter[float] = Counter()
+        if "Code" in axes or "Code" in kw["filters"]:
+            for code in (101.0, 205.0):
+                labels[code] = got[code]
+        missing = leaf - got
+        extra = {v for v in (got - labels) if v not in allowed}
+        if missing or extra:
+            differ.append(f"{entry['path'].name}: missing {dict(missing)} unexplained {extra} {kw}")
+    return differ
+
+
+def fuzz_sorting(n: int, seed: int, folder: Path) -> dict[str, Any]:
+    """Random sorted pivots. The order of the first row field is checked against the data."""
+    rng = random.Random(seed)
+    res: dict[str, Any] = {"ok": 0, "refused": {}, "bugs": []}
+
+    def blank_key(v: Any) -> tuple[Any, ...]:
+        return (
+            (2, "")
+            if v is None
+            else ((0, v) if isinstance(v, (int, float)) else (1, str(v).casefold()))
+        )
+
+    for k in range(n):
+        regs = rng.choice(
+            [
+                ["East", "West", "North", "South"],
+                ["b", "A", "c", "a"],
+                ["x", "y"],
+                [3, 1, 2],
+                ["Zed", "alpha", "Beta"],
+            ]
+        )
+        data = [
+            [
+                rng.choice(regs + ([None] if rng.random() < 0.3 else [])),
+                rng.choice(["P1", "P2", "P3"]),
+                rng.choice(
+                    [
+                        rng.randint(0, 50),
+                        Decimal(str(rng.randint(0, 9))),
+                        round(rng.uniform(0, 9), 1),
+                    ]
+                ),
+                rng.choice(["Q1", "Q2"]),
+            ]
+            for _ in range(rng.randint(2, 30))
+        ]
+        wb = openpyxl.Workbook()
+        d = wb.active
+        d.title = "Data"
+        d.append(["Region", "Product", "Revenue", "Quarter"])
+        for r in data:
+            d.append(r)
+        s = wb.create_sheet("S", 0)
+        mode = rng.choice(["name", "value"])
+        kw: dict[str, Any] = dict(name="P", values={"Revenue": rng.choice(AGGS)})
+
+        def direction() -> str:
+            return rng.choice(["ascending", "descending", "asc", "desc"])
+
+        if mode == "value":
+            kw["rows"] = ["Region"]
+            kw["sort_by_value"] = {"Region": direction()}
+        else:
+            kw["rows"] = rng.choice([["Region"], ["Region", "Product"]])
+            if rng.random() < 0.5:
+                kw["columns"] = ["Quarter"]
+            kw["sort"] = {
+                f: direction() for f in kw["rows"] + kw.get("columns", []) if rng.random() < 0.8
+            } or {"Region": direction()}
+        if rng.random() < 0.4:
+            kw["layout"] = rng.choice(["compact", "outline", "tabular"])
+        if rng.random() < 0.2:
+            kw["grand_total_row"] = False
+        if rng.random() < 0.2:
+            kw["subtotals"] = False
+        path = folder / f"s{seed}_{k}.xlsx"
+        try:
+            xlpivot.add(d, target=s["A3"], **kw)
+            wb.save(path)
+        except PivotError as e:
+            res["refused"][str(e)[:90]] = res["refused"].get(str(e)[:90], 0) + 1
+            continue
+        except Exception as e:  # noqa: BLE001
+            res["bugs"].append(("add", f"{type(e).__name__}: {e}", repr(kw)))
+            continue
+        try:
+            ws = openpyxl.load_workbook(path)["S"]
+            canon = {str(r).casefold() if r is not None else None for r in regs}
+            labels: list[Any] = []
+            for v in [c.value for c in ws["A"]][3:]:
+                if v == "Grand Total":
+                    break
+                if v == "(blank)" or (v is not None and str(v).casefold() in canon):
+                    labels.append(None if v == "(blank)" else v)
+            labels = list(dict.fromkeys(labels))
+            groups: dict[Any, list[Any]] = {}
+            for r in data:
+                key = None if r[0] is None else (r[0].casefold() if isinstance(r[0], str) else r[0])
+                groups.setdefault(key, []).append(r[2])
+            lab = [
+                None if x is None else (x.casefold() if isinstance(x, str) else x) for x in labels
+            ]
+            if set(lab) != set(groups):
+                res["bugs"].append(("labels", f"grid {labels} vs groups {list(groups)}", repr(kw)))
+                continue
+            if mode == "name":
+                first = kw["sort"].get("Region", "ascending")
+                asc = sorted(lab, key=blank_key)
+                if lab != (asc if first.startswith("asc") else asc[::-1]):
+                    res["bugs"].append(("name-order", f"got {lab}", repr(kw)))
+                    continue
+            else:
+                fn = {
+                    "sum": sum,
+                    "count": len,
+                    "max": max,
+                    "min": min,
+                    "average": lambda z: sum(z) / len(z),
+                }[kw["values"]["Revenue"]]
+                tot = {g: float(fn([float(x) for x in xs])) for g, xs in groups.items()}
+                vals = [tot[g] for g in lab]
+                desc = kw["sort_by_value"]["Region"].startswith("desc")
+                if not all(
+                    (a >= b if desc else a <= b) for a, b in zip(vals, vals[1:], strict=False)
+                ):
+                    res["bugs"].append(
+                        ("value-order", f"{list(zip(lab, vals, strict=True))}", repr(kw))
+                    )
+                    continue
+            if not xlpivot.check(path).ok:
+                res["bugs"].append(("check", "not current", repr(kw)))
+                continue
+            before = [[x.value for x in r] for r in ws.iter_rows()]
+            out = path.with_name(path.stem + "-r.xlsx")
+            r = xlpivot.refresh(path, out)
+            if not r.ok or before != [
+                [x.value for x in rr] for rr in openpyxl.load_workbook(out)["S"].iter_rows()
+            ]:
+                res["bugs"].append(("refresh", str(r)[:300], repr(kw)))
+                continue
+            grown = path.with_name(path.stem + "-g.xlsx")
+            w2 = openpyxl.load_workbook(path)
+            w2["Data"].append([rng.choice([x for x in regs if x is not None]), "P1", 999, "Q1"])
+            w2.save(grown)
+            if not xlpivot.refresh(grown).ok or not xlpivot.check(grown).ok:
+                res["bugs"].append(("refresh-grow", "not current after growing", repr(kw)))
+                continue
+            res["ok"] += 1
+        except Exception as e:  # noqa: BLE001
+            res["bugs"].append(
+                ("post", f"{type(e).__name__}: {e} {traceback.format_exc()[-300:]}", repr(kw))
+            )
+    return res
+
+
+# ---- bad arguments -------------------------------------------------------------------------
+
+BASE_KW: dict[str, Any] = dict(rows=["Region"], values={"Revenue": "sum"}, name="P")
+BAD: dict[str, list[Any]] = {
+    "rows": [None, "Region", [], ["Nope"], ["Region", "Region"], [1], ["region"], [["Region"]], ["Revenue"]],
+    "columns": [None, "Quarter", ["Nope"], ["Region"], [3]],
+    "filters": ["Channel", ["Nope"], ["Region"], [None]],
+    "values": [
+        None, {}, [], {"Nope": "sum"}, {"Revenue": "median"}, {"Revenue": ("sum", "bogus")},
+        {"Revenue": ("sum", 5)}, [("Revenue",)], [("Revenue", "sum", "currency", "x")],
+        {"Revenue": ("sum", {"number_format": ""})}, {"Revenue": ("sum", {"bad": 1})},
+        {"Revenue": 3}, "Revenue", {"Region": "sum"},
+        {"Revenue": ("sum", {"number_format": "@"})}, {"Revenue": ("sum", {"number_format": "yyyy"})},
+    ],
+    "name": [None, "", 123, "a" * 300],
+    "layout": ["grid", "", None],
+    "classic": ["yes", 1],
+    "subtotals": ["no", {"Nope": False}, {"Region": "x"}, None, 1],
+    "subtotal_position": ["middle", "", 1],
+    "subtotal_function": ["median", "", None, "sum", "count", "bogus"],
+    "style": ["NoSuchStyle", "", None, 5],
+    "currency_symbol": ["", None, 5, "€" * 20],
+    "row_header_caption": [5, ""],
+    "grand_total_row": ["no", None],
+    "refresh_on_open": ["no"],
+    "values_on_rows": ["yes"],
+}  # fmt: skip
+# Inputs that are valid, so that "accepted" is correct for them.
+VALID = {
+    ("values", "{'Revenue': 'SUM'}"), ("name", "'Bad/Name'"), ("name", "'P'"),
+    ("layout", "'COMPACT'"), ("layout", "'Tabular'"), ("subtotal_position", "'TOP'"),
+}  # fmt: skip
+
+
+def _classify(fn: Any) -> tuple[str, str]:
+    try:
+        fn()
+    except PivotError as e:
+        return "pivoterror", f"{type(e).__name__}: {str(e)[:110]}"
+    except FileNotFoundError as e:
+        return "not-found", str(e)[:110]
+    except (TypeError, ValueError) as e:
+        return "typeerr", f"{type(e).__name__}: {str(e)[:110]}"
+    except Exception as e:  # noqa: BLE001
+        return "BUG", f"{type(e).__name__}: {str(e)[:110]}"
+    return "ACCEPTED", ""
+
+
+def bad_arguments(folder: Path) -> list[tuple[str, str, str]]:
+    """Run every bad input. Returns (outcome, label, message) rows."""
+    warnings.simplefilter("ignore")
+    book = folder / "sales.xlsx"
+    sales(book)
+    out: list[tuple[str, str, str]] = []
+
+    def run(label: str, fn: Any) -> None:
+        outcome, message = _classify(fn)
+        out.append((outcome, label, message))
+
+    for key, values in BAD.items():
+        for v in values:
+            wb = openpyxl.load_workbook(book)
+            kw = dict(BASE_KW)
+            kw[key] = v
+            run(
+                f"add {key}={v!r}"[:80],
+                lambda wb=wb, kw=kw: xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], **kw),
+            )
+    for key, v in (("values", {"Revenue": "SUM"}), ("name", "Bad/Name"), ("name", "P"),
+                   ("layout", "COMPACT"), ("layout", "Tabular"), ("subtotal_position", "TOP")):  # fmt: skip
+        wb = openpyxl.load_workbook(book)
+        kw = dict(BASE_KW)
+        kw[key] = v
+        run(
+            f"valid {key}={v!r}",
+            lambda wb=wb, kw=kw: xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], **kw),
+        )
+    for label, source, target in [
+        ("source=None", None, "A3"), ("source=list", [[1]], "A3"), ("target=None", "Data", None),
+        ("target overlaps source", "Data", "overlap"), ("target other wb", "Data", "other"),
+        ("empty source", "empty", "A3"), ("header only", "hdr", "A3"), ("dup headers", "dup", "A3"),
+        ("blank header", "blankh", "A3"), ("target XFD1048576", "Data", "far"),
+    ]:  # fmt: skip
+        wb = openpyxl.load_workbook(book)
+        wb.create_sheet("E")
+        wb.create_sheet("H").append(["Region", "Revenue"])
+        dup = wb.create_sheet("D")
+        dup.append(["Region", "Region", "Revenue"])
+        dup.append(["a", "b", 1])
+        blank = wb.create_sheet("B")
+        blank.append(["Region", None, "Revenue"])
+        blank.append(["a", 2, 1])
+        src = {
+            "Data": wb["Data"],
+            "empty": wb["E"],
+            "hdr": wb["H"],
+            "dup": dup,
+            "blankh": blank,
+        }.get(source if isinstance(source, str) else "", source)
+        tgt = {
+            "A3": wb["Summary"]["A3"], "overlap": wb["Data"]["B2"],
+            "other": openpyxl.Workbook().active["A1"], "far": wb["Summary"]["XFD1048576"],
+        }.get(target if isinstance(target, str) else "", target)  # fmt: skip
+        run("add " + label, lambda s=src, t=tgt: xlpivot.add(s, target=t, **BASE_KW))
+    wb = openpyxl.load_workbook(book)
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], **BASE_KW)
+    run(
+        "add same name twice",
+        lambda: xlpivot.add(wb["Data"], target=wb["Summary"]["H3"], **BASE_KW),
+    )
+    run(
+        "add overlapping pivot",
+        lambda: xlpivot.add(
+            wb["Data"],
+            target=wb["Summary"]["A4"],
+            rows=["Region"],
+            values={"Revenue": "sum"},
+            name="Q",
+        ),
+    )
+    (folder / "notx.xlsx").write_text("hello")
+    (folder / "empty.xlsx").write_bytes(b"")
+    (folder / "adir.xlsx").mkdir()
+    for label, p in [("missing", folder / "nope.xlsx"), ("not zip", folder / "notx.xlsx"),
+                     ("empty file", folder / "empty.xlsx"), ("dir", folder / "adir.xlsx"),
+                     ("None", None), ("int", 5)]:  # fmt: skip
+        run("check " + label, lambda p=p: xlpivot.check(p))  # type: ignore[arg-type]
+        run("refresh " + label, lambda p=p: xlpivot.refresh(p))  # type: ignore[arg-type]
+    run("refresh out=dir", lambda: xlpivot.refresh(book, folder / "adir.xlsx"))
+    run("refresh out=missing dir", lambda: xlpivot.refresh(book, folder / "nope" / "x.xlsx"))
+    run("refresh no pivots", lambda: xlpivot.refresh(book, folder / "copy.xlsx"))
+    run(
+        "save to missing dir", lambda: xlpivot.save(openpyxl.Workbook(), folder / "nope" / "x.xlsx")
+    )
+    run("save None wb", lambda: xlpivot.save(None, folder / "x.xlsx"))  # type: ignore[arg-type]
+    try:
+        import pandas as pd
+    except ImportError:
+        return out
+    df = pd.read_excel(book, sheet_name="Data")
+    o = folder / "o.xlsx"
+    values = {"Revenue": "sum"}
+    for label, call in [
+        ("no values", lambda: xlpivot.from_dataframe(df, o, values=None, rows=["Region"])),  # type: ignore[arg-type]
+        ("bad col", lambda: xlpivot.from_dataframe(df, o, values={"Nope": "sum"}, rows=["Region"])),
+        ("not a frame", lambda: xlpivot.from_dataframe([1, 2], o, values={"a": "sum"}, rows=["b"])),  # type: ignore[arg-type]
+        ("empty frame", lambda: xlpivot.from_dataframe(pd.DataFrame(columns=["Region", "Revenue"]), o, values=values, rows=["Region"])),
+        ("same sheet names", lambda: xlpivot.from_dataframe(df, o, values=values, rows=["Region"], data_sheet="X", pivot_sheet="X")),
+        ("bad target", lambda: xlpivot.from_dataframe(df, o, values=values, rows=["Region"], target="ZZZ")),
+        ("unknown option", lambda: xlpivot.from_dataframe(df, o, values=values, rows=["Region"], colour="red")),  # type: ignore[call-arg]
+        ("sheet name too long", lambda: xlpivot.from_dataframe(df, o, values=values, rows=["Region"], data_sheet="x" * 40)),
+        ("int col names", lambda: xlpivot.from_dataframe(pd.DataFrame({0: ["a"], 1: [2]}), o, values={1: "sum"}, rows=[0])),
+    ]:  # fmt: skip
+        run("from_dataframe " + label, call)
+    return out
+
+
+def libreoffice_differences(
+    ok: list[dict[str, Any]], soffice: str, folder: Path
+) -> tuple[list[str], int]:
+    """Pivots whose numbers LibreOffice does not reproduce. Every number xlpivot wrote must be in
+    LibreOffice's own rebuild of the pivot. Pivots that use one field twice in values are skipped,
+    because LibreOffice repeats the first function for the second."""
+    import csv
+    import subprocess
+
+    filt = "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,-1"
+    differ: list[str] = []
+    compared = 0
+    for entry in ok:
+        fields = [v[0] for v in entry["kw"]["values"]]
+        if len(fields) != len(set(fields)):
+            continue
+        path: Path = entry["path"]
+        compared += 1
+        subprocess.run(
+            [soffice, "--headless", f"-env:UserInstallation=file://{folder}/profile",
+             "--convert-to", filt, "--outdir", str(folder), str(path)],
+            check=True, capture_output=True, timeout=180,
+        )  # fmt: skip
+        rebuilt: list[float] = []
+        with open(folder / f"{path.stem}-S.csv", newline="", encoding="utf-8") as handle:
+            for row in csv.reader(handle):
+                for text in row:
+                    try:
+                        rebuilt.append(float(text.replace(",", "")))
+                    except ValueError:
+                        pass
+        ours = [
+            float(c.value)
+            for r in openpyxl.load_workbook(path)["S"].iter_rows()
+            for c in r
+            if isinstance(c.value, (int, float))
+            and not isinstance(c.value, bool)
+            and c.data_type == "n"
+        ]
+        # LibreOffice shows a numeric code column as TRUE when a boolean field sits under it, so
+        # the code labels (101 and 205) are left out of the comparison, as in the oracle.
+        kw = entry["kw"]
+        if "Code" in kw["rows"] + kw["columns"] + kw["filters"]:
+            ours = [v for v in ours if v not in (101.0, 205.0)]
+        pool = list(rebuilt)
+        missing = []
+        for v in ours:
+            hit = next(
+                (i for i, w in enumerate(pool) if abs(w - v) <= 1e-6 * max(1.0, abs(v))), None
+            )
+            if hit is None:
+                missing.append(v)
+            else:
+                pool.pop(hit)
+        if missing:
+            differ.append(f"{path.name}: LibreOffice lacks {missing[:5]} {entry['kw']}")
+    return differ, compared
+
+
+__all__ = [
+    "bad_arguments",
+    "fuzz",
+    "fuzz_sorting",
+    "libreoffice_differences",
+    "oracle",
+    "os",
+    "datetime",
+]
