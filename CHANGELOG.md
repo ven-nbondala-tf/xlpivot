@@ -4,7 +4,11 @@
 
 Added
 
-- `xlpivot.from_dataframe(frame, path, rows=..., values=...)` writes a pandas or Spark DataFrame to a `Data` sheet, adds a pivot and saves the file in one call.
+- `xlpivot.from_dataframe(frame, path, rows=..., values=...)` writes a pandas or Spark DataFrame to a `Data` sheet, adds a pivot and saves the file in one call. Text that starts with `=` stays text on the `Data` sheet.
+
+Fixed
+
+- A formula in a header cell of the source is refused. It was read as a field name.
 
 ## 0.2.1 - 2026-12-25
 
