@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ NUMBER_FORMATS = {
     "number2": "#,##0.00",
     "percent": "0.0%",
 }
+
+_SHORTCUTS = ("currency", "number", "number2", "percent")
 
 _STYLE = re.compile(r"^PivotStyle(Light|Medium|Dark)(\d{1,2})$")
 
@@ -102,6 +105,16 @@ def resolve_format(fmt: Any, currency_symbol: str = "$") -> str | None:
         raise PivotValidationError(f"A number format must be a non-empty string. Found {fmt!r}.")
     if any(ord(ch) < 32 for ch in fmt) or len(fmt) > 255:
         raise PivotValidationError("The number format holds a control character or is too long.")
+    shortcut = fmt.strip().lower()
+    if shortcut != "general" and re.fullmatch(r"[A-Za-z ]+", fmt) and shortcut not in _SHORTCUTS:
+        near = difflib.get_close_matches(shortcut, _SHORTCUTS, n=1, cutoff=0.5)
+        hint = f" Did you mean {near[0]!r}?" if near else ""
+        raise PivotValidationError(
+            f"{fmt!r} is not a number format shortcut, and a format made only of letters "
+            f"would show dates. The shortcuts are {', '.join(_SHORTCUTS)}. "
+            f"Otherwise pass an Excel format such as '#,##0.00'.{hint}"
+        )
+    fmt = shortcut if shortcut in _SHORTCUTS else fmt
     if fmt == "currency":
         if any(ord(ch) < 32 or ch == '"' for ch in currency_symbol):
             raise PivotValidationError("The currency symbol must be plain text without quotes.")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import math
 import os
@@ -263,8 +264,27 @@ def _check_one(
         report.notes.append(
             "The cells hold no values. Excel fills them when the pivot is refreshed."
         )
+    if report.differences and _repeats_lost(spec, source, ws, c0, r0, layout):
+        report.differences.clear()
+        report.notes.append(
+            "Not checked: repeated item labels were removed when the file was saved again, "
+            "probably by openpyxl."
+        )
+        return report
     report.status = "stale" if report.differences else "current"
     return report
+
+
+def _repeats_lost(spec: PivotSpec, source: Any, ws: Any, c0: int, r0: int, layout: Any) -> bool:
+    """True when the cells match the same pivot with repeated item labels turned on."""
+    if spec.repeat_labels or spec.layout == "compact" or len(spec.rows) < 2:
+        return False
+    again = compute(dataclasses.replace(spec, repeat_labels=True), source, 10**6)
+    return all(
+        _same(ws.cell(r0 + i, c0 + j).value, expected)
+        for i, line in enumerate(again.grid)
+        for j, expected in enumerate(line)
+    )
 
 
 def _same(actual: Any, expected: Any) -> bool:

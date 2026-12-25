@@ -13,7 +13,7 @@ openpyxl keeps pivot tables in files it edits, but it has no supported way to cr
 
 openpyxl cannot create a pivot table, and XlsxWriter has no pivot API. The usual alternatives are paid libraries, or driving Excel itself through automation, which needs Excel installed on the machine that builds the file. xlpivot writes the pivot parts directly, so it runs anywhere Python runs, and the file opens in Excel as a normal pivot.
 
-Status: alpha. Tested with Excel 16.110 for Mac (a manual refresh check of every layout), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
+Status: alpha. Tested with Excel 16.110 for Mac (automated refresh checks of every layout; see [docs/LIMITS.md](docs/LIMITS.md) for what was checked how), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
 
 ## Install
 
@@ -94,6 +94,7 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
 
 - `classic=True` is the tabular layout with Excel's "Classic PivotTable layout" turned on. It needs at least one row field, and with no column field it needs one value field.
 - `repeat_item_labels=True` repeats item labels in the outline and tabular layouts.
+- Repeated labels are stored in an extension that openpyxl drops when it saves a file it loaded. Add every pivot before you re-save with openpyxl, or rebuild the workbook. `xlpivot.check` reports such a file as "not checked" and says why.
 - `row_header_caption` and `column_header_caption` replace "Row Labels" and "Column Labels".
 - In the outline and tabular layouts, each row field has its own column. Excel writes "Row Labels" in the first header cell, and xlpivot does the same.
 
