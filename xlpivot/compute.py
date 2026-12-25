@@ -175,13 +175,20 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             for b in range(n_cols + 1):
                 groups.setdefault((rk[:a], ck[:b]), []).append(i)
 
+    aggregates: dict[tuple[tuple[Any, ...], tuple[Any, ...], int], Any] = {}
+
     def cell(rp: tuple[Any, ...], cp: tuple[Any, ...], k: int) -> Any:
-        records = groups.get((rp, cp))
-        if not records:
-            return None
-        f, how = spec.values[k]
-        vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
-        return aggregate(how, vals, f)
+        """The aggregate of one group, worked out once however often it is asked for."""
+        key = (rp, cp, k)
+        if key not in aggregates:
+            records = groups.get((rp, cp))
+            if not records:
+                aggregates[key] = None
+            else:
+                f, how = spec.values[k]
+                vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
+                aggregates[key] = aggregate(how, vals, f)
+        return aggregates[key]
 
     def shown_cell(rp: tuple[Any, ...], cp: tuple[Any, ...], k: int) -> Any:
         """The cell as Excel shows it: a share of the total, column or row when asked."""
