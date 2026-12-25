@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 - 2026-12-27
+
+Fixed
+
+- `refresh` restores a pivot's old cells exactly when it has to leave a pivot as it was, including text that starts with `=`, which was restored as a formula.
+- `refresh` no longer loops over every cell of the area named in a pivot's location. A file with a location such as `A1:XFD1048576` made it run for a very long time. A location that is empty, or outside the sheet, is reported as "not refreshed".
+
 ## 0.3.0 - 2026-12-27
 
 Added
