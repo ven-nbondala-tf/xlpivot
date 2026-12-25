@@ -30,7 +30,7 @@ from xlpivot.check import (
 from xlpivot.compute import compute
 from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.model import PivotSpec
-from xlpivot.source import read_source
+from xlpivot.source import read_source, rows_with_data
 
 _UNSAFE = (
     ("xl/charts/", "charts"),
@@ -237,26 +237,19 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
     }
 
 
-def _filled(sheet: Any, row: int, first: int, last: int) -> bool:
-    for c in range(first, last + 1):
-        held = sheet._cells.get((row, c))
-        if held is not None and held.value is not None:
-            return True
-    return False
-
-
 def _block_end(sheet: Any, c0: int, c1: int, header: int, old_end: int) -> int:
     """The last row of the block of data under the header, which may be above or below old_end.
 
     If rows below a gap inside the old range still hold data, the old end is kept, so the source
     reader reports the empty row instead of the data after it being dropped without a word.
     """
+    rows = rows_with_data(sheet, c0, c1, header)
     end = header
-    while end < MAX_ROW and _filled(sheet, end + 1, c0, c1):
+    while end + 1 in rows:
         end += 1
-    if end < old_end and any(_filled(sheet, r, c0, c1) for r in range(end + 2, old_end + 1)):
+    if end < old_end and any(end + 2 <= r <= old_end for r in rows):
         return old_end
-    return max(end, header)
+    return end
 
 
 def _box(spec: PivotSpec, laid: Any, row0: int, col0: int) -> tuple[int, int, int, int]:
@@ -287,7 +280,14 @@ def _rebuild(
         if plan["sheet"] not in wb.sheetnames:
             raise PivotValidationError(f"the source sheet {plan['sheet']!r} is missing")
         data = wb[plan["sheet"]]
-        s0, t0, s1, t1 = range_boundaries(plan["ref"])
+        try:
+            s0, t0, s1, t1 = range_boundaries(plan["ref"])
+        except (ValueError, TypeError):
+            raise PivotValidationError("the pivot's source range is not valid") from None
+        if None in (s0, t0, s1, t1) or not (
+            1 <= t0 <= t1 <= MAX_ROW and 1 <= s0 <= s1 <= MAX_COLUMN
+        ):
+            raise PivotValidationError("the pivot's source range is outside the sheet")
         if extend_source:
             t1 = _block_end(data, s0, s1, t0, t1)
         source = (data, f"{get_column_letter(s0)}{t0}:{get_column_letter(s1)}{t1}")
