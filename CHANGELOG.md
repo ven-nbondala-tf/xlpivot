@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 - 2026-12-25
+
+Fixed
+
+- `show_values_as` is fast on large sources. 0.10.0 aggregated the total, column or row again for every cell, so a percent pivot with 50 regions by 200 products as rows and 30 day columns over 200,000 rows took about ten minutes to build. Each group is now aggregated once, and the same pivot builds in 2 s. A test builds, checks and refreshes a percent pivot over 100,000 rows with time limits.
 
 Changed
 
-- Each group is aggregated once, so a pivot with `show_values_as` no longer repeats the work for every cell.
+- The README says how long a 200,000-row source takes, and the roadmap lists choosing filter items, grouping dates, calculated fields, top 10 and value filters, and more than four value fields. docs/LIMITS.md lists the filter and top 10 gaps.
 
 ## 0.10.0 - 2026-12-25
 

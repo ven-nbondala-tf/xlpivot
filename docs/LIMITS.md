@@ -66,6 +66,8 @@ These raise `UnsupportedPivotFeature`.
 - Error values, times and durations in the source.
 - Text longer than 255 characters in the source.
 - Calculated fields and items.
+- Choosing which items of a filter field show: a filter field always shows (All).
+- Top 10, label and value filters.
 - Grouping of dates or numbers.
 - "Show values as" options other than percent of grand total, column and row: percent of parent, running total, difference, rank and index. A percent option on a pivot whose total is zero or empty is refused too, because Excel shows #DIV/0!.
 - Several consolidation ranges.

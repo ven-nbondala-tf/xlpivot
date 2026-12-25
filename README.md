@@ -210,6 +210,10 @@ Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending
 
 The options are `"percent_of_total"`, `"percent_of_column"` and `"percent_of_row"`, in any case. Name a field that is used twice in `values` as a pair, for example `{("Revenue", "sum"): "percent_of_total"}`. Each cell is divided by the same aggregate of the grand total, the column or the row (a sum by a sum, an average by an average), so a group with no numbers shows 0. The cells use the format `0.00%` unless you give the value field a number format. A total of zero shows `#DIV/0!` in Excel, so xlpivot refuses that request. Sorting by value cannot be combined with `show_values_as`.
 
+## Large sources
+
+Building is linear in the number of source rows. For a source of 200,000 rows and a pivot with 50 regions by 200 products as rows, 30 day columns and `percent_of_column`, on a laptop: `add` takes about 2 s, saving the workbook 4 s, `check` 7 s and `refresh` 20 s.
+
 ## Command line
 
 `pip install xlpivot` also installs the `xlpivot` command. Use it in a shell, a scheduled job or CI:
@@ -305,10 +309,14 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
 - [Values on rows in the outline, tabular and classic layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/17), needs Excel reference files
+- [Choose which items a filter field shows](https://github.com/ven-nbondala-tf/xlpivot/issues/43)
+- [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
+- [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
+- [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
+- [More than four value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/46)
 
 **Later**
 
-- [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
 - [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - [More "Show values as" options: parent totals, running totals, differences, rank and index](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
