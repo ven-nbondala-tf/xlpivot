@@ -222,3 +222,76 @@ def test_the_pivot_source_may_be_on_the_same_sheet_as_its_target(tmp_path):
     wb.save(path)
     grow(path)
     assert xlpivot.refresh(path).ok and xlpivot.check(path).ok
+
+
+def test_a_failed_rebuild_restores_cells_exactly_including_text_that_looks_like_a_formula(
+    tmp_path, monkeypatch
+):
+    import sys
+
+    refresh_module = sys.modules["xlpivot.refresh"]
+    from xlpivot.errors import PivotValidationError
+
+    wb = workbook()
+    data = wb["Data"]
+    data["A3"].value = "=SUM(1)"
+    data["A3"].data_type = "s"
+    for name, target in (("P", "A3"), ("Q", "F3")):
+        xlpivot.add(
+            data,
+            target=wb["Summary"][target],
+            name=name,
+            rows=["Region"],
+            values={"Revenue": "sum"},
+        )
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    before = grid(path, cols=8)
+    real = refresh_module.add
+
+    def fail_for_p(*args, **kw):
+        if kw["name"] == "P":
+            raise PivotValidationError("forced")
+        return real(*args, **kw)
+
+    monkeypatch.setattr(refresh_module, "add", fail_for_p)
+    report = xlpivot.refresh(path)
+    by_name = {p.name: p for p in report.pivots}
+    assert by_name["P"].status == "not refreshed" and by_name["Q"].status == "refreshed"
+    saved = openpyxl.load_workbook(path)["Summary"]
+    after = grid(path, cols=8)
+    assert [r[:2] for r in after] == [r[:2] for r in before]
+    labels = [
+        c for row in saved.iter_rows(min_col=1, max_col=1) for c in row if c.value == "=SUM(1)"
+    ]
+    assert labels and all(c.data_type == "s" for c in labels)
+
+
+def test_a_crafted_location_cannot_make_refresh_loop_over_the_whole_sheet(tmp_path):
+    import time
+
+    path = build(tmp_path)
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    name = "xl/pivotTables/pivotTable1.xml"
+    parts[name] = parts[name].replace(b'ref="A3:B7"', b'ref="A1:XFD1048576"')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+    start = time.time()
+    report = xlpivot.refresh(path)
+    assert time.time() - start < 30
+    assert len(report.pivots) == 1
+
+
+def test_a_pivot_without_a_valid_location_is_reported(tmp_path):
+    path = build(tmp_path)
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    name = "xl/pivotTables/pivotTable1.xml"
+    parts[name] = parts[name].replace(b'ref="A3:B7"', b'ref=""')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed" and "location" in " ".join(item.notes)

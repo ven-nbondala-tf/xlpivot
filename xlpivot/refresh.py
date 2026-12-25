@@ -14,7 +14,7 @@ import openpyxl
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 from openpyxl.utils import get_column_letter, range_boundaries
 
-from xlpivot.api import add, save_to
+from xlpivot.api import MAX_COLUMN, MAX_ROW, add, save_to
 from xlpivot.check import (
     _M,
     _R,
@@ -209,7 +209,12 @@ def _rebuild(
     old = next((p for p in ws._pivots if p.name == item.name), None)
     if old is None:
         raise PivotValidationError("the pivot was not found when the file was loaded")
-    c0, r0, c1, r1 = range_boundaries(item.before)
+    try:
+        c0, r0, c1, r1 = range_boundaries(item.before)
+    except (ValueError, TypeError):
+        raise PivotValidationError("the pivot has no valid location") from None
+    if None in (c0, r0, c1, r1) or not (1 <= r0 <= r1 <= MAX_ROW and 1 <= c0 <= c1 <= MAX_COLUMN):
+        raise PivotValidationError("the pivot's location is outside the sheet")
     n_pages = len(spec.filters)
     o_top = r0 - (n_pages + 1 if n_pages else 0)
 
@@ -221,7 +226,10 @@ def _rebuild(
         data = wb[plan["sheet"]]
         s0, t0, s1, t1 = range_boundaries(plan["ref"])
         if extend_source:
-            while any(data.cell(t1 + 1, c).value is not None for c in range(s0, s1 + 1)):
+            while t1 < MAX_ROW and any(
+                (held := data._cells.get((t1 + 1, c))) is not None and held.value is not None
+                for c in range(s0, s1 + 1)
+            ):
                 t1 += 1
         source = (data, f"{get_column_letter(s0)}{t0}:{get_column_letter(s1)}{t1}")
 
@@ -229,22 +237,16 @@ def _rebuild(
     snapshot = read_source(source, wb)
     laid = compute(spec, snapshot, r0)
     n_top, n_left, n_bottom, n_right = _box(spec, laid, r0, c0)
-    for r in range(n_top, n_bottom + 1):
-        for c in range(n_left, n_right + 1):
-            inside_old = o_top <= r <= r1 and c0 <= c <= c1
-            held = ws._cells.get((r, c))
-            if not inside_old and held is not None and held.value is not None:
-                raise PivotValidationError(
-                    f"The pivot would grow into cell {get_column_letter(c)}{r}, which holds a "
-                    "value. Move what is there, or move the pivot, and run refresh again."
-                )
-
-    saved = {
-        (r, c): (ws._cells[(r, c)].value, ws._cells[(r, c)].number_format)
-        for r in range(o_top, r1 + 1)
-        for c in range(c0, c1 + 1)
-        if (r, c) in ws._cells
-    }
+    saved: dict[tuple[int, int], tuple[Any, str, str]] = {}
+    for (r, c), held in ws._cells.items():
+        in_old = o_top <= r <= r1 and c0 <= c <= c1
+        if in_old:
+            saved[(r, c)] = (held.value, held.data_type, held.number_format)
+        elif held.value is not None and n_top <= r <= n_bottom and n_left <= c <= n_right:
+            raise PivotValidationError(
+                f"The pivot would grow into cell {get_column_letter(c)}{r}, which holds a "
+                "value. Move what is there, or move the pivot, and run refresh again."
+            )
     for r, c in saved:
         ws._cells[(r, c)].value = None
         ws._cells[(r, c)].number_format = "General"
@@ -275,9 +277,11 @@ def _rebuild(
             **({"style": plan["style"]} if plan["style"] else {}),
         )
     except PivotError:
-        for (r, c), (value, fmt) in saved.items():
-            ws._cells[(r, c)].value = value
-            ws._cells[(r, c)].number_format = fmt
+        for (r, c), (value, kind, fmt) in saved.items():
+            cell = ws._cells[(r, c)]
+            cell.value = value
+            cell.data_type = kind  # text that starts with "=" must stay text
+            cell.number_format = fmt
         ws._pivots.append(old)
         raise
     return info.location
