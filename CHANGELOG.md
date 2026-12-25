@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-24
+
+Added
+
+- `sort` and `sort_by_value` in `add()` and `refresh()`: ascending or descending order of the items of a row or column field, and of a single row field by its total. Checked against pivots Excel for Mac built and sorted over the same data, including blanks and ties.
+- `check` and `refresh` read the sort back from a file, so sorted pivots are checked and keep their order after a refresh. Before, a pivot sorted in descending order was reported as not checked.
+
 ## 0.5.0 - 2026-12-24
 
 Added

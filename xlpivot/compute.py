@@ -7,6 +7,7 @@ fields, one or several value fields, and up to two filter fields above the pivot
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,6 +66,7 @@ class Layout:
     cols: list[tuple[tuple[Any, ...], int, str]]  # column prefix, value index, kind
     first_header_row: int
     first_data_row: int
+    order: dict[str, list[Any]] = field(default_factory=dict)  # items of each axis field, as shown
     page: list[list[Any]] = field(default_factory=list)  # cells above the pivot
     value_cells: dict[tuple[int, int], int] = field(default_factory=dict)  # (row, col) -> value k
     n_label_cols: int = 1
@@ -147,10 +149,16 @@ def _tree(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
     return out
 
 
-def _col_paths(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
+def _col_paths(columns: list[list[Any]], rank: Callable[[int, Any], int]) -> list[tuple[Any, ...]]:
     """Distinct column items in display order, outer item first."""
     keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
-    return sorted(keys, key=lambda t: tuple(sort_key(v) for v in t))
+    return sorted(keys, key=lambda t: tuple(rank(d, v) for d, v in enumerate(t)))
+
+
+def name_order(column: list[Any], order: str | None) -> list[Any]:
+    """The items of a field sorted by name. Descending is the exact reverse of ascending."""
+    items = sorted(distinct(column), key=sort_key)
+    return items[::-1] if order == "descending" else items
 
 
 def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
@@ -194,6 +202,33 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
         return aggregate(how, vals, f)
 
+    # Item order of each row and column field. Excel sorts by value with ties in the order the
+    # items first appear in the source for descending, and the exact reverse for ascending.
+    shown: dict[str, list[Any]] = {}
+    for fname in (*spec.rows, *spec.columns):
+        chosen = spec.sort_of(fname)
+        column = source.columns[source.index(fname)]
+        if chosen is not None and chosen[1]:
+            totals: dict[Any, Any] = {item: cell((item,), (), 0) for item in distinct(column)}
+            if any(t is None for t in totals.values()):
+                raise UnsupportedPivotFeature(
+                    f"sorting by value when an item of {fname!r} has no numbers",
+                    "Excel's order for those items has not been checked. Sort by name instead.",
+                )
+            ranked = sorted(totals, key=lambda it: totals[it], reverse=True)
+            shown[fname] = ranked[::-1] if chosen[0] == "ascending" else ranked
+        else:
+            shown[fname] = name_order(column, chosen[0] if chosen else None)
+    place = {
+        d: {v: p for p, v in enumerate(shown[f])} for d, f in enumerate((*spec.rows, *spec.columns))
+    }
+
+    def row_rank(d: int, v: Any) -> int:
+        return place[d][v]
+
+    def col_rank(d: int, v: Any) -> int:
+        return place[len(spec.rows) + d][v]
+
     # Rows
     layout_name = spec.layout
     n_lab = n_rows if layout_name != "compact" and n_rows else 1
@@ -213,7 +248,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     else:
         leaf_keys = sorted(
             {tuple(c[i] for c in row_cols) for i in range(n)},
-            key=lambda t: tuple(sort_key(v) for v in t),
+            key=lambda t: tuple(row_rank(d, v) for d, v in enumerate(t)),
         )
         last_leaf: list[tuple[Any, ...] | None] = [None]
 
@@ -293,7 +328,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             [((), 0, "item")] if spec.values_on_rows else [((), k, "item") for k in range(n_vals)]
         )
     else:
-        paths = _col_paths(col_cols)
+        paths = _col_paths(col_cols, col_rank)
         outers = list(dict.fromkeys(p[0] for p in paths))
         for o in outers:
             for p in paths:
@@ -393,6 +428,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         page=page,
         value_cells=value_cells,
         n_label_cols=n_lab,
+        order=shown,
     )
 
 

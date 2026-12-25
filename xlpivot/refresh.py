@@ -340,6 +340,8 @@ def _rebuild(
             column_header_caption=(
                 None if spec.column_header == "Column Labels" else spec.column_header
             ),
+            sort={f: o for f, o, by in spec.sorts if not by} or None,
+            sort_by_value={f: o for f, o, by in spec.sorts if by} or None,
             refresh_on_open=plan["on_open"],
             **({"style": plan["style"]} if plan["style"] else {}),
         )

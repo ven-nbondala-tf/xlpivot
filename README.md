@@ -163,6 +163,24 @@ The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes,
 
 Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`). Without Pillow, `refresh` refuses a file that holds images. It also checks the image count after saving, and leaves the file as it was if any image was lost.
 
+## Sort items
+
+Items are in ascending order of their names by default. `sort` orders a row or column field by name, and `sort_by_value` orders a row field by its totals:
+
+    xlpivot.add(
+        ws, target=summary["A3"], name="Sales", rows=["Region"],
+        values={"Revenue": "sum"},
+        sort_by_value={"Region": "descending"},   # largest total first
+    )
+
+    xlpivot.add(
+        ws, target=summary["H3"], name="ByProduct", rows=["Region", "Product"],
+        values={"Revenue": "sum"},
+        sort={"Region": "descending", "Product": "ascending"},
+    )
+
+Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending by name is the exact reverse of ascending, so a blank item comes first. When two items have the same total, a descending sort keeps them in the order they first appear in the source, and an ascending sort is the exact reverse, as in Excel. Sorting by value needs one row field, no column fields and one value field, and each item needs at least one number. `check` and `refresh` read the sort back from a file, so a sorted pivot stays sorted after a refresh.
+
 ## Command line
 
 `pip install xlpivot` also installs the `xlpivot` command. Use it in a shell, a scheduled job or CI:

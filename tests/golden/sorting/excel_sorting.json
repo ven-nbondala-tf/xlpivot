@@ -1,0 +1,359 @@
+{
+ "s01_row_asc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 570,
+   "A5": "North",
+   "B5": 400,
+   "A6": "West",
+   "B6": 800,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s02_row_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "North",
+   "B5": 400,
+   "A6": "East",
+   "B6": 570,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"4\"><item x=\"1\"/><item x=\"2\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s03_by_value_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "East",
+   "B5": 570,
+   "A6": "North",
+   "B6": 400,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x v=\"2\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s04_by_value_asc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "North",
+   "B4": 400,
+   "A5": "East",
+   "B5": 570,
+   "A6": "West",
+   "B6": 800,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x v=\"1\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s05_two_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "Gadget",
+   "B5": 330,
+   "A6": "Widget",
+   "B6": 470,
+   "A7": "North",
+   "B7": 400,
+   "A8": "Gadget",
+   "B8": 200,
+   "A9": "Widget",
+   "B9": 200,
+   "A10": "East",
+   "B10": 570,
+   "A11": "Gadget",
+   "B11": 350,
+   "A12": "Widget",
+   "B12": 220,
+   "A13": "Grand Total",
+   "B13": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"10\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"4\"><item x=\"1\"/><item x=\"2\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s06_col_desc": {
+  "cells": {
+   "A3": "Sum of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "Q2",
+   "C4": "Q1",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 320,
+   "C5": 250,
+   "D5": 570,
+   "A6": "North",
+   "B6": 250,
+   "C6": 150,
+   "D6": 400,
+   "A7": "West",
+   "B7": 420,
+   "C7": 380,
+   "D7": 800,
+   "A8": "Grand Total",
+   "B8": 990,
+   "C8": 780,
+   "D8": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"1\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>",
+   "<pivotField axis=\"axisCol\" showAll=\"0\" sortType=\"descending\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s07_blank_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "(blank)",
+   "B4": 100,
+   "A5": "West",
+   "B5": 800,
+   "A6": "North",
+   "B6": 400,
+   "A7": "East",
+   "B7": 470,
+   "A8": "Grand Total",
+   "B8": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B8\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"5\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"5\"><item x=\"0\"/><item x=\"2\"/><item x=\"3\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s08_blank_asc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 470,
+   "A5": "North",
+   "B5": 400,
+   "A6": "West",
+   "B6": 800,
+   "A7": "(blank)",
+   "B7": 100,
+   "A8": "Grand Total",
+   "B8": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B8\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"5\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"5\"><item x=\"1\"/><item x=\"3\"/><item x=\"2\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>"
+  ]
+ },
+ "s09_tie_value_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "East",
+   "B5": 570,
+   "A6": "North",
+   "B6": 570,
+   "A7": "Grand Total",
+   "B7": 1940
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x v=\"2\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s10_tie_value_asc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "North",
+   "B4": 570,
+   "A5": "East",
+   "B5": 570,
+   "A6": "West",
+   "B6": 800,
+   "A7": "Grand Total",
+   "B7": 1940
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x v=\"1\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s11_blank_value_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "East",
+   "B5": 470,
+   "A6": "North",
+   "B6": 400,
+   "A7": "(blank)",
+   "B7": 100,
+   "A8": "Grand Total",
+   "B8": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B8\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"5\"><i><x v=\"2\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"5\"><item x=\"1\"/><item x=\"3\"/><item x=\"2\"/><item x=\"0\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s12_tie2_value_desc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "West",
+   "B4": 800,
+   "A5": "North",
+   "B5": 800,
+   "A6": "East",
+   "B6": 570,
+   "A7": "Grand Total",
+   "B7": 2170
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x v=\"2\"/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"descending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ },
+ "s13_tie2_value_asc": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 570,
+   "A5": "North",
+   "B5": 800,
+   "A6": "West",
+   "B6": 800,
+   "A7": "Grand Total",
+   "B7": 2170
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "axis_fields": [
+   "<pivotField axis=\"axisRow\" showAll=\"0\" sortType=\"ascending\"><items count=\"4\"><item x=\"0\"/><item x=\"2\"/><item x=\"1\"/><item t=\"default\"/></items><autoSortScope><pivotArea dataOnly=\"0\" outline=\"0\" fieldPosition=\"0\"><references count=\"1\"><reference field=\"4294967294\" count=\"1\" selected=\"0\"><x v=\"0\"/></reference></references></pivotArea></autoSortScope></pivotField>"
+  ]
+ }
+}

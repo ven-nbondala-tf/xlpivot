@@ -19,7 +19,7 @@
    "pageFields": null,
    "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
   },
-  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "channel_field": "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>",
   "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
   "channel_records": [
    "<x v=\"0\"/>",
@@ -156,7 +156,7 @@
    "pageFields": null,
    "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
   },
-  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "channel_field": "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>",
   "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
   "channel_records": [
    "<x v=\"0\"/>",
@@ -234,7 +234,7 @@
    "pageFields": null,
    "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
   },
-  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "channel_field": "<pivotField axis=\"axisRow\" showAll=\"0\"><items count=\"4\"><item x=\"1\"/><item x=\"0\"/><item x=\"2\"/><item t=\"default\"/></items></pivotField>",
   "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems containsBlank=\"1\" count=\"3\"><b v=\"1\"/><b v=\"0\"/><m/></sharedItems></cacheField>",
   "channel_records": [
    "<x v=\"0\"/>",

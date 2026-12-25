@@ -59,6 +59,13 @@ class PivotSpec:
     captions: tuple[str, ...] = ()  # value captions read from a file, when not the default
     row_header: str = "Row Labels"
     column_header: str = "Column Labels"
+    sorts: tuple[tuple[str, str, bool], ...] = ()  # (field, "ascending"/"descending", by value)
+
+    def sort_of(self, field: str) -> tuple[str, bool] | None:
+        for f, order, by_value in self.sorts:
+            if f == field:
+                return order, by_value
+        return None
 
     def subtotal(self, field: str) -> bool:
         return field not in self.no_subtotals
@@ -217,6 +224,55 @@ def check_layout(
         )
 
 
+_ORDERS = {
+    "ascending": "ascending",
+    "asc": "ascending",
+    "descending": "descending",
+    "desc": "descending",
+}
+
+
+def _sorts(
+    by_name: Mapping[str, str] | None,
+    by_value: Mapping[str, str] | None,
+    rows: Sequence[str],
+    columns: Sequence[str],
+    n_values: int,
+) -> tuple[tuple[str, str, bool], ...]:
+    """Check the sort requests. Only sorts Excel for Mac has been checked against are allowed."""
+    out: list[tuple[str, str, bool]] = []
+    for label, request, flag in (("sort", by_name, False), ("sort_by_value", by_value, True)):
+        if request is None:
+            continue
+        if not isinstance(request, Mapping):
+            raise PivotValidationError(
+                f"{label} must be a dict of field name to 'ascending' or 'descending'."
+            )
+        for field, order in request.items():
+            key = order.lower() if isinstance(order, str) else order
+            if key not in _ORDERS:
+                raise PivotValidationError(
+                    f"{label} for {field!r} must be 'ascending' or 'descending'. Found {order!r}."
+                )
+            if field not in (*rows, *columns):
+                raise PivotValidationError(
+                    f"{label} names {field!r}, which is not a row or column field."
+                )
+            if flag and (list(rows) != [field] or columns or n_values != 1):
+                raise UnsupportedPivotFeature(
+                    "sorting by value unless the pivot has one row field, no columns and one value",
+                    "Sort by name with sort=, or reduce the pivot to that shape.",
+                )
+            out.append((field, _ORDERS[key], flag))
+    names = [f for f, _, _ in out]
+    both = sorted({f for f in names if names.count(f) > 1})
+    if both:
+        raise PivotValidationError(
+            f"{both[0]!r} is sorted twice. Use sort or sort_by_value, not both."
+        )
+    return tuple(out)
+
+
 def build_spec(
     *,
     name: str,
@@ -237,6 +293,8 @@ def build_spec(
     currency_symbol: str = "$",
     row_header_caption: str | None = None,
     column_header_caption: str | None = None,
+    sort: Mapping[str, str] | None = None,
+    sort_by_value: Mapping[str, str] | None = None,
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -350,6 +408,7 @@ def build_spec(
     if repeat_item_labels and layout == "compact":
         raise PivotValidationError("repeat_item_labels needs layout='outline' or 'tabular'.")
     check_layout(rows, columns, len(pairs), filters, values_on_rows, layout, classic)
+    sorts = _sorts(sort, sort_by_value, rows, columns, len(pairs))
 
     return PivotSpec(
         name=name,
@@ -369,4 +428,5 @@ def build_spec(
         style=style,
         row_header=row_header_caption or "Row Labels",
         column_header=column_header_caption or "Column Labels",
+        sorts=sorts,
     )

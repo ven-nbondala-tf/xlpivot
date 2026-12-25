@@ -108,6 +108,8 @@ def add(
     row_header_caption: str | None = None,
     column_header_caption: str | None = None,
     refresh_on_open: bool = False,
+    sort: Mapping[str, str] | None = None,
+    sort_by_value: Mapping[str, str] | None = None,
 ) -> PivotInfo:
     """Add a pivot table to a workbook.
 
@@ -134,6 +136,8 @@ def add(
         currency_symbol=currency_symbol,
         row_header_caption=row_header_caption,
         column_header_caption=column_header_caption,
+        sort=sort,
+        sort_by_value=sort_by_value,
     )
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent

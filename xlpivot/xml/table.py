@@ -20,10 +20,14 @@ from xlpivot.xml import (
 _SUBTOTAL = {"count": "count", "average": "average", "min": "min", "max": "max"}
 
 
-def _items(column: list[Any], subtotal: bool = True) -> str:
+def _items(column: list[Any], subtotal: bool = True, shown: list[Any] | None = None) -> str:
     """Pivot items in display order. Each points at a shared item by its position."""
     shared = distinct(column)
-    order = sorted(range(len(shared)), key=lambda j: sort_key(shared[j]))
+    if shown is None:
+        order = sorted(range(len(shared)), key=lambda j: sort_key(shared[j]))
+    else:
+        at = {v: j for j, v in enumerate(shared)}
+        order = [at[v] for v in shown]
     inner = "".join(f'<item x="{j}"/>' for j in order)
     count = len(order)
     if subtotal:
@@ -42,9 +46,9 @@ def _i(*positions: int, kind: str = "", level: int = 0, data: int = 0) -> str:
     return f"<i{attrs}>{''.join(_x(p) for p in positions)}</i>"
 
 
-def _positions(column: list[Any]) -> dict[Any, int]:
-    """Where each value sits among the sorted pivot items."""
-    return {v: p for p, v in enumerate(sorted(distinct(column), key=sort_key))}
+def _positions(column: list[Any], shown: list[Any]) -> dict[Any, int]:
+    """Where each value sits among the pivot items as shown."""
+    return {v: p for p, v in enumerate(shown)}
 
 
 def table_xml(
@@ -68,6 +72,12 @@ def table_xml(
     # Fields whose subtotal is off, and that have something under them to subtotal.
     off = {f for f in (*spec.rows[:-1], *spec.columns[:-1]) if not spec.subtotal(f)}
 
+    # Excel lists the items of a field sorted by name, or sorted by value in name order and keeps
+    # the order shown in rowItems.
+    listed = {
+        f: (None if (spec.sort_of(f) or ("", False))[1] else layout.order[f])
+        for f in (*spec.rows, *spec.columns)
+    }
     fields = []
     for i, (name, column, kinds) in enumerate(
         zip(source.headers, source.columns, source.kinds, strict=True)
@@ -85,6 +95,9 @@ def table_xml(
                 if spec.layout == "tabular":
                     attrs += ' outline="0"'
             attrs += ' showAll="0"'
+            chosen = spec.sort_of(name)
+            if chosen is not None:
+                attrs += f' sortType="{chosen[0]}"'
             if (
                 name in spec.rows
                 and spec.subtotal_position == "bottom"
@@ -100,14 +113,28 @@ def table_xml(
                     ' xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">'
                     '<x14:pivotField fillDownLabels="1"/></ext></extLst>'
                 )
-            fields.append(
-                f"<pivotField{attrs}>{_items(column, name not in off)}{fill}</pivotField>"
-            )
+            scope = ""
+            if chosen is not None and chosen[1]:
+                scope = (
+                    '<autoSortScope><pivotArea dataOnly="0" outline="0" fieldPosition="0">'
+                    '<references count="1"><reference field="4294967294" count="1" selected="0">'
+                    '<x v="0"/></reference></references></pivotArea></autoSortScope>'
+                )
+            items = _items(column, name not in off, listed.get(name))
+            fields.append(f"<pivotField{attrs}>{items}{scope}{fill}</pivotField>")
         else:
             fields.append(f'<pivotField{attrs} showAll="0"/>')
 
     n_vals = len(spec.values)
-    pos = {f: _positions(source.columns[source.index(f)]) for f in (*spec.rows, *spec.columns)}
+    pos = {
+        f: _positions(
+            source.columns[source.index(f)],
+            layout.order[f]
+            if listed[f] is not None
+            else sorted(distinct(source.columns[source.index(f)]), key=sort_key),
+        )
+        for f in (*spec.rows, *spec.columns)
+    }
 
     row_items: list[str] = []
     previous_leaf: tuple[int, ...] = ()
