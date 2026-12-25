@@ -92,17 +92,13 @@ def _total(values: list[Any]) -> Any:
 
 def aggregate(how: str, values: list[Any], field_name: str) -> Any:
     """Aggregate the non-blank values of one group the way Excel does."""
-    if how in ("count", "sum") and not values:
-        return None  # Excel leaves the cell empty when a group has no values at all
+    if not values:
+        # Excel leaves the cell empty when a group has no numbers, for every aggregation.
+        return None
     if how == "count":
         return len(values)
     if how == "sum":
         return _number(_total(values))
-    if not values:
-        raise UnsupportedPivotFeature(
-            f"a group with no numbers for {how!r} of {field_name!r}",
-            "Excel shows an error or an empty cell there, and xlpivot does not write that yet.",
-        )
     if how == "average":
         return _number(_total(values) / len(values))
     return _number(min(values) if how == "min" else max(values))

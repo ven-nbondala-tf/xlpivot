@@ -4,7 +4,7 @@ import pytest
 from helpers import BASE, HEAD, blanks, workbook
 
 import xlpivot
-from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
+from xlpivot.errors import PivotValidationError
 
 
 def grid(ws, ref):
@@ -139,10 +139,13 @@ def test_sum_and_count_of_blank_group_are_empty_cells():
     assert [ws["B5"].value, ws["C5"].value] == [5, 1]
 
 
-def test_average_of_blank_group_is_refused():
-    wb = workbook([["x", None], ["y", 5]], ["Key", "Revenue"])
-    with pytest.raises(UnsupportedPivotFeature, match="no numbers"):
-        add(wb, rows=["Key"], values={"Revenue": "average"})
+def test_a_group_with_no_numbers_shows_an_empty_cell_for_every_aggregation():
+    for how in ("sum", "count", "average", "min", "max"):
+        wb = workbook([["x", None], ["y", 5]], ["Key", "Revenue"])
+        add(wb, rows=["Key"], values={"Revenue": how})
+        ws = wb["Summary"]
+        assert ws["B4"].value is None and ws["B5"].value == (1 if how == "count" else 5), how
+        assert ws["B6"].value == (1 if how == "count" else 5), how
 
 
 def test_floats_keep_their_value():

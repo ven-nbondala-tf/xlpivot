@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-25
+
+Added
+
+- A group with no numbers no longer stops the pivot. When every value of a group is blank, the cell is empty for `sum`, `count`, `average`, `min` and `max`, and subtotals and grand totals come from the other groups. Before, `average`, `min` and `max` refused the whole pivot, so any source with a blank value cell could hit it. Checked against 21 pivots Excel for Mac built over the same data with cleared cells (rows, a column field, two row fields, and a column that is blank throughout), and by Excel refreshing 15 files xlpivot wrote.
+
+Changed
+
+- Sorting by value still needs a number for every item, and says so in a plain sentence.
+
 ## 0.6.1 - 2026-12-25
 
 Fixed

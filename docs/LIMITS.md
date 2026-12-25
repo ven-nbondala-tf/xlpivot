@@ -94,7 +94,7 @@ These raise `UnsupportedPivotFeature`.
 - Text that differs only in case is one item, as in Excel. The pivot shows the spelling that appears first in the source.
 - `sort` works on row and column fields, and `sort_by_value` on a pivot with one row field, no column fields and one value field. Manual item order, sorting by a value inside a nested field or under a column field, and sorting a filter field are not written. `check` reports a pivot with those as not checked, and `refresh` leaves it alone.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
-- A group with no values at all shows an empty cell for `sum` and `count`, as Excel does after a refresh. `average`, `min` and `max` raise an error for such a group, because their Excel display has not been checked.
+- A group with no numbers (every value blank) shows an empty cell for `sum`, `count`, `average`, `min` and `max`, as Excel does after a refresh. Subtotals and grand totals come from the other groups. Checked against Excel for Mac. Sorting by value still needs a number for every item.
 - A pivot is not resized after it is written. Excel grows it when the source grows.
 - The cache is written as Excel writes it, with the records included. The file does not refresh when it opens unless you pass `refresh_on_open=True`.
 

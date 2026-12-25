@@ -244,7 +244,7 @@ A file written by xlpivot read by pandas shows the real totals, because the cell
 - Sources: a worksheet's used range, an explicit range, or an Excel table.
 - Up to three row fields, two column fields, four value fields and two filter fields, in the compact, outline, tabular and classic layouts. See [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
 - Number formats on value fields, header captions, per-field subtotals and `Decimal` values.
-- sum, count, average, min and max.
+- sum, count, average, min and max. A group with no numbers shows an empty cell, as in Excel.
 - Grand totals, which you can turn off.
 - Several pivots in one workbook, including several on one source. They share one cache.
 - Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
@@ -283,6 +283,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.4: the `xlpivot check` and `xlpivot refresh` commands, with `--json` and `--strict`
 - 0.5: true/false values in the source
 - 0.6: sorting by name and by value (`sort`, `sort_by_value`)
+- 0.7: groups with no numbers for `average`, `min` and `max`
 
 **Next**
 
