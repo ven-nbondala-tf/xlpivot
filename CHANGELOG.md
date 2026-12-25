@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-24
+
+Added
+
+- The `xlpivot` command, also available as `python -m xlpivot`: `xlpivot check FILE...` and `xlpivot refresh FILE [--out OUT] [--no-extend]`, with `--json` for machine-readable output. Exit code 0 when every pivot is current or refreshed, 1 when any pivot is stale, not checked or not refreshed, and 2 for an error, including any unexpected failure.
+
 ## 0.3.4 - 2026-12-24
 
 Fixed

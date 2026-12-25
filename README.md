@@ -163,6 +163,32 @@ The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes,
 
 Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`). Without Pillow, `refresh` refuses a file that holds images. It also checks the image count after saving, and leaves the file as it was if any image was lost.
 
+## Command line
+
+`pip install xlpivot` also installs the `xlpivot` command. Use it in a shell, a scheduled job or CI:
+
+    xlpivot check report.xlsx other.xlsx          # compare each pivot with its source
+    xlpivot refresh report.xlsx                   # recalculate in place
+    xlpivot refresh report.xlsx --out new.xlsx    # write a copy
+    xlpivot refresh report.xlsx --no-extend       # keep the source range as it is
+    xlpivot check report.xlsx --json              # machine-readable output
+
+`python -m xlpivot` runs the same command. The output is the same text as `print(report)` in Python.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Every pivot is current (`check`) or refreshed (`refresh`). A file with no pivots is also 0. |
+| 1 | A pivot is stale, not checked or not refreshed. |
+| 2 | An error: a missing or unreadable file, a file `refresh` refuses (charts, formulas, images without Pillow), or a wrong option. |
+
+With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's name, sheet, location, source, status, differences and notes. `refresh` prints one object with each pivot's old and new location, status and notes. An error is reported in the JSON as `"error"`, with exit code 2. When `check` is given several files, it continues after an error and exits with the worst result.
+
+A CI step that fails when a report is out of date:
+
+    xlpivot check reports/*.xlsx
+
 ## Read the totals with pandas
 
 A file written by xlpivot read by pandas shows the real totals, because the cells hold them:
