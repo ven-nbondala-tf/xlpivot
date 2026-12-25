@@ -5,7 +5,7 @@ from xlpivot.check import CheckReport, PivotReport, check
 from xlpivot.errors import PivotError, PivotValidationError, UnsupportedPivotFeature
 from xlpivot.frame import from_dataframe
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 __all__ = [
     "CheckReport",
