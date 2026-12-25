@@ -1,0 +1,4830 @@
+{
+"s_col_cross": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.32051282051282054,
+"0.00%"
+],
+"C5": [
+0.32323232323232326,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.19230769230769232,
+"0.00%"
+],
+"C6": [
+0.25252525252525254,
+"0.00%"
+],
+"D6": [
+0.22598870056497175,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.48717948717948717,
+"0.00%"
+],
+"C7": [
+0.42424242424242425,
+"0.00%"
+],
+"D7": [
+0.4519774011299435,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_col_nogrand": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.32051282051282054,
+"0.00%"
+],
+"C5": [
+0.32323232323232326,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.19230769230769232,
+"0.00%"
+],
+"C6": [
+0.25252525252525254,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.48717948717948717,
+"0.00%"
+],
+"C7": [
+0.42424242424242425,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:C7\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"2\"><i><x/></i><i><x v=\"1\"/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_col_rows": {
+"cells": {
+"A3": [
+"Row Labels",
+"General"
+],
+"B3": [
+"Sum of Revenue",
+"General"
+],
+"A4": [
+"East",
+"General"
+],
+"B4": [
+0.3220338983050847,
+"0.00%"
+],
+"A5": [
+"Gadget",
+"General"
+],
+"B5": [
+0.1977401129943503,
+"0.00%"
+],
+"A6": [
+"Widget",
+"General"
+],
+"B6": [
+0.12429378531073447,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.22598870056497175,
+"0.00%"
+],
+"A8": [
+"Gadget",
+"General"
+],
+"B8": [
+0.11299435028248588,
+"0.00%"
+],
+"A9": [
+"Widget",
+"General"
+],
+"B9": [
+0.11299435028248588,
+"0.00%"
+],
+"A10": [
+"West",
+"General"
+],
+"B10": [
+0.4519774011299435,
+"0.00%"
+],
+"A11": [
+"Gadget",
+"General"
+],
+"B11": [
+0.1864406779661017,
+"0.00%"
+],
+"A12": [
+"Widget",
+"General"
+],
+"B12": [
+0.2655367231638418,
+"0.00%"
+],
+"A13": [
+"Grand Total",
+"General"
+],
+"B13": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": null,
+"colItems": "<colItems count=\"1\"><i/></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_col_two_rows_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.32051282051282054,
+"0.00%"
+],
+"C5": [
+0.32323232323232326,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"Gadget",
+"General"
+],
+"B6": [
+0.19230769230769232,
+"0.00%"
+],
+"C6": [
+0.20202020202020202,
+"0.00%"
+],
+"D6": [
+0.1977401129943503,
+"0.00%"
+],
+"A7": [
+"Widget",
+"General"
+],
+"B7": [
+0.1282051282051282,
+"0.00%"
+],
+"C7": [
+0.12121212121212122,
+"0.00%"
+],
+"D7": [
+0.12429378531073447,
+"0.00%"
+],
+"A8": [
+"North",
+"General"
+],
+"B8": [
+0.19230769230769232,
+"0.00%"
+],
+"C8": [
+0.25252525252525254,
+"0.00%"
+],
+"D8": [
+0.22598870056497175,
+"0.00%"
+],
+"A9": [
+"Gadget",
+"General"
+],
+"B9": [
+0.11538461538461539,
+"0.00%"
+],
+"C9": [
+0.1111111111111111,
+"0.00%"
+],
+"D9": [
+0.11299435028248588,
+"0.00%"
+],
+"A10": [
+"Widget",
+"General"
+],
+"B10": [
+0.07692307692307693,
+"0.00%"
+],
+"C10": [
+0.1414141414141414,
+"0.00%"
+],
+"D10": [
+0.11299435028248588,
+"0.00%"
+],
+"A11": [
+"West",
+"General"
+],
+"B11": [
+0.48717948717948717,
+"0.00%"
+],
+"C11": [
+0.42424242424242425,
+"0.00%"
+],
+"D11": [
+0.4519774011299435,
+"0.00%"
+],
+"A12": [
+"Gadget",
+"General"
+],
+"B12": [
+0.10256410256410256,
+"0.00%"
+],
+"C12": [
+0.25252525252525254,
+"0.00%"
+],
+"D12": [
+0.1864406779661017,
+"0.00%"
+],
+"A13": [
+"Widget",
+"General"
+],
+"B13": [
+0.38461538461538464,
+"0.00%"
+],
+"C13": [
+0.1717171717171717,
+"0.00%"
+],
+"D13": [
+0.2655367231638418,
+"0.00%"
+],
+"A14": [
+"Grand Total",
+"General"
+],
+"B14": [
+1,
+"0.00%"
+],
+"C14": [
+1,
+"0.00%"
+],
+"D14": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D14\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_row_cross": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.43859649122807015,
+"0.00%"
+],
+"C5": [
+0.5614035087719298,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.625,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.475,
+"0.00%"
+],
+"C7": [
+0.525,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.4406779661016949,
+"0.00%"
+],
+"C8": [
+0.559322033898305,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_row_nogrand": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.43859649122807015,
+"0.00%"
+],
+"C5": [
+0.5614035087719298,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.625,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.475,
+"0.00%"
+],
+"C7": [
+0.525,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:C7\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"2\"><i><x/></i><i><x v=\"1\"/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_row_rows": {
+"cells": {
+"A3": [
+"Row Labels",
+"General"
+],
+"B3": [
+"Sum of Revenue",
+"General"
+],
+"A4": [
+"East",
+"General"
+],
+"B4": [
+1,
+"0.00%"
+],
+"A5": [
+"Gadget",
+"General"
+],
+"B5": [
+1,
+"0.00%"
+],
+"A6": [
+"Widget",
+"General"
+],
+"B6": [
+1,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+],
+"A8": [
+"Gadget",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"A9": [
+"Widget",
+"General"
+],
+"B9": [
+1,
+"0.00%"
+],
+"A10": [
+"West",
+"General"
+],
+"B10": [
+1,
+"0.00%"
+],
+"A11": [
+"Gadget",
+"General"
+],
+"B11": [
+1,
+"0.00%"
+],
+"A12": [
+"Widget",
+"General"
+],
+"B12": [
+1,
+"0.00%"
+],
+"A13": [
+"Grand Total",
+"General"
+],
+"B13": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": null,
+"colItems": "<colItems count=\"1\"><i/></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_row_two_rows_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.43859649122807015,
+"0.00%"
+],
+"C5": [
+0.5614035087719298,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"Gadget",
+"General"
+],
+"B6": [
+0.42857142857142855,
+"0.00%"
+],
+"C6": [
+0.5714285714285714,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"Widget",
+"General"
+],
+"B7": [
+0.45454545454545453,
+"0.00%"
+],
+"C7": [
+0.5454545454545454,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"North",
+"General"
+],
+"B8": [
+0.375,
+"0.00%"
+],
+"C8": [
+0.625,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+],
+"A9": [
+"Gadget",
+"General"
+],
+"B9": [
+0.45,
+"0.00%"
+],
+"C9": [
+0.55,
+"0.00%"
+],
+"D9": [
+1,
+"0.00%"
+],
+"A10": [
+"Widget",
+"General"
+],
+"B10": [
+0.3,
+"0.00%"
+],
+"C10": [
+0.7,
+"0.00%"
+],
+"D10": [
+1,
+"0.00%"
+],
+"A11": [
+"West",
+"General"
+],
+"B11": [
+0.475,
+"0.00%"
+],
+"C11": [
+0.525,
+"0.00%"
+],
+"D11": [
+1,
+"0.00%"
+],
+"A12": [
+"Gadget",
+"General"
+],
+"B12": [
+0.24242424242424243,
+"0.00%"
+],
+"C12": [
+0.7575757575757576,
+"0.00%"
+],
+"D12": [
+1,
+"0.00%"
+],
+"A13": [
+"Widget",
+"General"
+],
+"B13": [
+0.6382978723404256,
+"0.00%"
+],
+"C13": [
+0.3617021276595745,
+"0.00%"
+],
+"D13": [
+1,
+"0.00%"
+],
+"A14": [
+"Grand Total",
+"General"
+],
+"B14": [
+0.4406779661016949,
+"0.00%"
+],
+"C14": [
+0.559322033898305,
+"0.00%"
+],
+"D14": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D14\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_tot_cross": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.14124293785310735,
+"0.00%"
+],
+"C5": [
+0.1807909604519774,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.0847457627118644,
+"0.00%"
+],
+"C6": [
+0.14124293785310735,
+"0.00%"
+],
+"D6": [
+0.22598870056497175,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.21468926553672316,
+"0.00%"
+],
+"C7": [
+0.23728813559322035,
+"0.00%"
+],
+"D7": [
+0.4519774011299435,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.4406779661016949,
+"0.00%"
+],
+"C8": [
+0.559322033898305,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_tot_nogrand": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.14124293785310735,
+"0.00%"
+],
+"C5": [
+0.1807909604519774,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.0847457627118644,
+"0.00%"
+],
+"C6": [
+0.14124293785310735,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.21468926553672316,
+"0.00%"
+],
+"C7": [
+0.23728813559322035,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:C7\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"2\"><i><x/></i><i><x v=\"1\"/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_tot_rows": {
+"cells": {
+"A3": [
+"Row Labels",
+"General"
+],
+"B3": [
+"Sum of Revenue",
+"General"
+],
+"A4": [
+"East",
+"General"
+],
+"B4": [
+0.3220338983050847,
+"0.00%"
+],
+"A5": [
+"Gadget",
+"General"
+],
+"B5": [
+0.1977401129943503,
+"0.00%"
+],
+"A6": [
+"Widget",
+"General"
+],
+"B6": [
+0.12429378531073447,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.22598870056497175,
+"0.00%"
+],
+"A8": [
+"Gadget",
+"General"
+],
+"B8": [
+0.11299435028248588,
+"0.00%"
+],
+"A9": [
+"Widget",
+"General"
+],
+"B9": [
+0.11299435028248588,
+"0.00%"
+],
+"A10": [
+"West",
+"General"
+],
+"B10": [
+0.4519774011299435,
+"0.00%"
+],
+"A11": [
+"Gadget",
+"General"
+],
+"B11": [
+0.1864406779661017,
+"0.00%"
+],
+"A12": [
+"Widget",
+"General"
+],
+"B12": [
+0.2655367231638418,
+"0.00%"
+],
+"A13": [
+"Grand Total",
+"General"
+],
+"B13": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:B13\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": null,
+"colItems": "<colItems count=\"1\"><i/></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_tot_two_rows_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.14124293785310735,
+"0.00%"
+],
+"C5": [
+0.1807909604519774,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"Gadget",
+"General"
+],
+"B6": [
+0.0847457627118644,
+"0.00%"
+],
+"C6": [
+0.11299435028248588,
+"0.00%"
+],
+"D6": [
+0.1977401129943503,
+"0.00%"
+],
+"A7": [
+"Widget",
+"General"
+],
+"B7": [
+0.05649717514124294,
+"0.00%"
+],
+"C7": [
+0.06779661016949153,
+"0.00%"
+],
+"D7": [
+0.12429378531073447,
+"0.00%"
+],
+"A8": [
+"North",
+"General"
+],
+"B8": [
+0.0847457627118644,
+"0.00%"
+],
+"C8": [
+0.14124293785310735,
+"0.00%"
+],
+"D8": [
+0.22598870056497175,
+"0.00%"
+],
+"A9": [
+"Gadget",
+"General"
+],
+"B9": [
+0.05084745762711865,
+"0.00%"
+],
+"C9": [
+0.062146892655367235,
+"0.00%"
+],
+"D9": [
+0.11299435028248588,
+"0.00%"
+],
+"A10": [
+"Widget",
+"General"
+],
+"B10": [
+0.03389830508474576,
+"0.00%"
+],
+"C10": [
+0.07909604519774012,
+"0.00%"
+],
+"D10": [
+0.11299435028248588,
+"0.00%"
+],
+"A11": [
+"West",
+"General"
+],
+"B11": [
+0.21468926553672316,
+"0.00%"
+],
+"C11": [
+0.23728813559322035,
+"0.00%"
+],
+"D11": [
+0.4519774011299435,
+"0.00%"
+],
+"A12": [
+"Gadget",
+"General"
+],
+"B12": [
+0.04519774011299435,
+"0.00%"
+],
+"C12": [
+0.14124293785310735,
+"0.00%"
+],
+"D12": [
+0.1864406779661017,
+"0.00%"
+],
+"A13": [
+"Widget",
+"General"
+],
+"B13": [
+0.1694915254237288,
+"0.00%"
+],
+"C13": [
+0.096045197740113,
+"0.00%"
+],
+"D13": [
+0.2655367231638418,
+"0.00%"
+],
+"A14": [
+"Grand Total",
+"General"
+],
+"B14": [
+0.4406779661016949,
+"0.00%"
+],
+"C14": [
+0.559322033898305,
+"0.00%"
+],
+"D14": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D14\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"3\"/></rowFields>",
+"rowItems": "<rowItems count=\"10\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"s_tot_two_values": {
+"cells": {
+"B3": [
+"Column Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"D4": [
+"Q2",
+"General"
+],
+"F4": [
+"Total Sum of Revenue",
+"General"
+],
+"G4": [
+"Total Sum of Units",
+"General"
+],
+"A5": [
+"Row Labels",
+"General"
+],
+"B5": [
+"Sum of Revenue",
+"General"
+],
+"C5": [
+"Sum of Units",
+"General"
+],
+"D5": [
+"Sum of Revenue",
+"General"
+],
+"E5": [
+"Sum of Units",
+"General"
+],
+"A6": [
+"East",
+"General"
+],
+"B6": [
+0.14124293785310735,
+"0.00%"
+],
+"C6": [
+22,
+"General"
+],
+"D6": [
+0.1807909604519774,
+"0.00%"
+],
+"E6": [
+24,
+"General"
+],
+"F6": [
+0.3220338983050847,
+"0.00%"
+],
+"G6": [
+46,
+"General"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.0847457627118644,
+"0.00%"
+],
+"C7": [
+12,
+"General"
+],
+"D7": [
+0.14124293785310735,
+"0.00%"
+],
+"E7": [
+18,
+"General"
+],
+"F7": [
+0.22598870056497175,
+"0.00%"
+],
+"G7": [
+30,
+"General"
+],
+"A8": [
+"West",
+"General"
+],
+"B8": [
+0.21468926553672316,
+"0.00%"
+],
+"C8": [
+26,
+"General"
+],
+"D8": [
+0.23728813559322035,
+"0.00%"
+],
+"E8": [
+29,
+"General"
+],
+"F8": [
+0.4519774011299435,
+"0.00%"
+],
+"G8": [
+55,
+"General"
+],
+"A9": [
+"Grand Total",
+"General"
+],
+"B9": [
+0.4406779661016949,
+"0.00%"
+],
+"C9": [
+60,
+"General"
+],
+"D9": [
+0.559322033898305,
+"0.00%"
+],
+"E9": [
+71,
+"General"
+],
+"F9": [
+1,
+"0.00%"
+],
+"G9": [
+131,
+"General"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:G9\" firstHeaderRow=\"1\" firstDataRow=\"3\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"2\"><field x=\"1\"/><field x=\"-2\"/></colFields>",
+"colItems": "<colItems count=\"6\"><i><x/><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i><i t=\"grand\" i=\"1\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"2\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/><dataField name=\"Sum of Units\" fld=\"5\" baseField=\"0\" baseItem=\"0\"/></dataFields>"
+}
+},
+"t_average_col": {
+"cells": {
+"A3": [
+"Average of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.9615384615384616,
+"0.00%"
+],
+"C5": [
+0.9696969696969697,
+"0.00%"
+],
+"D5": [
+0.9661016949152542,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.5769230769230769,
+"0.00%"
+],
+"C6": [
+0.7575757575757576,
+"0.00%"
+],
+"D6": [
+0.6779661016949152,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1.4615384615384615,
+"0.00%"
+],
+"C7": [
+1.2727272727272727,
+"0.00%"
+],
+"D7": [
+1.3559322033898304,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_average_row": {
+"cells": {
+"A3": [
+"Average of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.8771929824561403,
+"0.00%"
+],
+"C5": [
+1.1228070175438596,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.75,
+"0.00%"
+],
+"C6": [
+1.25,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.95,
+"0.00%"
+],
+"C7": [
+1.05,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.8813559322033898,
+"0.00%"
+],
+"C8": [
+1.11864406779661,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_average_tot": {
+"cells": {
+"A3": [
+"Average of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.847457627118644,
+"0.00%"
+],
+"C5": [
+1.0847457627118644,
+"0.00%"
+],
+"D5": [
+0.9661016949152542,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.5084745762711864,
+"0.00%"
+],
+"C6": [
+0.847457627118644,
+"0.00%"
+],
+"D6": [
+0.6779661016949152,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1.2881355932203389,
+"0.00%"
+],
+"C7": [
+1.423728813559322,
+"0.00%"
+],
+"D7": [
+1.3559322033898304,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.8813559322033898,
+"0.00%"
+],
+"C8": [
+1.11864406779661,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_blank_average_col": {
+"cells": {
+"A3": [
+"Average of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+1.25,
+"0.00%"
+],
+"C5": [
+0.9696969696969697,
+"0.00%"
+],
+"D5": [
+1.025179856115108,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.75,
+"0.00%"
+],
+"C6": [
+0.7575757575757576,
+"0.00%"
+],
+"D6": [
+0.7194244604316546,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+1.2727272727272727,
+"0.00%"
+],
+"D7": [
+1.5107913669064748,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Average of Revenue\" fld=\"4\" subtotal=\"average\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_blank_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.625,
+"0.00%"
+],
+"C5": [
+0.32323232323232326,
+"0.00%"
+],
+"D5": [
+0.41007194244604317,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.25252525252525254,
+"0.00%"
+],
+"D6": [
+0.28776978417266186,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+0.42424242424242425,
+"0.00%"
+],
+"D7": [
+0.302158273381295,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_blank_max_row": {
+"cells": {
+"A3": [
+"Max of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.75,
+"0.00%"
+],
+"C5": [
+1,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.6428571428571429,
+"0.00%"
+],
+"C6": [
+1,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+1,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.6,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_blank_min_tot": {
+"cells": {
+"A3": [
+"Min of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+1.6666666666666667,
+"0.00%"
+],
+"C5": [
+2,
+"0.00%"
+],
+"D5": [
+1.6666666666666667,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+1,
+"0.00%"
+],
+"C6": [
+1.8333333333333333,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+2.8333333333333335,
+"0.00%"
+],
+"D7": [
+2.8333333333333335,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1.8333333333333333,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_blank_row": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.43859649122807015,
+"0.00%"
+],
+"C5": [
+0.5614035087719298,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.625,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+1,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.28776978417266186,
+"0.00%"
+],
+"C8": [
+0.7122302158273381,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_count_col": {
+"cells": {
+"A3": [
+"Count of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.3333333333333333,
+"0.00%"
+],
+"C5": [
+0.3333333333333333,
+"0.00%"
+],
+"D5": [
+0.3333333333333333,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.3333333333333333,
+"0.00%"
+],
+"C6": [
+0.3333333333333333,
+"0.00%"
+],
+"D6": [
+0.3333333333333333,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.3333333333333333,
+"0.00%"
+],
+"C7": [
+0.3333333333333333,
+"0.00%"
+],
+"D7": [
+0.3333333333333333,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_count_row": {
+"cells": {
+"A3": [
+"Count of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.5,
+"0.00%"
+],
+"C5": [
+0.5,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.5,
+"0.00%"
+],
+"C6": [
+0.5,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.5,
+"0.00%"
+],
+"C7": [
+0.5,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.5,
+"0.00%"
+],
+"C8": [
+0.5,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_count_tot": {
+"cells": {
+"A3": [
+"Count of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.16666666666666666,
+"0.00%"
+],
+"C5": [
+0.16666666666666666,
+"0.00%"
+],
+"D5": [
+0.3333333333333333,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.16666666666666666,
+"0.00%"
+],
+"C6": [
+0.16666666666666666,
+"0.00%"
+],
+"D6": [
+0.3333333333333333,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.16666666666666666,
+"0.00%"
+],
+"C7": [
+0.16666666666666666,
+"0.00%"
+],
+"D7": [
+0.3333333333333333,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.5,
+"0.00%"
+],
+"C8": [
+0.5,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Revenue\" fld=\"4\" subtotal=\"count\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_filter_tot": {
+"cells": {
+"A1": [
+"Channel",
+"General"
+],
+"B1": [
+"(All)",
+"General"
+],
+"A3": [
+"Row Labels",
+"General"
+],
+"B3": [
+"Sum of Revenue",
+"General"
+],
+"A4": [
+"East",
+"General"
+],
+"B4": [
+0.3220338983050847,
+"0.00%"
+],
+"A5": [
+"North",
+"General"
+],
+"B5": [
+0.22598870056497175,
+"0.00%"
+],
+"A6": [
+"West",
+"General"
+],
+"B6": [
+0.4519774011299435,
+"0.00%"
+],
+"A7": [
+"Grand Total",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"1\" colPageCount=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": null,
+"colItems": "<colItems count=\"1\"><i/></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_max_col": {
+"cells": {
+"A3": [
+"Max of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.5,
+"0.00%"
+],
+"C5": [
+0.8,
+"0.00%"
+],
+"D5": [
+0.6666666666666666,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.3,
+"0.00%"
+],
+"C6": [
+0.56,
+"0.00%"
+],
+"D6": [
+0.4666666666666667,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+],
+"C7": [
+1,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_max_row": {
+"cells": {
+"A3": [
+"Max of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.75,
+"0.00%"
+],
+"C5": [
+1,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.6428571428571429,
+"0.00%"
+],
+"C6": [
+1,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+],
+"C7": [
+0.8333333333333334,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+0.8333333333333334,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_max_tot": {
+"cells": {
+"A3": [
+"Max of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.5,
+"0.00%"
+],
+"C5": [
+0.6666666666666666,
+"0.00%"
+],
+"D5": [
+0.6666666666666666,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.3,
+"0.00%"
+],
+"C6": [
+0.4666666666666667,
+"0.00%"
+],
+"D6": [
+0.4666666666666667,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+],
+"C7": [
+0.8333333333333334,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+0.8333333333333334,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Max of Revenue\" fld=\"4\" subtotal=\"max\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_min_col": {
+"cells": {
+"A3": [
+"Min of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+1.6666666666666667,
+"0.00%"
+],
+"C5": [
+1.0909090909090908,
+"0.00%"
+],
+"D5": [
+1.6666666666666667,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+1,
+"0.00%"
+],
+"C6": [
+1,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1.3333333333333333,
+"0.00%"
+],
+"C7": [
+1.5454545454545454,
+"0.00%"
+],
+"D7": [
+1.3333333333333333,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_min_row": {
+"cells": {
+"A3": [
+"Min of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+1,
+"0.00%"
+],
+"C5": [
+1.2,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+1,
+"0.00%"
+],
+"C6": [
+1.8333333333333333,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1,
+"0.00%"
+],
+"C7": [
+2.125,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1.8333333333333333,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_min_tot": {
+"cells": {
+"A3": [
+"Min of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+1.6666666666666667,
+"0.00%"
+],
+"C5": [
+2,
+"0.00%"
+],
+"D5": [
+1.6666666666666667,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+1,
+"0.00%"
+],
+"C6": [
+1.8333333333333333,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+1.3333333333333333,
+"0.00%"
+],
+"C7": [
+2.8333333333333335,
+"0.00%"
+],
+"D7": [
+1.3333333333333333,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1.8333333333333333,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Min of Revenue\" fld=\"4\" subtotal=\"min\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_missing_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.625,
+"0.00%"
+],
+"C5": [
+0.23357664233576642,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.18248175182481752,
+"0.00%"
+],
+"D6": [
+0.22598870056497175,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+0.583941605839416,
+"0.00%"
+],
+"D7": [
+0.4519774011299435,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+1,
+"0.00%"
+],
+"C8": [
+1,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_missing_row": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.43859649122807015,
+"0.00%"
+],
+"C5": [
+0.5614035087719298,
+"0.00%"
+],
+"D5": [
+1,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.375,
+"0.00%"
+],
+"C6": [
+0.625,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+1,
+"0.00%"
+],
+"D7": [
+1,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.22598870056497175,
+"0.00%"
+],
+"C8": [
+0.7740112994350282,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_missing_tot": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0.14124293785310735,
+"0.00%"
+],
+"C5": [
+0.1807909604519774,
+"0.00%"
+],
+"D5": [
+0.3220338983050847,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.0847457627118644,
+"0.00%"
+],
+"C6": [
+0.14124293785310735,
+"0.00%"
+],
+"D6": [
+0.22598870056497175,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0,
+"0.00%"
+],
+"C7": [
+0.4519774011299435,
+"0.00%"
+],
+"D7": [
+0.4519774011299435,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.22598870056497175,
+"0.00%"
+],
+"C8": [
+0.7740112994350282,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_neg": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"B5": [
+0,
+"0.00%"
+],
+"C5": [
+0.21052631578947367,
+"0.00%"
+],
+"D5": [
+0.21052631578947367,
+"0.00%"
+],
+"A6": [
+"North",
+"General"
+],
+"B6": [
+0.09868421052631579,
+"0.00%"
+],
+"C6": [
+0.16447368421052633,
+"0.00%"
+],
+"D6": [
+0.2631578947368421,
+"0.00%"
+],
+"A7": [
+"West",
+"General"
+],
+"B7": [
+0.25,
+"0.00%"
+],
+"C7": [
+0.27631578947368424,
+"0.00%"
+],
+"D7": [
+0.5263157894736842,
+"0.00%"
+],
+"A8": [
+"Grand Total",
+"General"
+],
+"B8": [
+0.34868421052631576,
+"0.00%"
+],
+"C8": [
+0.6513157894736842,
+"0.00%"
+],
+"D8": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_two_calc": {
+"cells": {
+"B3": [
+"Column Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"D4": [
+"Q2",
+"General"
+],
+"F4": [
+"Total Sum of Revenue",
+"General"
+],
+"G4": [
+"Total Sum of Units",
+"General"
+],
+"A5": [
+"Row Labels",
+"General"
+],
+"B5": [
+"Sum of Revenue",
+"General"
+],
+"C5": [
+"Sum of Units",
+"General"
+],
+"D5": [
+"Sum of Revenue",
+"General"
+],
+"E5": [
+"Sum of Units",
+"General"
+],
+"A6": [
+"East",
+"General"
+],
+"B6": [
+0.43859649122807015,
+"0.00%"
+],
+"C6": [
+0.36666666666666664,
+"0.00%"
+],
+"D6": [
+0.5614035087719298,
+"0.00%"
+],
+"E6": [
+0.3380281690140845,
+"0.00%"
+],
+"F6": [
+1,
+"0.00%"
+],
+"G6": [
+0.3511450381679389,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.375,
+"0.00%"
+],
+"C7": [
+0.2,
+"0.00%"
+],
+"D7": [
+0.625,
+"0.00%"
+],
+"E7": [
+0.2535211267605634,
+"0.00%"
+],
+"F7": [
+1,
+"0.00%"
+],
+"G7": [
+0.22900763358778625,
+"0.00%"
+],
+"A8": [
+"West",
+"General"
+],
+"B8": [
+0.475,
+"0.00%"
+],
+"C8": [
+0.43333333333333335,
+"0.00%"
+],
+"D8": [
+0.525,
+"0.00%"
+],
+"E8": [
+0.4084507042253521,
+"0.00%"
+],
+"F8": [
+1,
+"0.00%"
+],
+"G8": [
+0.4198473282442748,
+"0.00%"
+],
+"A9": [
+"Grand Total",
+"General"
+],
+"B9": [
+0.4406779661016949,
+"0.00%"
+],
+"C9": [
+1,
+"0.00%"
+],
+"D9": [
+0.559322033898305,
+"0.00%"
+],
+"E9": [
+1,
+"0.00%"
+],
+"F9": [
+1,
+"0.00%"
+],
+"G9": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:G9\" firstHeaderRow=\"1\" firstDataRow=\"3\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"2\"><field x=\"1\"/><field x=\"-2\"/></colFields>",
+"colItems": "<colItems count=\"6\"><i><x/><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i><i t=\"grand\" i=\"1\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"2\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/><dataField name=\"Sum of Units\" fld=\"5\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_two_col_col": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"D4": [
+"Q1 Total",
+"General"
+],
+"E4": [
+"Q2",
+"General"
+],
+"G4": [
+"Q2 Total",
+"General"
+],
+"H4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"Row Labels",
+"General"
+],
+"B5": [
+"Online",
+"General"
+],
+"C5": [
+"Store",
+"General"
+],
+"E5": [
+"Online",
+"General"
+],
+"F5": [
+"Store",
+"General"
+],
+"A6": [
+"East",
+"General"
+],
+"B6": [
+0.20408163265306123,
+"0.00%"
+],
+"C6": [
+0.5172413793103449,
+"0.00%"
+],
+"D6": [
+0.32051282051282054,
+"0.00%"
+],
+"E6": [
+0.3389830508474576,
+"0.00%"
+],
+"F6": [
+0.3,
+"0.00%"
+],
+"G6": [
+0.32323232323232326,
+"0.00%"
+],
+"H6": [
+0.3220338983050847,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.1836734693877551,
+"0.00%"
+],
+"C7": [
+0.20689655172413793,
+"0.00%"
+],
+"D7": [
+0.19230769230769232,
+"0.00%"
+],
+"E7": [
+0.23728813559322035,
+"0.00%"
+],
+"F7": [
+0.275,
+"0.00%"
+],
+"G7": [
+0.25252525252525254,
+"0.00%"
+],
+"H7": [
+0.22598870056497175,
+"0.00%"
+],
+"A8": [
+"West",
+"General"
+],
+"B8": [
+0.6122448979591837,
+"0.00%"
+],
+"C8": [
+0.27586206896551724,
+"0.00%"
+],
+"D8": [
+0.48717948717948717,
+"0.00%"
+],
+"E8": [
+0.423728813559322,
+"0.00%"
+],
+"F8": [
+0.425,
+"0.00%"
+],
+"G8": [
+0.42424242424242425,
+"0.00%"
+],
+"H8": [
+0.4519774011299435,
+"0.00%"
+],
+"A9": [
+"Grand Total",
+"General"
+],
+"B9": [
+1,
+"0.00%"
+],
+"C9": [
+1,
+"0.00%"
+],
+"D9": [
+1,
+"0.00%"
+],
+"E9": [
+1,
+"0.00%"
+],
+"F9": [
+1,
+"0.00%"
+],
+"G9": [
+1,
+"0.00%"
+],
+"H9": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:H9\" firstHeaderRow=\"1\" firstDataRow=\"3\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"2\"><field x=\"1\"/><field x=\"2\"/></colFields>",
+"colItems": "<colItems count=\"7\"><i><x/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x/></i><i><x v=\"1\"/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_two_col_row": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"D4": [
+"Q1 Total",
+"General"
+],
+"E4": [
+"Q2",
+"General"
+],
+"G4": [
+"Q2 Total",
+"General"
+],
+"H4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"Row Labels",
+"General"
+],
+"B5": [
+"Online",
+"General"
+],
+"C5": [
+"Store",
+"General"
+],
+"E5": [
+"Online",
+"General"
+],
+"F5": [
+"Store",
+"General"
+],
+"A6": [
+"East",
+"General"
+],
+"B6": [
+0.17543859649122806,
+"0.00%"
+],
+"C6": [
+0.2631578947368421,
+"0.00%"
+],
+"D6": [
+0.43859649122807015,
+"0.00%"
+],
+"E6": [
+0.3508771929824561,
+"0.00%"
+],
+"F6": [
+0.21052631578947367,
+"0.00%"
+],
+"G6": [
+0.5614035087719298,
+"0.00%"
+],
+"H6": [
+1,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.225,
+"0.00%"
+],
+"C7": [
+0.15,
+"0.00%"
+],
+"D7": [
+0.375,
+"0.00%"
+],
+"E7": [
+0.35,
+"0.00%"
+],
+"F7": [
+0.275,
+"0.00%"
+],
+"G7": [
+0.625,
+"0.00%"
+],
+"H7": [
+1,
+"0.00%"
+],
+"A8": [
+"West",
+"General"
+],
+"B8": [
+0.375,
+"0.00%"
+],
+"C8": [
+0.1,
+"0.00%"
+],
+"D8": [
+0.475,
+"0.00%"
+],
+"E8": [
+0.3125,
+"0.00%"
+],
+"F8": [
+0.2125,
+"0.00%"
+],
+"G8": [
+0.525,
+"0.00%"
+],
+"H8": [
+1,
+"0.00%"
+],
+"A9": [
+"Grand Total",
+"General"
+],
+"B9": [
+0.2768361581920904,
+"0.00%"
+],
+"C9": [
+0.1638418079096045,
+"0.00%"
+],
+"D9": [
+0.4406779661016949,
+"0.00%"
+],
+"E9": [
+0.3333333333333333,
+"0.00%"
+],
+"F9": [
+0.22598870056497175,
+"0.00%"
+],
+"G9": [
+0.559322033898305,
+"0.00%"
+],
+"H9": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:H9\" firstHeaderRow=\"1\" firstDataRow=\"3\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"2\"><field x=\"1\"/><field x=\"2\"/></colFields>",
+"colItems": "<colItems count=\"7\"><i><x/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x/></i><i><x v=\"1\"/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_two_col_tot": {
+"cells": {
+"A3": [
+"Sum of Revenue",
+"General"
+],
+"B3": [
+"Column Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"D4": [
+"Q1 Total",
+"General"
+],
+"E4": [
+"Q2",
+"General"
+],
+"G4": [
+"Q2 Total",
+"General"
+],
+"H4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"Row Labels",
+"General"
+],
+"B5": [
+"Online",
+"General"
+],
+"C5": [
+"Store",
+"General"
+],
+"E5": [
+"Online",
+"General"
+],
+"F5": [
+"Store",
+"General"
+],
+"A6": [
+"East",
+"General"
+],
+"B6": [
+0.05649717514124294,
+"0.00%"
+],
+"C6": [
+0.0847457627118644,
+"0.00%"
+],
+"D6": [
+0.14124293785310735,
+"0.00%"
+],
+"E6": [
+0.11299435028248588,
+"0.00%"
+],
+"F6": [
+0.06779661016949153,
+"0.00%"
+],
+"G6": [
+0.1807909604519774,
+"0.00%"
+],
+"H6": [
+0.3220338983050847,
+"0.00%"
+],
+"A7": [
+"North",
+"General"
+],
+"B7": [
+0.05084745762711865,
+"0.00%"
+],
+"C7": [
+0.03389830508474576,
+"0.00%"
+],
+"D7": [
+0.0847457627118644,
+"0.00%"
+],
+"E7": [
+0.07909604519774012,
+"0.00%"
+],
+"F7": [
+0.062146892655367235,
+"0.00%"
+],
+"G7": [
+0.14124293785310735,
+"0.00%"
+],
+"H7": [
+0.22598870056497175,
+"0.00%"
+],
+"A8": [
+"West",
+"General"
+],
+"B8": [
+0.1694915254237288,
+"0.00%"
+],
+"C8": [
+0.04519774011299435,
+"0.00%"
+],
+"D8": [
+0.21468926553672316,
+"0.00%"
+],
+"E8": [
+0.14124293785310735,
+"0.00%"
+],
+"F8": [
+0.096045197740113,
+"0.00%"
+],
+"G8": [
+0.23728813559322035,
+"0.00%"
+],
+"H8": [
+0.4519774011299435,
+"0.00%"
+],
+"A9": [
+"Grand Total",
+"General"
+],
+"B9": [
+0.2768361581920904,
+"0.00%"
+],
+"C9": [
+0.1638418079096045,
+"0.00%"
+],
+"D9": [
+0.4406779661016949,
+"0.00%"
+],
+"E9": [
+0.3333333333333333,
+"0.00%"
+],
+"F9": [
+0.22598870056497175,
+"0.00%"
+],
+"G9": [
+0.559322033898305,
+"0.00%"
+],
+"H9": [
+1,
+"0.00%"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:H9\" firstHeaderRow=\"1\" firstDataRow=\"3\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"1\"><field x=\"0\"/></rowFields>",
+"rowItems": "<rowItems count=\"4\"><i><x/></i><i><x v=\"1\"/></i><i><x v=\"2\"/></i><i t=\"grand\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"2\"><field x=\"1\"/><field x=\"2\"/></colFields>",
+"colItems": "<colItems count=\"7\"><i><x/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x/></i><i><x v=\"1\"/><x/></i><i r=\"1\"><x v=\"1\"/></i><i t=\"default\"><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfTotal\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/></dataFields>"
+}
+},
+"t_vor_col": {
+"cells": {
+"A3": [
+"Row Labels",
+"General"
+],
+"A4": [
+"East",
+"General"
+],
+"A5": [
+"Gadget",
+"General"
+],
+"A6": [
+"Sum of Revenue",
+"General"
+],
+"B6": [
+0.1977401129943503,
+"0.00%"
+],
+"A7": [
+"Sum of Units",
+"General"
+],
+"B7": [
+27,
+"General"
+],
+"A8": [
+"Widget",
+"General"
+],
+"A9": [
+"Sum of Revenue",
+"General"
+],
+"B9": [
+0.12429378531073447,
+"0.00%"
+],
+"A10": [
+"Sum of Units",
+"General"
+],
+"B10": [
+19,
+"General"
+],
+"A11": [
+"East Sum of Revenue",
+"General"
+],
+"B11": [
+0.3220338983050847,
+"0.00%"
+],
+"A12": [
+"East Sum of Units",
+"General"
+],
+"B12": [
+46,
+"General"
+],
+"A13": [
+"North",
+"General"
+],
+"A14": [
+"Gadget",
+"General"
+],
+"A15": [
+"Sum of Revenue",
+"General"
+],
+"B15": [
+0.11299435028248588,
+"0.00%"
+],
+"A16": [
+"Sum of Units",
+"General"
+],
+"B16": [
+15,
+"General"
+],
+"A17": [
+"Widget",
+"General"
+],
+"A18": [
+"Sum of Revenue",
+"General"
+],
+"B18": [
+0.11299435028248588,
+"0.00%"
+],
+"A19": [
+"Sum of Units",
+"General"
+],
+"B19": [
+15,
+"General"
+],
+"A20": [
+"North Sum of Revenue",
+"General"
+],
+"B20": [
+0.22598870056497175,
+"0.00%"
+],
+"A21": [
+"North Sum of Units",
+"General"
+],
+"B21": [
+30,
+"General"
+],
+"A22": [
+"West",
+"General"
+],
+"A23": [
+"Gadget",
+"General"
+],
+"A24": [
+"Sum of Revenue",
+"General"
+],
+"B24": [
+0.1864406779661017,
+"0.00%"
+],
+"A25": [
+"Sum of Units",
+"General"
+],
+"B25": [
+24,
+"General"
+],
+"A26": [
+"Widget",
+"General"
+],
+"A27": [
+"Sum of Revenue",
+"General"
+],
+"B27": [
+0.2655367231638418,
+"0.00%"
+],
+"A28": [
+"Sum of Units",
+"General"
+],
+"B28": [
+31,
+"General"
+],
+"A29": [
+"West Sum of Revenue",
+"General"
+],
+"B29": [
+0.4519774011299435,
+"0.00%"
+],
+"A30": [
+"West Sum of Units",
+"General"
+],
+"B30": [
+55,
+"General"
+],
+"A31": [
+"Total Sum of Revenue",
+"General"
+],
+"B31": [
+1,
+"0.00%"
+],
+"A32": [
+"Total Sum of Units",
+"General"
+],
+"B32": [
+131,
+"General"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:B32\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"3\"><field x=\"0\"/><field x=\"3\"/><field x=\"-2\"/></rowFields>",
+"rowItems": "<rowItems count=\"29\"><i><x/></i><i r=\"1\"><x/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i r=\"1\"><x v=\"1\"/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i t=\"default\"><x/></i><i t=\"default\" i=\"1\"><x/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i r=\"1\"><x v=\"1\"/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i t=\"default\"><x v=\"1\"/></i><i t=\"default\" i=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i r=\"1\"><x v=\"1\"/></i><i r=\"2\"><x/></i><i r=\"2\" i=\"1\"><x v=\"1\"/></i><i t=\"default\"><x v=\"2\"/></i><i t=\"default\" i=\"1\"><x v=\"2\"/></i><i t=\"grand\"><x/></i><i t=\"grand\" i=\"1\"><x/></i></rowItems>",
+"colFields": null,
+"colItems": "<colItems count=\"1\"><i/></colItems>",
+"dataFields": "<dataFields count=\"2\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfCol\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/><dataField name=\"Sum of Units\" fld=\"5\" baseField=\"0\" baseItem=\"0\"/></dataFields>"
+}
+},
+"t_vor_row_cross": {
+"cells": {
+"B3": [
+"Column Labels",
+"General"
+],
+"A4": [
+"Row Labels",
+"General"
+],
+"B4": [
+"Q1",
+"General"
+],
+"C4": [
+"Q2",
+"General"
+],
+"D4": [
+"Grand Total",
+"General"
+],
+"A5": [
+"East",
+"General"
+],
+"A6": [
+"Sum of Revenue",
+"General"
+],
+"B6": [
+0.43859649122807015,
+"0.00%"
+],
+"C6": [
+0.5614035087719298,
+"0.00%"
+],
+"D6": [
+1,
+"0.00%"
+],
+"A7": [
+"Sum of Units",
+"General"
+],
+"B7": [
+22,
+"General"
+],
+"C7": [
+24,
+"General"
+],
+"D7": [
+46,
+"General"
+],
+"A8": [
+"North",
+"General"
+],
+"A9": [
+"Sum of Revenue",
+"General"
+],
+"B9": [
+0.375,
+"0.00%"
+],
+"C9": [
+0.625,
+"0.00%"
+],
+"D9": [
+1,
+"0.00%"
+],
+"A10": [
+"Sum of Units",
+"General"
+],
+"B10": [
+12,
+"General"
+],
+"C10": [
+18,
+"General"
+],
+"D10": [
+30,
+"General"
+],
+"A11": [
+"West",
+"General"
+],
+"A12": [
+"Sum of Revenue",
+"General"
+],
+"B12": [
+0.475,
+"0.00%"
+],
+"C12": [
+0.525,
+"0.00%"
+],
+"D12": [
+1,
+"0.00%"
+],
+"A13": [
+"Sum of Units",
+"General"
+],
+"B13": [
+26,
+"General"
+],
+"C13": [
+29,
+"General"
+],
+"D13": [
+55,
+"General"
+],
+"A14": [
+"Total Sum of Revenue",
+"General"
+],
+"B14": [
+0.4406779661016949,
+"0.00%"
+],
+"C14": [
+0.559322033898305,
+"0.00%"
+],
+"D14": [
+1,
+"0.00%"
+],
+"A15": [
+"Total Sum of Units",
+"General"
+],
+"B15": [
+60,
+"General"
+],
+"C15": [
+71,
+"General"
+],
+"D15": [
+131,
+"General"
+]
+},
+"xml": {
+"location": "<location ref=\"A3:D15\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+"rowFields": "<rowFields count=\"2\"><field x=\"0\"/><field x=\"-2\"/></rowFields>",
+"rowItems": "<rowItems count=\"11\"><i><x/></i><i r=\"1\"><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i><x v=\"1\"/></i><i r=\"1\"><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i><x v=\"2\"/></i><i r=\"1\"><x/></i><i r=\"1\" i=\"1\"><x v=\"1\"/></i><i t=\"grand\"><x/></i><i t=\"grand\" i=\"1\"><x/></i></rowItems>",
+"colFields": "<colFields count=\"1\"><field x=\"1\"/></colFields>",
+"colItems": "<colItems count=\"3\"><i><x/></i><i><x v=\"1\"/></i><i t=\"grand\"><x/></i></colItems>",
+"dataFields": "<dataFields count=\"2\"><dataField name=\"Sum of Revenue\" fld=\"4\" showDataAs=\"percentOfRow\" baseField=\"0\" baseItem=\"0\" numFmtId=\"10\"/><dataField name=\"Sum of Units\" fld=\"5\" baseField=\"0\" baseItem=\"0\"/></dataFields>"
+}
+}
+}

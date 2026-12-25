@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from xlpivot.compute import Layout, distinct, sort_key
-from xlpivot.model import PivotSpec
+from xlpivot.model import SHOW_XML, PivotSpec
 from xlpivot.source import Source
 from xlpivot.xml import (
     CREATED_VERSION,
@@ -210,11 +210,13 @@ def table_xml(
     data = []
     for k, (f, how) in enumerate(spec.values):
         sub = f' subtotal="{_SUBTOTAL[how]}"' if how in _SUBTOTAL else ""
+        shown = spec.shows[k] if k < len(spec.shows) else None
+        show = f' showDataAs="{SHOW_XML[shown]}"' if shown else ""
         fmt = format_ids[k] if k < len(format_ids) else None
         numfmt = f' numFmtId="{fmt}"' if fmt is not None else ""
         data.append(
             f'<dataField name="{esc(spec.data_caption(f, how))}" fld="{source.index(f)}"'
-            f'{sub} baseField="0" baseItem="0"{numfmt}/>'
+            f'{sub}{show} baseField="0" baseItem="0"{numfmt}/>'
         )
 
     totals = ""

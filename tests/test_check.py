@@ -157,8 +157,8 @@ def test_two_pivots(tmp_path):
         (
             "xl/pivotTables/pivotTable1.xml",
             'baseField="0" baseItem="0"/>',
-            'baseField="0" baseItem="0" showDataAs="percentOfTotal"/>',
-            "percentage",
+            'baseField="0" baseItem="0" showDataAs="runTotal"/>',
+            "running total",
         ),
         ("xl/pivotTables/pivotTable1.xml", '<item x="0"/>', '<item h="1" x="0"/>', "hides"),
         (

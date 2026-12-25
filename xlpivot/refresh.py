@@ -335,6 +335,10 @@ def _rebuild(
             rows=list(spec.rows),
             columns=list(spec.columns),
             values=values,
+            show_values_as={
+                (f, how): s for (f, how), s in zip(spec.values, spec.shows, strict=True) if s
+            }
+            or None,
             filters=list(spec.filters),
             grand_total_row=spec.grand_total_row,
             grand_total_column=spec.grand_total_column,

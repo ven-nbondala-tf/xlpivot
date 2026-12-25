@@ -183,6 +183,25 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         vals = [val_cols[k][i] for i in records if val_cols[k][i] is not None]
         return aggregate(how, vals, f)
 
+    def shown_cell(rp: tuple[Any, ...], cp: tuple[Any, ...], k: int) -> Any:
+        """The cell as Excel shows it: a share of the total, column or row when asked."""
+        option = spec.shows[k] if k < len(spec.shows) else None
+        if option is None:
+            return cell(rp, cp, k)
+        base = {
+            "percent_of_total": ((), ()),
+            "percent_of_column": ((), cp),
+            "percent_of_row": (rp, ()),
+        }[option]
+        whole = cell(base[0], base[1], k)
+        if not whole:
+            raise UnsupportedPivotFeature(
+                f"show_values_as where a total is zero or empty ({spec.values[k][0]!r})",
+                "Excel shows #DIV/0! in these cells. Leave the values as they are.",
+            )
+        part = cell(rp, cp, k)
+        return 0 if part is None else part / whole
+
     def title(field_name: str, item: Any) -> Any:
         """An item as it reads in a subtotal title: a date in the source column's format."""
         if isinstance(item, dt.datetime):
@@ -401,7 +420,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                 line.append(None)
                 continue
             kk = entry.k if spec.values_on_rows else k
-            line.append(cell(entry.key if entry.kind != "grand" else (), cp, kk))
+            line.append(shown_cell(entry.key if entry.kind != "grand" else (), cp, kk))
             value_cells[(r, j)] = kk
         grid.append(line)
 
