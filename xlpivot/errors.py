@@ -24,3 +24,14 @@ class UnsupportedPivotFeature(PivotError):
         if hint:
             message = f"{message} {hint}"
         super().__init__(message)
+
+
+class RefreshRefused(UnsupportedPivotFeature):
+    """``refresh`` will not rewrite this file, because openpyxl would lose something in it.
+
+    The message is a complete sentence. Nothing was changed.
+    """
+
+    def __init__(self, message: str) -> None:
+        PivotError.__init__(self, message)
+        self.feature = message

@@ -54,6 +54,11 @@ class CheckReport:
     pivots: list[PivotReport]
 
     @property
+    def warnings(self) -> list[str]:
+        """The notes of every pivot, each starting with the pivot's name."""
+        return [f"{p.name}: {n}" for p in self.pivots for n in p.notes]
+
+    @property
     def ok(self) -> bool:
         """True when every pivot was checked and its stored values are current."""
         return all(p.status == "current" for p in self.pivots)
@@ -252,6 +257,12 @@ def _check_one(
         report.notes.append(f"Not checked: {why}")
         return report
 
+    more = _rows_below(cache, source, values)
+    if more:
+        report.notes.append(
+            f"The source has {more} more row{'s' if more != 1 else ''} below its saved range "
+            f"{report.source.split('!')[-1]}. Run xlpivot.refresh to include them."
+        )
     c0, r0, c1, r1 = range_boundaries(ref)
     last = f"{get_column_letter(c0 + layout.width - 1)}{r0 + layout.height - 1}"
     want = f"{get_column_letter(c0)}{r0}:{last}"
@@ -279,6 +290,24 @@ def _check_one(
         return report
     report.status = "stale" if report.differences else "current"
     return report
+
+
+def _rows_below(cache: ET.Element, source: Any, values: Any) -> int:
+    """How many rows of data continue directly under a worksheet range source."""
+    src = cache.find(f"{_M}cacheSource/{_M}worksheetSource")
+    if src is None or src.get("name"):
+        return 0
+    c0, r0, c1, r1 = source.bounds
+    sheet = values[source.sheet]
+    n = 0
+    row = r1 + 1
+    while row <= 1_048_576 and any(
+        (held := sheet._cells.get((row, c))) is not None and held.value is not None
+        for c in range(c0, c1 + 1)
+    ):
+        n += 1
+        row += 1
+    return n
 
 
 def _repeats_lost(spec: PivotSpec, source: Any, ws: Any, c0: int, r0: int, layout: Any) -> bool:

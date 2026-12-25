@@ -6,15 +6,18 @@ import dataclasses
 import os
 import re
 import shutil
+import tempfile
+import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 from xml.etree import ElementTree as ET
 
 import openpyxl
+import openpyxl.reader.drawings as _openpyxl_drawings
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 from openpyxl.utils import get_column_letter, range_boundaries
 
-from xlpivot.api import MAX_COLUMN, MAX_ROW, add, save_to
+from xlpivot.api import MAX_COLUMN, MAX_ROW, add
 from xlpivot.check import (
     _M,
     _R,
@@ -25,7 +28,7 @@ from xlpivot.check import (
     _targets,
 )
 from xlpivot.compute import compute
-from xlpivot.errors import PivotError, PivotValidationError, UnsupportedPivotFeature
+from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.model import PivotSpec
 from xlpivot.source import read_source
 
@@ -129,32 +132,64 @@ def refresh(
         except PivotError as why:
             item.notes.append(str(why))
     if changed:
-        save_to(wb, dest)
+        _save_keeping_images(wb, src, dest)
     elif dest != src:
         shutil.copyfile(src, dest)
     return RefreshReport(src, dest, [item for *_, item in plans])
+
+
+def _save_keeping_images(wb: Any, src: str, dest: str) -> None:
+    """Write through a temporary file, and keep the destination as it was if images were lost."""
+    fd, tmp = tempfile.mkstemp(suffix=".xlsx")
+    os.close(fd)
+    try:
+        wb.save(tmp)
+        if _media_count(tmp) < _media_count(src):
+            raise RefreshRefused(
+                "openpyxl could not keep every image in the file, so the file was not "
+                "rewritten. Nothing was changed."
+            )
+        shutil.copyfile(tmp, dest)
+    finally:
+        os.unlink(tmp)
 
 
 def _refuse_unsafe(z: _Archive) -> None:
     names = z.namelist()
     for prefix, what in _UNSAFE:
         if any(n.startswith(prefix) for n in names):
-            raise UnsupportedPivotFeature(
+            raise RefreshRefused(
                 f"The file holds {what}, which openpyxl would drop when it rewrites the file. "
                 "Nothing was changed."
             )
+    if any(n.startswith("xl/media/") for n in names) and not _keeps_images():
+        raise RefreshRefused(
+            "The file holds images, and openpyxl keeps them only when Pillow is installed. "
+            "Install Pillow (pip install 'xlpivot[images]') or refresh in Excel. "
+            "Nothing was changed."
+        )
     for n in names:
         if n.startswith("xl/drawings/drawing") and n.endswith(".xml") and _SHAPES.search(z.read(n)):
-            raise UnsupportedPivotFeature(
+            raise RefreshRefused(
                 "The file holds charts or shapes, which openpyxl would drop when it rewrites "
                 "the file. Nothing was changed."
             )
         if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"):
             if re.search(rb"<f[ >/]", z.read(n)):
-                raise UnsupportedPivotFeature(
+                raise RefreshRefused(
                     "The file holds formulas. openpyxl drops their saved results when it "
                     "rewrites the file, so nothing was changed."
                 )
+
+
+def _keeps_images() -> bool:
+    """True when openpyxl can read the images it will have to write again."""
+    return getattr(_openpyxl_drawings, "PILImage", None) is not None
+
+
+def _media_count(path: str) -> int:
+    with zipfile.ZipFile(path) as z:
+        return sum(1 for n in z.namelist() if n.startswith("xl/media/"))
 
 
 def _custom_formats(z: _Archive) -> dict[int, str]:
@@ -175,6 +210,12 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
         raise _NotChecked("the source is not a worksheet range or table")
     if ws_src.get(_R + "id"):
         raise _NotChecked("the source is in another file")
+    for tag in ("formats", "conditionalFormats", "chartFormats"):
+        node = root.find(_M + tag)
+        if node is not None and len(node):
+            raise _NotChecked(
+                f"the pivot has formatting set in Excel ({tag}), which refresh would remove"
+            )
     spec = _read_spec(root, cache)
     plain = dataclasses.replace(spec, captions=())
     if any(spec.data_caption(f, how) != plain.data_caption(f, how) for f, how in spec.values):
@@ -194,6 +235,28 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
         "sheet": ws_src.get("sheet"),
         "ref": ws_src.get("ref"),
     }
+
+
+def _filled(sheet: Any, row: int, first: int, last: int) -> bool:
+    for c in range(first, last + 1):
+        held = sheet._cells.get((row, c))
+        if held is not None and held.value is not None:
+            return True
+    return False
+
+
+def _block_end(sheet: Any, c0: int, c1: int, header: int, old_end: int) -> int:
+    """The last row of the block of data under the header, which may be above or below old_end.
+
+    If rows below a gap inside the old range still hold data, the old end is kept, so the source
+    reader reports the empty row instead of the data after it being dropped without a word.
+    """
+    end = header
+    while end < MAX_ROW and _filled(sheet, end + 1, c0, c1):
+        end += 1
+    if end < old_end and any(_filled(sheet, r, c0, c1) for r in range(end + 2, old_end + 1)):
+        return old_end
+    return max(end, header)
 
 
 def _box(spec: PivotSpec, laid: Any, row0: int, col0: int) -> tuple[int, int, int, int]:
@@ -226,11 +289,7 @@ def _rebuild(
         data = wb[plan["sheet"]]
         s0, t0, s1, t1 = range_boundaries(plan["ref"])
         if extend_source:
-            while t1 < MAX_ROW and any(
-                (held := data._cells.get((t1 + 1, c))) is not None and held.value is not None
-                for c in range(s0, s1 + 1)
-            ):
-                t1 += 1
+            t1 = _block_end(data, s0, s1, t0, t1)
         source = (data, f"{get_column_letter(s0)}{t0}:{get_column_letter(s1)}{t1}")
 
     # The area the pivot will cover, found before anything is touched.
