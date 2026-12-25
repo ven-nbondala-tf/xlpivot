@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Changed
+
+- Each group is aggregated once, so a pivot with `show_values_as` no longer repeats the work for every cell.
+
 ## 0.10.0 - 2026-12-25
 
 Added
