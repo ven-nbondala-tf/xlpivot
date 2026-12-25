@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from xlpivot.compute import compute
+from xlpivot.compute import DIV_ZERO, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.model import DEFAULT_STYLE, build_spec, check_flag
 from xlpivot.source import read_source
@@ -229,7 +229,9 @@ def add(
             if value is not None:
                 written = ws.cell(row0 + i, col0 + j)
                 written.value = value
-                if isinstance(value, str):
+                if value == DIV_ZERO and (i, j) in laid.value_cells:
+                    written.data_type = "e"  # an error value, as Excel writes it
+                elif isinstance(value, str):
                     written.data_type = "s"  # text that starts with "=" must stay text
                 if isinstance(value, dt.datetime):
                     written.number_format = _date_format(spec, snapshot, value)

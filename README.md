@@ -13,7 +13,7 @@ openpyxl keeps pivot tables in files it edits, but it has no supported way to cr
 
 openpyxl cannot create a pivot table, and XlsxWriter has no pivot API. The usual alternatives are paid libraries, or driving Excel itself through automation, which needs Excel installed on the machine that builds the file. xlpivot writes the pivot parts directly, so it runs anywhere Python runs, and the file opens in Excel as a normal pivot.
 
-Status: alpha. Tested with Excel 16.110 for Mac (automated refresh checks of every layout; see [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for what was checked how), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
+Status: beta. Tested with Excel 16.110 for Mac (automated refresh checks of every layout; see [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for what was checked how), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
 
 ## Install
 
@@ -208,7 +208,7 @@ Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending
         show_values_as={"Revenue": "percent_of_column"},   # Units stay plain
     )
 
-The options are `"percent_of_total"`, `"percent_of_column"` and `"percent_of_row"`, in any case. Name a field that is used twice in `values` as a pair, for example `{("Revenue", "sum"): "percent_of_total"}`. Each cell is divided by the same aggregate of the grand total, the column or the row (a sum by a sum, an average by an average), so a group with no numbers shows 0. The cells use the format `0.00%` unless you give the value field a number format. A total of zero shows `#DIV/0!` in Excel, so xlpivot refuses that request. Sorting by value cannot be combined with `show_values_as`.
+The options are `"percent_of_total"`, `"percent_of_column"` and `"percent_of_row"`, in any case. Name a field that is used twice in `values` as a pair, for example `{("Revenue", "sum"): "percent_of_total"}`. Each cell is divided by the same aggregate of the grand total, the column or the row (a sum by a sum, an average by an average), so a group with no numbers shows 0. The cells use the format `0.00%` unless you give the value field a number format. A total of zero or an empty total (for example a column with no numbers yet) makes every cell that uses it show `#DIV/0!`, written as an error value, as Excel does. Sorting by value cannot be combined with `show_values_as`.
 
 ## Large sources
 
