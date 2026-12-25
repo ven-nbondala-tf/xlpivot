@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 - 2026-12-26
+
+Fixed
+
+- `from_dataframe` and `xlpivot.save` write to a temporary local file and copy it to the path. Saving an .xlsx straight to a Unity Catalog volume (`/Volumes/...`) failed with `OSError: [Errno 5]`.
+- `from_dataframe` has `target=None` by default, which means `A3`, one row lower for each filter after the first. With two filters the default `A3` was too high.
+- A number format may contain the word `General` in any section, for example `General;[Red]-General`.
+
 ## 0.2.2 - 2026-12-26
 
 Added

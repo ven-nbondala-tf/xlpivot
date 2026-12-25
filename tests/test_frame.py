@@ -172,3 +172,71 @@ def test_a_formula_in_a_source_header_is_refused():
     wb.create_sheet("S")
     with pytest.raises(PivotValidationError, match="is a formula"):
         xlpivot.add(ws, target=wb["S"]["A1"], name="P", rows=["a"], values={"V": "sum"})
+
+
+@pytest.fixture
+def no_seek_target(monkeypatch):
+    """Refuse to open the given path as a zip file for writing, as a Unity Catalog volume does."""
+    import openpyxl.writer.excel as writer
+
+    real = writer.ZipFile
+    blocked: list[str] = []
+
+    def guard(file, *args, **kw):
+        if str(file) in blocked:
+            raise OSError(5, "Input/output error")
+        return real(file, *args, **kw)
+
+    monkeypatch.setattr(writer, "ZipFile", guard)
+    return blocked
+
+
+def test_from_dataframe_saves_through_a_temporary_file(tmp_path, no_seek_target):
+    path = tmp_path / "volume.xlsx"
+    no_seek_target.append(str(path))
+    xlpivot.from_dataframe(frame(), path, rows=["Region"], values={"Units": "sum"})
+    assert xlpivot.check(path).ok
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_save_goes_through_a_temporary_file_too(tmp_path, no_seek_target):
+    wb = openpyxl.Workbook()
+    wb.active["A1"] = "x"
+    path = tmp_path / "volume.xlsx"
+    no_seek_target.append(str(path))
+    xlpivot.save(wb, path)
+    assert openpyxl.load_workbook(path).active["A1"].value == "x"
+
+
+def test_a_failed_save_leaves_no_temporary_file(tmp_path, monkeypatch):
+    import tempfile
+
+    made = []
+    real = tempfile.mkstemp
+
+    def spy(*a, **k):
+        fd, name = real(*a, **k)
+        made.append(name)
+        return fd, name
+
+    monkeypatch.setattr(tempfile, "mkstemp", spy)
+    with pytest.raises(OSError):
+        xlpivot.save(openpyxl.Workbook(), tmp_path / "missing" / "x.xlsx")
+    import os
+
+    assert made and not os.path.exists(made[0])
+
+
+@pytest.mark.parametrize(
+    ("filters", "cell"), [([], "A3"), (["Paid"], "A3"), (["Paid", "Region"], "A4")]
+)
+def test_default_target_makes_room_for_filters(tmp_path, filters, cell):
+    path = tmp_path / "r.xlsx"
+    rows = ["Day"] if "Region" in filters else ["Region"]
+    info = xlpivot.from_dataframe(
+        frame(), path, rows=rows, filters=filters, values={"Units": "sum"}
+    )
+    assert info.location.split(":")[0] == cell
+    ws = openpyxl.load_workbook(path)["Summary"]
+    assert [ws.cell(r, 1).value for r in range(1, len(filters) + 1)] == filters
+    assert xlpivot.check(path).ok
