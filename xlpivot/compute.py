@@ -38,6 +38,8 @@ def distinct(column: list[Any]) -> list[Any]:
 
 def label(value: Any) -> Any:
     """What Excel prints in a row or column heading."""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"  # Excel prints true/false items as text
     return BLANK_LABEL if value is None else value
 
 
@@ -101,6 +103,10 @@ def check_value_field(source: Source, field_name: str, how: str) -> None:
     kinds = source.kinds[source.index(field_name)]
     if "d" in kinds:
         raise UnsupportedPivotFeature(f"a date field as a value ({field_name!r})")
+    if how != "count" and "l" in kinds:
+        raise UnsupportedPivotFeature(
+            f"{how!r} of true/false values ({field_name!r})", "Use 'count' for a true/false field."
+        )
     if how != "count" and "s" in kinds:
         raise PivotValidationError(
             f"{field_name!r} holds text, so {how!r} does not work on it. Use 'count' instead."

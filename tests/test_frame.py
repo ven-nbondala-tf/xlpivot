@@ -50,7 +50,7 @@ def test_cells_decimal_missing_booleans_and_dates(tmp_path):
     data = openpyxl.load_workbook(path)["Data"]
     assert data["C2"].value == 10.5 and data["C5"].value is None
     assert data["A6"].value is None
-    assert data["E2"].value == "True" and data["E3"].value == "False"
+    assert data["E2"].value is True and data["E3"].value is False
     assert data["B2"].value == dt.datetime(2026, 1, 5)
     assert data["B2"].number_format == "yyyy-mm-dd"
 

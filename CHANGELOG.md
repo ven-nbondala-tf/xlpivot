@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - 2026-12-24
+
+Added
+
+- True/false values in the source are supported as row, column and filter fields, and with `count`. The pivot shows them as TRUE and FALSE, FALSE first, as Excel does. The cache holds them as boolean items. Checked against pivots Excel for Mac built over the same data, including a blank cell in the column.
+- `from_dataframe` keeps booleans as true/false cells, not the text True and False.
+
+Changed
+
+- A column that mixes true/false values with text or numbers is refused. `sum`, `average`, `min` and `max` of a true/false field are refused with a hint to use `count`.
+
 ## 0.4.1 - 2026-12-24
 
 Added

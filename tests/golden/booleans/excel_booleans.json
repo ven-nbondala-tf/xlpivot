@@ -1,0 +1,254 @@
+{
+ "bool1_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "FALSE",
+   "B4": 690,
+   "A5": "TRUE",
+   "B5": 1080,
+   "A6": "Grand Total",
+   "B6": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B6\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"2\"/>",
+   "rowItems": "<rowItems count=\"3\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
+  "channel_records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>"
+  ]
+ },
+ "bool2_cols": {
+  "cells": {
+   "A3": "Sum of Revenue",
+   "B3": "Column Labels",
+   "A4": "Row Labels",
+   "B4": "FALSE",
+   "C4": "TRUE",
+   "D4": "Grand Total",
+   "A5": "East",
+   "B5": 270,
+   "C5": 300,
+   "D5": 570,
+   "A6": "North",
+   "B6": 170,
+   "C6": 230,
+   "D6": 400,
+   "A7": "West",
+   "B7": 250,
+   "C7": 550,
+   "D7": 800,
+   "A8": "Grand Total",
+   "B8": 690,
+   "C8": 1080,
+   "D8": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:D8\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": "<colFields count=\"1\"><field x=\"2\"/>",
+   "colItems": "<colItems count=\"3\"><i><x/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField axis=\"axisCol\" showAll=\"0\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
+  "channel_records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>"
+  ]
+ },
+ "bool3_filter": {
+  "cells": {
+   "A1": "Channel",
+   "B1": "(All)",
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "East",
+   "B4": 570,
+   "A5": "North",
+   "B5": 400,
+   "A6": "West",
+   "B6": 800,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"1\" colPageCount=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": "<pageFields count=\"1\"><pageField fld=\"2\" hier=\"-1\"/>",
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField axis=\"axisPage\" showAll=\"0\"><items count=\"3\"><item x=\"1\"/><item x=\"0\"/><item t=\"default\"/></items></pivotField>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
+  "channel_records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>"
+  ]
+ },
+ "bool4_two_rows": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "FALSE",
+   "B4": 690,
+   "A5": "Gadget",
+   "B5": 340,
+   "A6": "Widget",
+   "B6": 350,
+   "A7": "TRUE",
+   "B7": 1080,
+   "A8": "Gadget",
+   "B8": 540,
+   "A9": "Widget",
+   "B9": 540,
+   "A10": "Grand Total",
+   "B10": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B10\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"2\"><field x=\"2\"/>",
+   "rowItems": "<rowItems count=\"7\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems count=\"2\"><b v=\"1\"/><b v=\"0\"/></sharedItems></cacheField>",
+  "channel_records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>"
+  ]
+ },
+ "bool5_count": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Count of Channel",
+   "A4": "East",
+   "B4": 4,
+   "A5": "North",
+   "B5": 4,
+   "A6": "West",
+   "B6": 4,
+   "A7": "Grand Total",
+   "B7": 12
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"0\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Count of Channel\" fld=\"2\" subtotal=\"count\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems/></cacheField>",
+  "channel_records": [
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>",
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>",
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>",
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>",
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>",
+   "<b v=\"1\"/>",
+   "<b v=\"0\"/>"
+  ]
+ },
+ "bool6_blank": {
+  "cells": {
+   "A3": "Row Labels",
+   "B3": "Sum of Revenue",
+   "A4": "FALSE",
+   "B4": 570,
+   "A5": "TRUE",
+   "B5": 1080,
+   "A6": "(blank)",
+   "B6": 120,
+   "A7": "Grand Total",
+   "B7": 1770
+  },
+  "xml": {
+   "location": "<location ref=\"A3:B7\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\"/>",
+   "rowFields": "<rowFields count=\"1\"><field x=\"2\"/>",
+   "rowItems": "<rowItems count=\"4\"><i><x/>",
+   "colFields": null,
+   "colItems": "<colItems count=\"1\"><i/>",
+   "pageFields": null,
+   "dataFields": "<dataFields count=\"1\"><dataField name=\"Sum of Revenue\" fld=\"4\" baseField=\"0\" baseItem=\"0\"/>"
+  },
+  "channel_field": "<pivotField dataField=\"1\" showAll=\"0\"/>",
+  "cache_field": "<cacheField name=\"Channel\" numFmtId=\"0\"><sharedItems containsBlank=\"1\" count=\"3\"><b v=\"1\"/><b v=\"0\"/><m/></sharedItems></cacheField>",
+  "channel_records": [
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"2\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>",
+   "<x v=\"0\"/>",
+   "<x v=\"1\"/>"
+  ]
+ }
+}

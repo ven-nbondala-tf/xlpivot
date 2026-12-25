@@ -42,6 +42,8 @@ def item(value: Any) -> str:
     """One cache item or one record value, in the form Excel writes it."""
     if value is None:
         return "<m/>"
+    if isinstance(value, bool):
+        return f'<b v="{int(value)}"/>'
     if isinstance(value, str):
         return f'<s v="{esc(value)}"/>'
     if isinstance(value, dt.datetime):
