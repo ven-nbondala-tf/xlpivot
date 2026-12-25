@@ -148,7 +148,9 @@ def table_xml(
             row_items.append(_i(pos[spec.rows[depth]][entry.key[-1]], level=depth))
         elif entry.kind == "subtotal":
             depth = len(entry.key) - 1
-            row_items.append(_i(pos[spec.rows[depth]][entry.key[-1]], kind="default", level=depth))
+            row_items.append(
+                _i(pos[spec.rows[depth]][entry.key[-1]], kind="default", level=depth, data=entry.k)
+            )
         elif entry.kind == "leaf":
             xs = tuple(pos[f][v] for f, v in zip(spec.rows, entry.key, strict=True))
             shared = 0
@@ -168,13 +170,13 @@ def table_xml(
         cols = f'<colFields count="{len(col_field_ids)}">{inner}</colFields>'
 
     col_items: list[str] = []
-    if not spec.columns or spec.values_on_rows:
+    if not spec.columns:
         if n_vals > 1 and not spec.values_on_rows:
             col_items = [_i(0)] + [_i(k, data=k) for k in range(1, n_vals)]
         else:
             col_items = ["<i/>"]
     else:
-        with_values = n_vals > 1
+        with_values = n_vals > 1 and not spec.values_on_rows
         previous_col: tuple[int, ...] = ()
         for cp, k, kind in layout.cols:
             if kind == "grand":

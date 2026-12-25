@@ -198,11 +198,10 @@ def check_layout(
         )
     if n_values > 4:
         raise UnsupportedPivotFeature("more than four value fields", "Use at most four values.")
-    if values_on_rows and (len(rows) != 1 or columns or n_values < 2):
+    if values_on_rows and (not rows or n_values < 2):
         raise UnsupportedPivotFeature(
-            "values_on_rows other than one row field, no column field and several values",
-            "Use values_on_rows with exactly one row field, no column field and two or more "
-            "value fields.",
+            "values_on_rows with no row field or with one value field",
+            "Use values_on_rows with at least one row field and two or more value fields.",
         )
     if layout != "compact" and values_on_rows:
         raise UnsupportedPivotFeature(

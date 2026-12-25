@@ -219,7 +219,9 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     # Rows
     layout_name = spec.layout
     n_lab = n_rows if layout_name != "compact" and n_rows else 1
-    bottom = layout_name == "tabular" or spec.subtotal_position == "bottom"
+    # With the values on rows Excel always lists the subtotals after the group.
+    bottom = layout_name == "tabular" or spec.subtotal_position == "bottom" or spec.values_on_rows
+    col_vals = 1 if spec.values_on_rows else n_vals  # value fields that repeat across columns
 
     def labels_at(col: int, text: Any, ancestors: tuple[Any, ...] = ()) -> tuple[Any, ...]:
         line: list[Any] = [None] * n_lab
@@ -288,7 +290,13 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                         )
                     )
                 walk(key)
-                if on and bottom:
+                if on and bottom and spec.values_on_rows:
+                    for k in range(n_vals):
+                        text = f"{title(spec.rows[depth], item)} {spec.caption(k)}"
+                        rows.append(
+                            RowEntry("subtotal", key, True, k, labels=labels_at(col, text, prefix))
+                        )
+                elif on and bottom:
                     text = f"{title(spec.rows[depth], item)} Total"
                     rows.append(
                         RowEntry(
@@ -310,7 +318,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
 
     # Data columns: (column prefix, value index, kind)
     dcols: list[tuple[tuple[Any, ...], int, str]] = []
-    if n_cols == 0 or spec.values_on_rows:
+    if n_cols == 0:
         dcols = (
             [((), 0, "item")] if spec.values_on_rows else [((), k, "item") for k in range(n_vals)]
         )
@@ -320,18 +328,18 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         for o in outers:
             for p in paths:
                 if p[0] == o:
-                    dcols.extend((p, k, "item") for k in range(n_vals))
+                    dcols.extend((p, k, "item") for k in range(col_vals))
             if n_cols == 2 and spec.subtotal(spec.columns[0]):
-                dcols.extend(((o,), k, "sub") for k in range(n_vals))
+                dcols.extend(((o,), k, "sub") for k in range(col_vals))
         if spec.grand_total_column:
-            dcols.extend(((), k, "grand") for k in range(n_vals))
+            dcols.extend(((), k, "grand") for k in range(col_vals))
     width = n_lab + len(dcols)
 
     grid: list[list[Any]] = []
-    levels = n_cols + (1 if n_vals > 1 else 0)
+    levels = n_cols + (1 if col_vals > 1 else 0)
     names = [spec.row_header, *spec.rows[1:n_lab]] if n_rows else [spec.row_header]
     classic_flat = spec.classic and n_cols == 0 and not spec.values_on_rows
-    if n_cols == 0 or spec.values_on_rows:
+    if n_cols == 0:
         if spec.values_on_rows:
             grid.append([*names, None])
         elif classic_flat:
@@ -348,7 +356,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             first_data_row = 1
     else:
         head: list[list[Any]] = [[None] * width for _ in range(levels + 1)]
-        if n_vals == 1 and n_rows:
+        if col_vals == 1 and n_rows and not spec.values_on_rows:
             head[0][0] = spec.caption(0)
         head[0][n_lab] = spec.column_header
         if n_rows:
@@ -356,18 +364,18 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         previous_col: tuple[Any, ...] | None = None
         for j, (cp, k, kind) in enumerate(dcols, start=n_lab):
             if kind == "grand":
-                head[1][j] = "Grand Total" if n_vals == 1 else f"Total {spec.caption(k)}"
+                head[1][j] = "Grand Total" if col_vals == 1 else f"Total {spec.caption(k)}"
                 previous_col = None
             elif kind == "sub":
                 name = title(spec.columns[0], cp[0])
-                head[1][j] = f"{name} Total" if n_vals == 1 else f"{name} {spec.caption(k)}"
+                head[1][j] = f"{name} Total" if col_vals == 1 else f"{name} {spec.caption(k)}"
                 previous_col = None
             else:
                 for level in range(n_cols):
                     if previous_col is None or cp[: level + 1] != previous_col[: level + 1]:
                         head[1 + level][j] = label(cp[level])
                 previous_col = cp
-                if n_vals > 1:
+                if col_vals > 1:
                     head[levels][j] = spec.caption(k)
         grid.extend(head)
         first_header_row = 1
