@@ -338,3 +338,27 @@ def test_a_part_with_an_unusual_compression_method_is_refused(tmp_path):
         z.writestr("xl/extra.bin", b"0" * 1000)
     with pytest.raises(PivotValidationError, match="compression method"):
         xlpivot.check(path)
+
+
+def test_resaving_with_openpyxl_loses_repeated_labels_and_check_says_so(tmp_path):
+    import openpyxl
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A3"],
+        name="P",
+        rows=["Region", "Product"],
+        values={"Revenue": "sum"},
+        layout="tabular",
+        repeat_item_labels=True,
+    )
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    assert xlpivot.check(path).ok
+    again = openpyxl.load_workbook(path)
+    again.save(path)
+    report = xlpivot.check(path)
+    only = report.pivots[0]
+    assert only.status == "not checked"
+    assert "repeated item labels were removed" in " ".join(only.notes)

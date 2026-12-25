@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 - 2026-12-25
+
+Fixed
+
+- A number format given as letters only, such as `"money"` or a misspelled shortcut, was written as an Excel format code and showed dates. It is now refused with a hint, such as "Did you mean 'currency'?". The shortcuts `currency`, `number`, `number2` and `percent` are no longer case sensitive. `"General"` and real format strings are accepted as before.
+- `xlpivot.check` reported a file as stale when openpyxl had dropped the repeated item labels while saving it again. It now reports "not checked" and gives the reason.
+
+Changed
+
+- README and `docs/LIMITS.md` say that repeated item labels do not survive an openpyxl re-save, and what the Excel for Mac checks covered.
+- `docs/DECISIONS.md` is now a set of design notes.
+
 ## 0.2.0 - 2026-12-24
 
 Added

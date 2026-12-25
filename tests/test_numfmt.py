@@ -70,3 +70,32 @@ def test_bad_format():
         build({"Revenue": ("sum", {"colour": "red"})})
     with pytest.raises(PivotValidationError):
         build({"Revenue": ("sum", "currency")}, currency_symbol='"')
+
+
+@pytest.mark.parametrize(
+    ("spec", "canonical"),
+    [
+        ("Currency", "currency"),
+        ("PERCENT", "percent"),
+        (" Number2 ", "number2"),
+        ("General", "General"),
+        ("0.00", "0.00"),
+        ('"$"#,##0.00', "currency"),
+    ],
+)
+def test_shortcuts_ignore_case_and_real_formats_still_pass(spec, canonical):
+    wb, data = build({"Revenue": ("sum", spec)})
+    wb2, data2 = build({"Revenue": ("sum", canonical)})
+    assert table_xml(data) == table_xml(data2)
+    assert wb["Summary"]["B4"].number_format == wb2["Summary"]["B4"].number_format
+
+
+@pytest.mark.parametrize(
+    ("spec", "hint"),
+    [("money", None), ("curency", "currency"), ("yyyy", None), ("per cent", "percent")],
+)
+def test_letters_only_format_is_refused_with_a_hint(spec, hint):
+    with pytest.raises(PivotValidationError, match="not a number format shortcut") as err:
+        build({"Revenue": ("sum", spec)})
+    if hint:
+        assert f"Did you mean '{hint}'" in str(err.value)
