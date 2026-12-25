@@ -58,6 +58,33 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 
 `xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
+## From a DataFrame
+
+`xlpivot.from_dataframe` writes a pandas or Spark DataFrame to a `Data` sheet, adds one pivot on a `Summary` sheet, and saves the file:
+
+    import xlpivot
+
+    xlpivot.from_dataframe(
+        df,  # a pandas DataFrame, or a Spark DataFrame (collected with toPandas)
+        "report.xlsx",
+        rows=["Region"],
+        columns=["Quarter"],
+        values={"Revenue": ("sum", "currency")},
+    )
+
+It takes the same `rows`, `columns`, `values`, `filters` and options as `add`. `name`, `data_sheet`, `pivot_sheet` and `target` choose the pivot name, the two sheet names and the top-left cell (default `A3`). It returns the same `PivotInfo` as `add`.
+
+What it does with your data:
+
+- Dates with no time of day get the number format `yyyy-mm-dd`, so labels do not show `00:00:00`.
+- Time zones are dropped and the wall-clock time is kept.
+- Booleans are written as the text `True` and `False`.
+- Missing values (`None`, `NaN`, `NaT`) become empty cells.
+- `Decimal` values become numbers, as in `add`.
+- It refuses more than 1,048,575 data rows, column names that are not text or are duplicated, multi-level columns, and values Excel cannot show in a cell, such as time differences. Nothing is written in those cases.
+
+The Spark DataFrame is collected to the driver, so it must fit in memory there. For a workbook with several pivots, build it with openpyxl and call `add` for each one.
+
 ## Decimal values
 
 `decimal.Decimal` works wherever a number does: in source cells, in value fields, and as row, column and filter items. Spark DECIMAL columns arrive as `Decimal` through `collect()`, so you can write them straight into the Data sheet.

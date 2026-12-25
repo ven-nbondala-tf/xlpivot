@@ -1,0 +1,154 @@
+"""xlpivot.from_dataframe: a DataFrame to a workbook with one pivot."""
+
+import datetime as dt
+import decimal
+
+import openpyxl
+import pandas as pd
+import pytest
+
+import xlpivot
+from xlpivot.errors import PivotValidationError
+
+
+def frame():
+    return pd.DataFrame(
+        {
+            "Region": ["East", "West", "East", "West", None],
+            "Day": pd.to_datetime(
+                ["2026-01-05", "2026-01-05", "2026-01-06", "2026-01-06", "2026-01-06"]
+            ),
+            "Revenue": [
+                decimal.Decimal("10.50"),
+                decimal.Decimal("20.25"),
+                decimal.Decimal("5"),
+                None,
+                1,
+            ],
+            "Units": [1, 2, 3, 4, 5],
+            "Paid": [True, False, True, True, False],
+        }
+    )
+
+
+def test_one_call_writes_data_and_a_pivot_that_check_accepts(tmp_path):
+    path = tmp_path / "r.xlsx"
+    info = xlpivot.from_dataframe(
+        frame(), path, rows=["Region"], values={"Revenue": ("sum", "currency")}
+    )
+    assert (info.sheet, info.name) == ("Summary", "Pivot")
+    report = xlpivot.check(path)
+    assert report.ok and report.pivots[0].status == "current"
+    wb = openpyxl.load_workbook(path)
+    assert wb.sheetnames == ["Data", "Summary"]
+    assert [c.value for c in wb["Data"][1]] == ["Region", "Day", "Revenue", "Units", "Paid"]
+
+
+def test_cells_decimal_missing_booleans_and_dates(tmp_path):
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(frame(), path, rows=["Region"], values={"Units": "sum"})
+    data = openpyxl.load_workbook(path)["Data"]
+    assert data["C2"].value == 10.5 and data["C5"].value is None
+    assert data["A6"].value is None
+    assert data["E2"].value == "True" and data["E3"].value == "False"
+    assert data["B2"].value == dt.datetime(2026, 1, 5)
+    assert data["B2"].number_format == "yyyy-mm-dd"
+
+
+def test_a_date_with_a_time_keeps_the_default_format(tmp_path):
+    f = frame()
+    f.loc[0, "Day"] = pd.Timestamp("2026-01-05 13:30")
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(f, path, rows=["Region"], values={"Units": "sum"})
+    assert openpyxl.load_workbook(path)["Data"]["B2"].number_format != "yyyy-mm-dd"
+
+
+def test_a_date_column_can_be_the_row_field(tmp_path):
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(frame(), path, rows=["Day"], values={"Units": "sum"})
+    assert xlpivot.check(path).ok
+
+
+def test_time_zones_are_dropped_not_converted(tmp_path):
+    f = pd.DataFrame(
+        {
+            "R": ["a", "b"],
+            "T": pd.to_datetime(["2026-01-05 10:00", "2026-01-06 11:00"]).tz_localize("UTC"),
+            "V": [1, 2],
+        }
+    )
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(f, path, rows=["R"], values={"V": "sum"})
+    assert openpyxl.load_workbook(path)["Data"]["B2"].value == dt.datetime(2026, 1, 5, 10, 0)
+
+
+def test_options_pass_through_to_add(tmp_path):
+    path = tmp_path / "r.xlsx"
+    info = xlpivot.from_dataframe(
+        frame(),
+        path,
+        rows=["Region"],
+        columns=["Paid"],
+        values=[("Units", "sum"), ("Units", "count")],
+        layout="tabular",
+        name="ByRegion",
+        pivot_sheet="Report",
+        target="B2",
+    )
+    assert (info.name, info.sheet) == ("ByRegion", "Report")
+    assert xlpivot.check(path).ok
+
+
+def test_a_spark_style_object_is_collected_with_topandas(tmp_path):
+    class Spark:
+        def toPandas(self):  # noqa: N802
+            return frame()
+
+    path = tmp_path / "r.xlsx"
+    xlpivot.from_dataframe(Spark(), path, rows=["Region"], values={"Units": "sum"})
+    assert xlpivot.check(path).ok
+
+
+def test_more_rows_than_excel_allows_is_refused_before_writing(tmp_path):
+    big = pd.DataFrame({"R": ["a"] * 1_048_576, "V": 1})
+    path = tmp_path / "r.xlsx"
+    with pytest.raises(PivotValidationError, match="1,048,575"):
+        xlpivot.from_dataframe(big, path, rows=["R"], values={"V": "sum"})
+    assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    ("make", "match"),
+    [
+        (lambda: pd.DataFrame({0: [1]}), "non-empty text"),
+        (lambda: pd.DataFrame([[1, 2]], columns=["a", "a"]), "duplicate"),
+        (
+            lambda: pd.DataFrame([[1]], columns=pd.MultiIndex.from_tuples([("a", "b")])),
+            "multi-level",
+        ),
+        (lambda: pd.DataFrame({"R": ["a"], "V": [dt.timedelta(1)]}), "(?i)timedelta"),
+        (lambda: [1, 2], "pandas or Spark"),
+    ],
+)
+def test_bad_frames_get_clear_errors(tmp_path, make, match):
+    with pytest.raises(PivotValidationError, match=match):
+        xlpivot.from_dataframe(make(), tmp_path / "r.xlsx", rows=["R"], values={"V": "sum"})
+
+
+def test_same_sheet_names_are_refused(tmp_path):
+    with pytest.raises(PivotValidationError, match="different sheets"):
+        xlpivot.from_dataframe(
+            frame(),
+            tmp_path / "r.xlsx",
+            rows=["Region"],
+            values={"Units": "sum"},
+            data_sheet="X",
+            pivot_sheet="X",
+        )
+
+
+def test_a_failed_pivot_writes_no_file(tmp_path):
+    path = tmp_path / "r.xlsx"
+    with pytest.raises(PivotValidationError):
+        xlpivot.from_dataframe(frame(), path, rows=["Nope"], values={"Units": "sum"})
+    assert not path.exists()
