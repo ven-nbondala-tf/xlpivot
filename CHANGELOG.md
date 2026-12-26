@@ -1,10 +1,19 @@
 # Changelog
 
+## 0.13.1 - 2026-12-26
+
+Fixed
+
+- `xlpivot check` called files written by 0.6.0 to 0.12.0 stale in the outline, tabular and classic layouts when only the header captions differed. 0.13.0 writes field names in those header cells, where earlier versions wrote "Row Labels", "Column Labels" or left a cell empty. `check` now accepts both styles, so `xlpivot check --strict` passes on untouched older files. The 0.13.0 entry said earlier files still check as current, which was not true for some of them.
+- `xlpivot.refresh` on such a file rewrites only the header cells ("Row Labels" becomes the field name, an empty cell becomes "Values" or a column field name). The body of the pivot does not change, apart from a float that is now summed exactly in a 0.6.0 file.
+- A refused `add` with a text target such as `"New!A3"` no longer leaves the new sheet behind. A cell outside the sheet, such as `"New!ZZZ9999999"`, raises `PivotValidationError` instead of a `ValueError` from openpyxl.
+- The README block formatting agrees with `ruff format`, and ruff is pinned in the dev extras so local and CI formatting match.
+
 ## 0.13.0 - 2026-12-25
 
 Changed
 
-- The outline, tabular and classic layouts were compared with 56 pivots Excel for Mac built itself, and now match them cell for cell and in the pivot definition. Three things changed to match Excel: the header cells show the field names instead of "Row Labels" and "Column Labels" (the column field names run across the top row, followed by `Values` when several values share the columns), every pivot field carries `compact="0"` (and `outline="0"` in tabular), and the pivot element carries `compactData="0"` without `outlineData` in tabular and classic. Files written by earlier versions still check as current and refresh unchanged.
+- The outline, tabular and classic layouts were compared with 56 pivots Excel for Mac built itself, and now match them cell for cell and in the pivot definition. Three things changed to match Excel: the header cells show the field names instead of "Row Labels" and "Column Labels" (the column field names run across the top row, followed by `Values` when several values share the columns), every pivot field carries `compact="0"` (and `outline="0"` in tabular), and the pivot element carries `compactData="0"` without `outlineData` in tabular and classic. Files written by earlier versions refresh with new header captions only (see 0.13.1: check also accepts the old captions).
 - `values_on_rows` works in the outline, tabular and classic layouts, for the shapes the references cover: exactly two value fields, at most one column field, no filter field, and no sorting or `show_values_as`.
 - The classic layout works with several values and no column field.
 - A text target such as `"Summary!A3"` creates the sheet when it does not exist, after the source sheet.

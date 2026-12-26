@@ -27,7 +27,13 @@ INSTALL = ("pip install", "python -m venv")
 def blocks() -> list[str]:
     found: list[str] = []
     current: list[str] = []
+    fenced = False
     for line in [*README.read_text().split("\n"), ""]:
+        if line.startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:  # fenced blocks need Databricks or a volume, see test_fenced_blocks_compile
+            continue
         if line.startswith("    "):
             current.append(line[4:])
         elif not line.strip() and current:
@@ -107,3 +113,25 @@ def test_readme_block_runs_as_written(index, tmp_path, monkeypatch):
         runner = doctest.DocTestRunner(optionflags=doctest.NORMALIZE_WHITESPACE)
         runner.run(test)
         assert runner.failures == 0
+
+
+def fenced_python() -> list[str]:
+    found: list[str] = []
+    current: list[str] | None = None
+    for line in README.read_text().split("\n"):
+        if line.startswith("```python"):
+            current = []
+        elif line.startswith("```") and current is not None:
+            found.append("\n".join(current))
+            current = None
+        elif current is not None:
+            current.append(line)
+    return found
+
+
+def test_fenced_blocks_compile():
+    # They need a Spark session and a Unity Catalog volume, so they are compiled, not run.
+    code = fenced_python()
+    assert len(code) >= 2
+    for block in code:
+        compile(block, "README fenced block", "exec")

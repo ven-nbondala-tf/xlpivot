@@ -14,7 +14,7 @@ from typing import Any
 from openpyxl.cell.cell import Cell
 from openpyxl.styles import Alignment
 from openpyxl.styles.numbers import BUILTIN_FORMATS_REVERSE
-from openpyxl.utils import get_column_letter, range_boundaries
+from openpyxl.utils import column_index_from_string, get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -38,12 +38,12 @@ class PivotInfo:
     location: str
 
 
-def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
+def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int, bool]:
     if isinstance(target, Cell):
         ws = target.parent
         if not isinstance(ws, Worksheet):
             raise PivotValidationError("The target cell must belong to a normal worksheet.")
-        return ws, target.row, target.column
+        return ws, target.row, target.column, False
     if isinstance(target, str) and "!" in target:
         if isinstance(source, Worksheet):
             src_sheet = source
@@ -61,14 +61,19 @@ def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
         clean = ref.replace("$", "")
         if not re.fullmatch(r"[A-Za-z]{1,3}\d+", clean):
             raise PivotValidationError(f"{ref!r} is not a single cell such as 'A3'.")
+        letters = clean.rstrip("0123456789").upper()
+        row_no = int(clean[len(letters) :])
+        col_no = column_index_from_string(letters)
+        if not 1 <= row_no <= MAX_ROW or col_no > MAX_COLUMN:
+            raise PivotValidationError(f"{ref!r} is outside the sheet. Choose a cell such as 'A3'.")
+        created = sheet not in wb.sheetnames
         if sheet not in wb.sheetnames:
             # A text target names a sheet that does not exist yet: add it after the source sheet.
             try:
                 wb.create_sheet(sheet, wb.index(src_sheet) + 1)
             except ValueError as exc:
                 raise PivotValidationError(f"Cannot create the sheet {sheet!r}: {exc}") from None
-        cell = wb[sheet][clean.upper()]
-        return wb[sheet], cell.row, cell.column
+        return wb[sheet], row_no, col_no, created
     raise PivotValidationError(
         "The target must be a cell, for example wb['Summary']['A3'] (create the sheet first with "
         "wb.create_sheet('Summary')), or text such as 'Summary!A3', which creates the sheet "
@@ -267,7 +272,19 @@ def add(
         show_values_as=show_values_as,
         group_dates=group_dates,
     )
-    ws, row0, col0 = _resolve_target(target, source)
+    ws, row0, col0, created = _resolve_target(target, source)
+    wb = ws.parent
+    try:
+        return _add_pivot(ws, row0, col0, source, spec, refresh_on_open)
+    except BaseException:
+        if created:  # a refused request leaves the workbook as it was
+            wb.remove(ws)
+        raise
+
+
+def _add_pivot(
+    ws: Worksheet, row0: int, col0: int, source: Any, spec: PivotSpec, refresh_on_open: bool
+) -> PivotInfo:
     wb = ws.parent
     source_sheet = source[0] if isinstance(source, tuple) and source else source
     if isinstance(source_sheet, Worksheet) and source_sheet.parent is not wb:

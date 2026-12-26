@@ -98,11 +98,11 @@ import xlpivot
 
 pdf = spark.table("<catalog>.<schema>.<table>").toPandas()  # Spark to pandas
 xlpivot.from_dataframe(
-  pdf,
-  "/Volumes/<catalog>/<schema>/<volume>/report.xlsx",
-  rows=["region"],
-  columns=["quarter"],
-  values={"revenue": ("sum", "currency")},
+    pdf,
+    "/Volumes/<catalog>/<schema>/<volume>/report.xlsx",
+    rows=["region"],
+    columns=["quarter"],
+    values={"revenue": ("sum", "currency")},
 )
 print(xlpivot.check("/Volumes/<catalog>/<schema>/<volume>/report.xlsx"))
 ```
@@ -122,7 +122,7 @@ wb = openpyxl.Workbook()
 wb.active.title = "Data"
 # ... write the header row and the data to wb["Data"] ...
 xlpivot.add(
-  wb["Data"], target="Summary!A3", rows=["region"], values={"revenue": "sum"}, name="ByRegion"
+    wb["Data"], target="Summary!A3", rows=["region"], values={"revenue": "sum"}, name="ByRegion"
 )
 xlpivot.save(wb, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx")
 ```
