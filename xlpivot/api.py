@@ -18,11 +18,11 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from xlpivot.compute import DIV_ZERO, compute
+from xlpivot.compute import DIV_ZERO, Layout, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.grouping import apply_group
-from xlpivot.model import DEFAULT_STYLE, build_spec, check_flag
-from xlpivot.source import read_source
+from xlpivot.model import DEFAULT_STYLE, PivotSpec, build_spec, check_flag
+from xlpivot.source import Source, read_source
 from xlpivot.xml.package import CachePart, TablePart
 
 MAX_ROW = 1_048_576
@@ -348,6 +348,33 @@ def add(
         level_of = snapshot.group_level(field)
         cache.axis_fields.setdefault(snapshot.group.field if level_of else field, None)
 
+    _write_cells(ws, spec, snapshot, laid, (top, row0, col0))
+
+    format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
+    for (i, j), k in laid.value_cells.items():
+        fmt = spec.formats[k]
+        if fmt is not None:
+            ws.cell(row0 + i, col0 + j).number_format = fmt
+
+    ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
+    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
+    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
+
+
+def _write_cells(
+    ws: Worksheet,
+    spec: PivotSpec,
+    snapshot: Source,
+    laid: Layout,
+    origin: tuple[int, int, int],
+) -> None:
+    """Write the grid and the page filter cells.
+
+    This is a function of its own so that the loops over every cell sit in a small code object.
+    On Python 3.12, line tracing (coverage) costs more per line inside a function with a long
+    docstring, and the loop runs once per cell.
+    """
+    top, row0, col0 = origin
     for i, line in enumerate(laid.grid):
         for j, value in enumerate(line):
             if value is not None:
@@ -371,16 +398,6 @@ def add(
             page_cell.value = value
             if isinstance(value, str):
                 page_cell.data_type = "s"
-
-    format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
-    for (i, j), k in laid.value_cells.items():
-        fmt = spec.formats[k]
-        if fmt is not None:
-            ws.cell(row0 + i, col0 + j).number_format = fmt
-
-    ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
-    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
-    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 
 def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:

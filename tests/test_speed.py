@@ -6,6 +6,7 @@ rows took about ten minutes. The limits below are about ten times what a laptop 
 
 import datetime as dt
 import random
+import sys
 import time
 
 import openpyxl
@@ -13,6 +14,11 @@ import openpyxl
 import xlpivot
 
 ROWS = 100_000
+
+# Coverage traces every line, and on Python 3.12 that makes the same code about five times
+# slower, depending on how the functions are laid out. A traced run gets wider limits. They
+# are still far below the ten minutes of the 0.10.0 problem.
+SLOWDOWN = 8 if "coverage" in sys.modules else 1
 
 
 def big_workbook():
@@ -47,12 +53,12 @@ def test_show_values_as_builds_checks_and_refreshes_quickly(tmp_path):
     built = time.perf_counter() - start
     path = tmp_path / "big.xlsx"
     wb.save(path)
-    assert built < 15, f"add took {built:.1f} s"
+    assert built < 15 * SLOWDOWN, f"add took {built:.1f} s"
     start = time.perf_counter()
     assert xlpivot.check(path).ok
     checked = time.perf_counter() - start
-    assert checked < 30, f"check took {checked:.1f} s"
+    assert checked < 30 * SLOWDOWN, f"check took {checked:.1f} s"
     start = time.perf_counter()
     assert xlpivot.refresh(path).ok
     refreshed = time.perf_counter() - start
-    assert refreshed < 60, f"refresh took {refreshed:.1f} s"
+    assert refreshed < 60 * SLOWDOWN, f"refresh took {refreshed:.1f} s"
