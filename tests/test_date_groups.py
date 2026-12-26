@@ -180,3 +180,24 @@ def test_two_pivots_on_one_source_must_group_the_same_way():
         wb["Data"], target=wb["Summary"]["J3"], name="B", rows=["Date", "Region"], values=V1,
         group_dates={"Date": ["years"]},
     )  # fmt: skip
+
+
+def test_too_many_fields_after_grouping_names_the_fields_the_grouping_made():
+    wb = source(SPREAD)
+    with pytest.raises(UnsupportedPivotFeature) as raised:
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region", "Date"], values=V1,
+            group_dates={"Date": ["years", "quarters", "months"]},
+        )  # fmt: skip
+    text = str(raised.value)
+    assert "turns 'Date' into three fields (Years, Quarters, Months)" in text
+    assert "so the rows have four fields: Region, Years, Quarters, Months" in text
+    assert "at most three row fields" in text
+    assert "move 'Region' to the columns" in text
+    with pytest.raises(
+        UnsupportedPivotFeature, match="the columns have three fields: Channel, Years, Months"
+    ):
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"],
+            columns=["Channel", "Date"], values=V1, group_dates={"Date": ["years", "months"]},
+        )  # fmt: skip

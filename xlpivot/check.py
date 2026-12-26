@@ -107,11 +107,35 @@ def _targets(z: _Archive, part: str) -> dict[str, tuple[str, str]]:
 
 
 def check(path: str | os.PathLike[str]) -> CheckReport:
-    """Report each pivot's name, source and location, and whether its stored values are current.
+    """Report whether the values stored in each pivot are current.
 
-    The stored values are the numbers in the cells. They are compared with a fresh calculation
-    from the source data. A pivot built in a layout xlpivot cannot calculate is listed as
-    "not checked", with the reason.
+    The stored values are the numbers in the pivot's cells. They are compared with a fresh
+    calculation from the source data. A pivot in a shape xlpivot cannot calculate is listed as
+    "not checked", with the reason. The file is only read, never changed.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        The .xlsx file to check.
+
+    Returns
+    -------
+    CheckReport
+        ``path`` and one ``PivotReport`` per pivot (``name``, ``sheet``, ``location``, ``source``,
+        ``status``, ``differences`` and ``notes``). ``status`` is ``"current"``, ``"stale"`` or
+        ``"not checked"``. ``ok`` is True when every pivot is current. ``print(report)`` gives a
+        readable summary.
+
+    Raises
+    ------
+    PivotFileError
+        The file cannot be read as an .xlsx workbook.
+
+    Examples
+    --------
+    >>> report = xlpivot.check("report.xlsx")  # doctest: +SKIP
+    >>> report.ok  # doctest: +SKIP
+    True
     """
     path = os.fspath(path)
     reports: list[PivotReport] = []
@@ -294,7 +318,15 @@ def _check_one(
         for j, expected in enumerate(line):
             actual = ws.cell(r0 + i, c0 + j).value
             found_any = found_any or actual is not None
-            if not _same(actual, expected):
+            legacy = (
+                spec.layout != "compact"
+                and i < layout.first_data_row
+                and (
+                    actual in ("Row Labels", "Column Labels")
+                    or (actual is None and expected == "Values")
+                )
+            )  # header captions written by xlpivot before 0.13
+            if not legacy and not _same(actual, expected):
                 where = f"{get_column_letter(c0 + j)}{r0 + i}"
                 report.differences.append(
                     f"{where}: stored {_show(actual)}, source gives {_show(expected)}."

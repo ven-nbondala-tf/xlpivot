@@ -34,7 +34,7 @@ xlpivot = "xlpivot.cli:main"
 [project.urls]
 Homepage = "https://github.com/ven-nbondala-tf/xlpivot"
 Source = "https://github.com/ven-nbondala-tf/xlpivot"
-Documentation = "https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md"
+Documentation = "https://github.com/ven-nbondala-tf/xlpivot#readme"
 Issues = "https://github.com/ven-nbondala-tf/xlpivot/issues"
 Changelog = "https://github.com/ven-nbondala-tf/xlpivot/blob/main/CHANGELOG.md"
 

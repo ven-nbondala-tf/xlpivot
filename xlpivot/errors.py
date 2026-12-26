@@ -22,9 +22,12 @@ class UnsupportedPivotFeature(PivotError):
     and names the feature instead.
     """
 
-    def __init__(self, feature: str, hint: str = "", permanent: bool = False) -> None:
+    def __init__(
+        self, feature: str, hint: str = "", permanent: bool = False, message: str | None = None
+    ) -> None:
         self.feature = feature
         # "yet" only for things on the roadmap. Permanent refusals are plain statements.
+        custom = message
         message = (
             f"xlpivot does not support {feature}."
             if permanent
@@ -32,7 +35,7 @@ class UnsupportedPivotFeature(PivotError):
         )
         if hint:
             message = f"{message} {hint}"
-        super().__init__(message)
+        super().__init__(message if custom is None else custom)
 
 
 class RefreshRefused(UnsupportedPivotFeature):

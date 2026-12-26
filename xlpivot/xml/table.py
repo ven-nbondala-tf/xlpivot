@@ -79,6 +79,10 @@ def table_xml(
         for f in (*spec.rows, *spec.columns)
     }
     fields = []
+    # Outside the compact layout Excel flags every field, on an axis or not, as not compact.
+    form_flags = ""
+    if spec.layout != "compact":
+        form_flags = ' compact="0"' + (' outline="0"' if spec.layout == "tabular" else "")
     for i, (name, column, kinds) in enumerate(
         zip(source.headers, source.columns, source.kinds, strict=True)
     ):
@@ -90,10 +94,7 @@ def table_xml(
         if name in axis:
             if "d" in kinds:
                 attrs += f' numFmtId="{source.numfmt_ids[i] if source.numfmt_ids else 14}"'
-            if spec.layout != "compact" and name in spec.rows:
-                attrs += ' compact="0"'
-                if spec.layout == "tabular":
-                    attrs += ' outline="0"'
+            attrs += form_flags
             attrs += ' showAll="0"'
             chosen = spec.sort_of(name)
             if chosen is not None:
@@ -137,7 +138,7 @@ def table_xml(
                 f'<pivotField numFmtId="{date_fmt}" showAll="0">{_items(column)}</pivotField>'
             )
         else:
-            fields.append(f'<pivotField{attrs} showAll="0"/>')
+            fields.append(f'<pivotField{attrs}{form_flags} showAll="0"/>')
 
     n_vals = len(spec.values)
     pos = {
@@ -175,6 +176,14 @@ def table_xml(
             while shared < len(xs) - 1 and xs[shared] == (previous_leaf + (-1,) * 9)[shared]:
                 shared += 1
             row_items.append(_i(*xs[shared:], level=shared))
+            previous_leaf = xs
+        elif entry.kind == "value" and spec.layout == "tabular":
+            # Tabular lists the whole path, Values index included, sharing what the row above has.
+            xs = (*(pos[f][v] for f, v in zip(spec.rows, entry.key, strict=True)), entry.k)
+            shared = 0
+            while shared < len(xs) - 1 and xs[shared] == (previous_leaf + (-1,) * 9)[shared]:
+                shared += 1
+            row_items.append(_i(*xs[shared:], level=shared, data=entry.k))
             previous_leaf = xs
         else:
             row_items.append(_i(entry.k, level=len(spec.rows), data=entry.k))
@@ -264,9 +273,9 @@ def table_xml(
     if spec.layout == "compact":
         form = ' indent="0" outline="1" outlineData="1"'
     elif spec.layout == "outline":
-        form = ' indent="0" compact="0" outline="1" outlineData="1"'
+        form = ' indent="0" compact="0" outline="1" outlineData="1" compactData="0"'
     else:
-        form = ' indent="0" compact="0" outlineData="1"'
+        form = ' indent="0" compact="0" compactData="0"'
     if spec.classic:
         form += ' gridDropZones="1"'
     xml = (

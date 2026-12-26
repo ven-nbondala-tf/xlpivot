@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0 - 2026-12-25
+
+Changed
+
+- The outline, tabular and classic layouts were compared with 56 pivots Excel for Mac built itself, and now match them cell for cell and in the pivot definition. Three things changed to match Excel: the header cells show the field names instead of "Row Labels" and "Column Labels" (the column field names run across the top row, followed by `Values` when several values share the columns), every pivot field carries `compact="0"` (and `outline="0"` in tabular), and the pivot element carries `compactData="0"` without `outlineData` in tabular and classic. Files written by earlier versions still check as current and refresh unchanged.
+- `values_on_rows` works in the outline, tabular and classic layouts, for the shapes the references cover: exactly two value fields, at most one column field, no filter field, and no sorting or `show_values_as`.
+- The classic layout works with several values and no column field.
+- A text target such as `"Summary!A3"` creates the sheet when it does not exist, after the source sheet.
+- A grouped date field that pushes the row or column fields over the limit gets a message that names the fields the grouping created.
+- The refusal message of `refresh` for files with charts, slicers or macros points to `refresh_on_open=True`.
+- `add`, `from_dataframe`, `save`, `refresh` and `check` have complete docstrings, and a test fails when a parameter is missing from its docstring.
+- The README has an "On Databricks" section, and the PyPI documentation link points to the README.
+
+
 ## 0.12.0 - 2026-12-25
 
 Added
