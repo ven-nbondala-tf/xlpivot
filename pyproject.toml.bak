@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xlpivot"
+dynamic = ["version"]
+description = "Add native, interactive Excel pivot tables to workbooks built with openpyxl."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Nagaraju Bondala" }]
+keywords = ["excel", "pivot", "pivot-table", "openpyxl", "xlsx", "pandas", "spreadsheet", "report", "pivottable"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business :: Financial :: Spreadsheet",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Financial and Insurance Industry",
+]
+dependencies = ["openpyxl>=3.1,<3.2"]
+
+[project.scripts]
+xlpivot = "xlpivot.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ven-nbondala-tf/xlpivot"
+Source = "https://github.com/ven-nbondala-tf/xlpivot"
+Documentation = "https://github.com/ven-nbondala-tf/xlpivot#readme"
+Issues = "https://github.com/ven-nbondala-tf/xlpivot/issues"
+Changelog = "https://github.com/ven-nbondala-tf/xlpivot/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+images = ["pillow"]
+dev = ["pillow", "pytest", "pytest-cov", "ruff", "mypy", "pandas", "lxml", "build", "twine", "hypothesis"]
+
+[tool.setuptools.dynamic]
+version = { attr = "xlpivot.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["xlpivot*"]
+
+[tool.setuptools.package-data]
+xlpivot = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["_local"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/audit_support.py" = ["E501"]  # the tables of random options and bad inputs stay on one line
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+ignore_missing_imports = true
+exclude = ["tests/", "examples/", "_local/"]
+
+[tool.coverage.run]
+source = ["xlpivot"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

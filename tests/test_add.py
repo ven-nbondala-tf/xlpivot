@@ -530,3 +530,30 @@ def test_a_target_that_is_not_a_cell_says_how_to_create_the_sheet():
         xlpivot.add(
             workbook()["Data"], target=5, rows=["Region"], values={"Revenue": "sum"}, name="P"
         )
+
+
+def test_a_refused_request_does_not_leave_the_new_sheet_behind():
+    wb = workbook()
+    before = list(wb.sheetnames)
+    with pytest.raises(PivotValidationError, match="NoSuchField"):
+        xlpivot.add(
+            wb["Data"], target="New2!A3", name="P", rows=["NoSuchField"], values={"Revenue": "sum"}
+        )
+    assert wb.sheetnames == before
+
+
+@pytest.mark.parametrize("cell", ["ZZZ9999999", "A0", "XFE1", "A1048577"])
+def test_a_cell_outside_the_sheet_is_a_validation_error_and_creates_no_sheet(cell):
+    wb = workbook()
+    before = list(wb.sheetnames)
+    with pytest.raises(PivotValidationError, match="outside the sheet"):
+        xlpivot.add(
+            wb["Data"], target=f"New!{cell}", name="P", rows=["Region"], values={"Revenue": "sum"}
+        )
+    assert wb.sheetnames == before
+
+
+def test_the_new_sheet_stays_when_the_request_works():
+    wb = workbook()
+    xlpivot.add(wb["Data"], target="New!A3", name="P", rows=["Region"], values={"Revenue": "sum"})
+    assert wb.sheetnames.index("New") == wb.sheetnames.index("Data") + 1

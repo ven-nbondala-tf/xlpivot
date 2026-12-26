@@ -314,6 +314,7 @@ def _check_one(
         report.differences.append(f"The pivot area should be {want}, the file says {ref}.")
     ws = values[sheet]
     found_any = False
+    heads = {*spec.rows, *spec.columns, "Values", "Total"}
     for i, line in enumerate(layout.grid):
         for j, expected in enumerate(line):
             actual = ws.cell(r0 + i, c0 + j).value
@@ -323,9 +324,9 @@ def _check_one(
                 and i < layout.first_data_row
                 and (
                     actual in ("Row Labels", "Column Labels")
-                    or (actual is None and expected == "Values")
+                    or (actual is None and expected in heads)
                 )
-            )  # header captions written by xlpivot before 0.13
+            )  # header captions written by xlpivot before 0.13 are cosmetic
             if not legacy and not _same(actual, expected):
                 where = f"{get_column_letter(c0 + j)}{r0 + i}"
                 report.differences.append(
