@@ -250,9 +250,25 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     # Rows
     layout_name = spec.layout
     n_lab = n_rows if layout_name != "compact" and n_rows else 1
+    values_col = layout_name != "compact" and spec.values_on_rows  # Values is a label column too
+    if values_col:
+        n_lab += 1
     # With the values on rows Excel always lists the subtotals after the group.
     bottom = layout_name == "tabular" or spec.subtotal_position == "bottom" or spec.values_on_rows
     col_vals = 1 if spec.values_on_rows else n_vals  # value fields that repeat across columns
+
+    def value_labels(key: tuple[Any, ...], k: int, first: bool) -> tuple[Any, ...]:
+        """Label cells of one value row when Values is a label column of its own."""
+        line: list[Any] = [None] * n_lab
+        before = last_leaf[0]
+        for d, value in enumerate(key):
+            same = before is not None and key[: d + 1] == before[: d + 1]
+            if spec.repeat_labels or (first and layout_name == "tabular" and not same):
+                line[d] = label(value)
+        if first:
+            last_leaf[0] = key
+        line[n_lab - 1] = spec.caption(k)
+        return tuple(line)
 
     def labels_at(col: int, text: Any, ancestors: tuple[Any, ...] = ()) -> tuple[Any, ...]:
         line: list[Any] = [None] * n_lab
@@ -286,6 +302,16 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             col = depth if layout_name == "outline" else 0
             for item in children(prefix):
                 key = (*prefix, item)
+                if depth == n_rows - 1 and values_col:
+                    if layout_name != "tabular":
+                        rows.append(
+                            RowEntry("item", key, False, labels=labels_at(col, label(item), prefix))
+                        )
+                    for k in range(n_vals):
+                        rows.append(
+                            RowEntry("value", key, True, k, labels=value_labels(key, k, k == 0))
+                        )
+                    continue
                 if depth == n_rows - 1:
                     if layout_name == "tabular":
                         lab: list[Any] = [None] * n_lab
@@ -324,8 +350,9 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
                 if on and bottom and spec.values_on_rows:
                     for k in range(n_vals):
                         text = f"{title(spec.rows[depth], item)} {spec.caption(k)}"
+                        at = depth if layout_name == "tabular" else col
                         rows.append(
-                            RowEntry("subtotal", key, True, k, labels=labels_at(col, text, prefix))
+                            RowEntry("subtotal", key, True, k, labels=labels_at(at, text, prefix))
                         )
                 elif on and bottom:
                     text = f"{title(spec.rows[depth], item)} Total"
@@ -368,19 +395,31 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
 
     grid: list[list[Any]] = []
     levels = n_cols + (1 if col_vals > 1 else 0)
-    names = [spec.row_header, *spec.rows[1:n_lab]] if n_rows else [spec.row_header]
+    # Outline and tabular layouts head every label column with its field name. Only the compact
+    # layout has the single "Row Labels" column, and only it can carry a custom caption.
+    first = spec.rows[0] if layout_name != "compact" and n_rows else spec.row_header
+    names = [first, *spec.rows[1 : n_lab - values_col]] if n_rows else [spec.row_header]
+    if values_col and n_rows:
+        names.append("Values")
     classic_flat = spec.classic and n_cols == 0 and not spec.values_on_rows
     if n_cols == 0:
         if spec.values_on_rows:
-            grid.append([*names, None])
-        elif classic_flat:
+            grid.append([*names, "Total" if spec.classic else None])
+        elif classic_flat and n_vals > 1:  # a Values heading above the value captions
             top: list[Any] = [None] * width
+            top[n_lab] = "Values"
+            grid.append(top)
+            grid.append([*names] + [spec.caption(k) for k in range(n_vals)])
+        elif classic_flat:
+            top = [None] * width
             top[0] = spec.caption(0) if n_rows else None
             grid.append(top)
             grid.append([*names, "Total"])
         else:
             grid.append([*names] + [spec.caption(k) for k in range(n_vals)])
-        if classic_flat:
+        if classic_flat and n_vals > 1:
+            first_header_row, first_data_row = 1, 2
+        elif classic_flat:
             first_header_row = first_data_row = 2
         else:
             first_header_row = 1 if n_vals == 1 or spec.values_on_rows else 0
@@ -389,7 +428,12 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         head: list[list[Any]] = [[None] * width for _ in range(levels + 1)]
         if col_vals == 1 and n_rows and not spec.values_on_rows:
             head[0][0] = spec.caption(0)
-        head[0][n_lab] = spec.column_header
+        if layout_name == "compact":
+            head[0][n_lab] = spec.column_header
+        else:  # field names across the top, then Values when several values share the columns
+            heads = [*spec.columns, *(["Values"] if col_vals > 1 else [])]
+            for j, text in enumerate(heads[: width - n_lab]):
+                head[0][n_lab + j] = text
         if n_rows:
             head[levels][:n_lab] = names
         previous_col: tuple[Any, ...] | None = None
@@ -415,7 +459,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
     value_cells: dict[tuple[int, int], int] = {}
     for entry in rows:
         r = len(grid)
-        if entry.kind == "value":
+        if entry.kind == "value" and not entry.labels:
             line: list[Any] = [spec.caption(entry.k)]
         elif entry.kind == "grand":
             text = (

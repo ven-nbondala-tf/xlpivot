@@ -227,7 +227,30 @@ def _expand_group(
             out.extend(names if f == field else [f])
         return out
 
-    return swap(rows), swap(columns), (field, chosen)
+    new_rows, new_columns = swap(rows), swap(columns)
+    for axis, before, after, limit in (
+        ("row", rows, new_rows, 3),
+        ("column", columns, new_columns, 2),
+    ):
+        if len(after) > limit:
+            others = [f for f in before if f != field] or ["another field"]
+            words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+            shown = [lv.capitalize() for lv in outer_first(chosen)]
+            made = ", ".join(shown)
+            flat = ", ".join(
+                shown_name for f in before for shown_name in (shown if f == field else [f])
+            )
+            raise UnsupportedPivotFeature(
+                f"more than {words[limit]} {axis} fields",
+                message=(
+                    f"group_dates turns {field!r} into {words.get(len(chosen), len(chosen))} "
+                    f"fields ({made}), so the {axis}s have {words.get(len(after), len(after))} "
+                    f"fields: {flat}. xlpivot supports at most {words[limit]} {axis} fields. "
+                    f"Use fewer levels or move {others[0]!r} to the "
+                    f"{'columns' if axis == 'row' else 'rows'}."
+                ),
+            )
+    return new_rows, new_columns, (field, chosen)
 
 
 def _shows(request: Any, pairs: list[tuple[str, str]]) -> list[str | None]:
@@ -284,19 +307,16 @@ def check_layout(
             "values_on_rows with no row field or with one value field",
             "Use values_on_rows with at least one row field and two or more value fields.",
         )
-    if layout != "compact" and values_on_rows:
-        raise UnsupportedPivotFeature(
-            "values_on_rows with the outline or tabular layout",
-            "Use values_on_rows with the compact layout.",
-        )
     if classic and not rows:
         raise UnsupportedPivotFeature(
             "the classic layout without a row field", "Use at least one row field."
         )
-    if classic and not columns and n_values > 1:
+    if values_on_rows and layout != "compact" and (len(columns) > 1 or n_values != 2 or filters):
         raise UnsupportedPivotFeature(
-            "the classic layout with several values and no column field",
-            "Use one value field, or add a column field.",
+            "values_on_rows with the outline, tabular or classic layout, with more than one "
+            "column field, a filter field, or other than two value fields",
+            "Use two value fields, at most one column field and no filter field, or use the "
+            "compact layout.",
         )
     if not rows and (not columns or n_values > 1):
         raise UnsupportedPivotFeature(
@@ -554,6 +574,12 @@ def build_spec(
     ):
         raise UnsupportedPivotFeature("sorting a grouped date field")
     shows = _shows(show_values_as, pairs)
+    if values_on_rows and layout != "compact" and (any(shows) or sorts):
+        raise UnsupportedPivotFeature(
+            "values_on_rows with the outline, tabular or classic layout together with "
+            "show_values_as or sorting",
+            "Use the compact layout for these.",
+        )
     if any(shows) and any(by_value for _, _, by_value in sorts):
         raise UnsupportedPivotFeature(
             "sorting by value together with show_values_as",

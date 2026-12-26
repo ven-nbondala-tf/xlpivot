@@ -18,11 +18,11 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from xlpivot.compute import DIV_ZERO, compute
+from xlpivot.compute import DIV_ZERO, Layout, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.grouping import apply_group
-from xlpivot.model import DEFAULT_STYLE, build_spec, check_flag
-from xlpivot.source import read_source
+from xlpivot.model import DEFAULT_STYLE, PivotSpec, build_spec, check_flag
+from xlpivot.source import Source, read_source
 from xlpivot.xml.package import CachePart, TablePart
 
 MAX_ROW = 1_048_576
@@ -46,24 +46,34 @@ def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int]:
         return ws, target.row, target.column
     if isinstance(target, str) and "!" in target:
         if isinstance(source, Worksheet):
-            wb = source.parent
+            src_sheet = source
         elif isinstance(source, tuple) and source and isinstance(source[0], Worksheet):
-            wb = source[0].parent
+            src_sheet = source[0]
         else:
             raise PivotValidationError(
-                "Pass the target as a cell, for example wb['Summary']['A3']. "
-                "A text target such as 'Summary!A3' works when the source is a worksheet."
+                "Pass the target as a cell, for example wb['Summary']['A3'], after creating the "
+                "sheet with wb.create_sheet('Summary'). A text target such as 'Summary!A3' works "
+                "when the source is a worksheet."
             )
+        wb = src_sheet.parent
         sheet, ref = target.rsplit("!", 1)
         sheet = sheet.strip("'").replace("''", "'") if sheet.startswith("'") else sheet
-        if sheet not in wb.sheetnames:
-            raise PivotValidationError(f"The workbook has no sheet named {sheet!r}.")
         clean = ref.replace("$", "")
         if not re.fullmatch(r"[A-Za-z]{1,3}\d+", clean):
             raise PivotValidationError(f"{ref!r} is not a single cell such as 'A3'.")
+        if sheet not in wb.sheetnames:
+            # A text target names a sheet that does not exist yet: add it after the source sheet.
+            try:
+                wb.create_sheet(sheet, wb.index(src_sheet) + 1)
+            except ValueError as exc:
+                raise PivotValidationError(f"Cannot create the sheet {sheet!r}: {exc}") from None
         cell = wb[sheet][clean.upper()]
         return wb[sheet], cell.row, cell.column
-    raise PivotValidationError("The target must be a cell, for example wb['Summary']['A3'].")
+    raise PivotValidationError(
+        "The target must be a cell, for example wb['Summary']['A3'] (create the sheet first with "
+        "wb.create_sheet('Summary')), or text such as 'Summary!A3', which creates the sheet "
+        "when it is missing."
+    )
 
 
 def _numfmt_id(wb: Workbook, fmt: str) -> int:
@@ -123,11 +133,114 @@ def add(
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
 ) -> PivotInfo:
-    """Add a pivot table to a workbook.
+    """Add a native Excel pivot table to a workbook.
 
-    ``source`` is a worksheet (its used range), a ``(worksheet, "A1:F13")`` pair, a string like
-    ``"Data!A1:F13"``, or the name of an Excel table. ``target`` is the top-left cell of the
-    pivot. The request is checked before anything is written to the workbook.
+    The request is checked before anything is written. If it is refused, the workbook is left as
+    it was. The pivot's cells are filled with the values Excel shows, so the file reads the same
+    before and after Excel refreshes it.
+
+    Parameters
+    ----------
+    source : Worksheet, (Worksheet, str), str
+        The source data, with one header row. A worksheet uses its used range. A
+        ``(worksheet, "A1:F13")`` pair or the text ``"Data!A1:F13"`` names a range. The name of an
+        Excel table uses that table. Header names must be text and unique, ignoring case.
+    target : Cell or str
+        The top-left cell of the pivot, such as ``wb["Summary"]["A3"]``. Text such as
+        ``"Summary!A3"`` also works when ``source`` is a worksheet or a ``(worksheet, range)``
+        pair. If that sheet does not exist, it is created after the source sheet. With a Cell,
+        create the sheet first with ``wb.create_sheet("Summary")``. Leave one row above the pivot
+        for each filter field, plus one empty row.
+    rows : sequence of str
+        Row fields, outermost first. At most three. Empty only with one column field and one
+        value field.
+    columns : sequence of str, default ()
+        Column fields, outermost first. At most two.
+    values : dict or sequence
+        The value fields, at most four. A dict maps a field to an aggregation
+        (``{"Revenue": "sum"}``), or to ``(aggregation, format)``. A list of
+        ``(field, aggregation)`` or ``(field, aggregation, format)`` tuples lets one field appear
+        twice. Aggregations are ``"sum"``, ``"count"``, ``"average"``, ``"min"`` and ``"max"``.
+        A format is ``"currency"``, ``"number"``, ``"number2"``, ``"percent"``, an Excel format
+        string, or a dict ``{"number_format": "0.000"}``.
+    filters : sequence of str, default ()
+        Filter (page) fields, shown above the pivot with "(All)" selected. At most two.
+    name : str
+        The pivot table's name. Text without control characters. It must be unique in the
+        workbook.
+    grand_total_row : bool, default True
+        Show the grand total row at the bottom.
+    grand_total_column : bool, default True
+        Show the grand total column at the right.
+    subtotals : bool or dict, default True
+        ``False`` turns the subtotals off for every row and column field. A dict such as
+        ``{"Quarter": False}`` turns them off per field. The innermost field has no subtotal.
+    values_on_rows : bool, default False
+        Put the value names on the rows instead of the columns. Needs a row field and at least two
+        value fields. In the outline, tabular and classic layouts it needs exactly two value
+        fields, at most one column field and no filter, sorting or ``show_values_as``.
+    layout : str, default "compact"
+        ``"compact"``, ``"outline"`` or ``"tabular"``, in any case.
+    classic : bool, default False
+        Use Excel's classic layout (drop zones in the grid). It implies the tabular layout.
+    repeat_item_labels : bool, default False
+        Repeat every item label on each row. Needs the outline or tabular layout.
+    subtotal_position : str or None, default None
+        ``"top"`` or ``"bottom"``. ``None`` means top, and bottom for the tabular layout, which
+        cannot put subtotals at the top.
+    subtotal_function : str, default "default"
+        Only ``"default"`` is accepted: subtotals follow the value's own aggregation.
+    style : str, default "PivotStyleLight16"
+        A built-in style name such as ``"PivotStyleMedium9"`` (Light, Medium or Dark, 1 to 28).
+    currency_symbol : str, default "$"
+        The symbol the ``"currency"`` format uses.
+    row_header_caption : str or None, default None
+        The heading of the row column, instead of "Row Labels". Compact layout only.
+    column_header_caption : str or None, default None
+        The heading of the column area, instead of "Column Labels". Compact layout only.
+    refresh_on_open : bool, default False
+        Ask Excel to refresh the pivot when the file opens. Without it, Excel shows the stored
+        values until someone refreshes.
+    sort : dict or None, default None
+        Sort a row or column field by name: ``{"Region": "descending"}``. Values are
+        ``"ascending"`` or ``"descending"``.
+    sort_by_value : dict or None, default None
+        Sort the one row field by its totals: ``{"Region": "descending"}``. Needs one row field,
+        no column field and one value field.
+    show_values_as : dict or None, default None
+        Show a value as a share of a total: ``{"Revenue": "percent_of_total"}``. The options are
+        ``"percent_of_total"``, ``"percent_of_column"`` and ``"percent_of_row"``. Name a field
+        used twice as the pair ``("Revenue", "sum")``.
+    group_dates : dict or None, default None
+        Group one date field by ``"years"``, ``"quarters"`` and ``"months"``:
+        ``{"Date": ["years", "months"]}``. Compact layout, date as a row or column field, whole
+        days with no blanks.
+
+    Returns
+    -------
+    PivotInfo
+        ``name``, ``sheet`` and ``location`` (such as ``"A3:C12"``) of the new pivot.
+
+    Raises
+    ------
+    PivotValidationError
+        The request is wrong: an unknown field, a bad option value, a target that overlaps the
+        source or does not fit on the sheet.
+    UnsupportedPivotFeature
+        The request is valid Excel but xlpivot does not write it yet, such as a fifth value
+        field or the Product aggregation.
+
+    Examples
+    --------
+    >>> xlpivot.add(
+    ...     wb["Data"],
+    ...     target=wb["Summary"]["A3"],
+    ...     rows=["Region"],
+    ...     columns=["Quarter"],
+    ...     values={"Revenue": "sum"},
+    ...     name="RevenueByRegion",
+    ... )  # doctest: +SKIP
+    PivotInfo(name='RevenueByRegion', sheet='Summary', location='A3:D8')
     """
     refresh_on_open = check_flag("refresh_on_open", refresh_on_open)
     spec = build_spec(
@@ -235,6 +348,33 @@ def add(
         level_of = snapshot.group_level(field)
         cache.axis_fields.setdefault(snapshot.group.field if level_of else field, None)
 
+    _write_cells(ws, spec, snapshot, laid, (top, row0, col0))
+
+    format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
+    for (i, j), k in laid.value_cells.items():
+        fmt = spec.formats[k]
+        if fmt is not None:
+            ws.cell(row0 + i, col0 + j).number_format = fmt
+
+    ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
+    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
+    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
+
+
+def _write_cells(
+    ws: Worksheet,
+    spec: PivotSpec,
+    snapshot: Source,
+    laid: Layout,
+    origin: tuple[int, int, int],
+) -> None:
+    """Write the grid and the page filter cells.
+
+    This is a function of its own so that the loops over every cell sit in a small code object.
+    On Python 3.12, line tracing (coverage) costs more per line inside a function with a long
+    docstring, and the loop runs once per cell.
+    """
+    top, row0, col0 = origin
     for i, line in enumerate(laid.grid):
         for j, value in enumerate(line):
             if value is not None:
@@ -259,16 +399,6 @@ def add(
             if isinstance(value, str):
                 page_cell.data_type = "s"
 
-    format_ids = tuple(None if f is None else _numfmt_id(wb, f) for f in spec.formats)
-    for (i, j), k in laid.value_cells.items():
-        fmt = spec.formats[k]
-        if fmt is not None:
-            ws.cell(row0 + i, col0 + j).number_format = fmt
-
-    ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
-    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
-    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
-
 
 def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     """Save through a temporary local file, then copy it to ``path``.
@@ -287,10 +417,34 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
 
 
 def save(workbook: Workbook, path: str | os.PathLike[str]) -> None:
-    """Save the workbook with its pivots to ``path``.
+    """Save the workbook, with its pivots, to ``path``.
 
     The file is written to a temporary local file first and then copied, so ``path`` can be a
-    Unity Catalog volume (``/Volumes/...``) or another location that cannot seek.
+    Unity Catalog volume (``/Volumes/...``) or another location that cannot seek. Saving an
+    .xlsx directly to a volume fails with ``OSError: [Errno 5]``.
+
+    Parameters
+    ----------
+    workbook : openpyxl.Workbook
+        The workbook that ``add`` wrote pivots to.
+    path : str or os.PathLike
+        The file to write, such as ``"report.xlsx"`` or
+        ``"/Volumes/<catalog>/<schema>/<volume>/report.xlsx"``. An existing file is replaced.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    PivotValidationError
+        ``workbook`` is not an openpyxl ``Workbook``.
+    OSError
+        The destination cannot be written.
+
+    Examples
+    --------
+    >>> xlpivot.save(wb, "report.xlsx")  # doctest: +SKIP
     """
     if not isinstance(workbook, Workbook):
         raise PivotValidationError(

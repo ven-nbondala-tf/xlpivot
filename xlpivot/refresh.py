@@ -86,17 +86,49 @@ def refresh(
     *,
     extend_source: bool = True,
 ) -> RefreshReport:
-    """Recalculate every xlpivot pivot in ``path`` from its current source.
+    """Recalculate every xlpivot pivot in a file from its current source data.
 
     The cache and the cell values are written again, and the pivot is resized when the source
-    grew. ``out`` is the file to write, ``path`` itself when it is left out. A worksheet source
-    grows down to the last row of the block of data that starts at its header, unless
-    ``extend_source=False``. A table source follows the table. A pivot that xlpivot cannot model,
-    or that would grow into cells that hold values, is left as it is and reported as
-    "not refreshed", with the reason.
+    grew. A pivot that xlpivot cannot model, or that would grow into cells that hold values, is
+    left as it is and reported as "not refreshed", with the reason.
 
     The file is rewritten with openpyxl. A file with charts, slicers, macros, links to other
-    workbooks or formulas is refused, because openpyxl would drop or change them.
+    workbooks, formulas or images (without Pillow) is refused with ``RefreshRefused``, because
+    openpyxl would drop or change them. Nothing is changed in that case. Use
+    ``refresh_on_open=True`` in ``add`` for such files, so Excel refreshes the pivot when the file
+    opens.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        The .xlsx file to refresh.
+    out : str or os.PathLike or None, default None
+        The file to write. ``None`` writes ``path`` itself. The folder must exist.
+    extend_source : bool, default True
+        Let a worksheet source grow down to the last row of the block of data that starts at its
+        header. A table source always follows the table. ``False`` keeps the source range.
+
+    Returns
+    -------
+    RefreshReport
+        ``path``, ``out`` and one ``PivotRefresh`` per pivot (``name``, ``sheet``, ``before``,
+        ``after``, ``status`` and ``notes``). ``ok`` is True when every pivot was refreshed.
+
+    Raises
+    ------
+    RefreshRefused
+        The file holds something the rewrite would damage.
+    PivotFileError
+        The file cannot be read as an .xlsx workbook.
+    PivotValidationError
+        ``out`` is a folder or its folder does not exist.
+
+    Examples
+    --------
+    >>> report = xlpivot.refresh("report.xlsx")  # doctest: +SKIP
+    >>> print(report)  # doctest: +SKIP
+    report.xlsx -> report.xlsx
+      RevenueByRegion (Summary!A3:D8): refreshed
     """
     src = os.fspath(path)
     dest = os.fspath(out) if out is not None else src
@@ -166,6 +198,12 @@ def _save_keeping_images(wb: Any, src: str, dest: str) -> None:
         os.unlink(tmp)
 
 
+_OPEN_HINT = (
+    "To keep the numbers current, add the pivot with refresh_on_open=True so Excel refreshes it "
+    "when the file opens, or refresh it in Excel."
+)
+
+
 def _sentence(text: str) -> str:
     """A note starts with a capital letter and ends with a full stop."""
     text = text[:1].upper() + text[1:]
@@ -178,7 +216,7 @@ def _refuse_unsafe(z: _Archive) -> None:
         if any(n.startswith(prefix) for n in names):
             raise RefreshRefused(
                 f"The file holds {what}, which openpyxl would drop when it rewrites the file. "
-                "Nothing was changed."
+                f"{_OPEN_HINT} Nothing was changed."
             )
     if any(n.startswith("xl/media/") for n in names) and not _keeps_images():
         raise RefreshRefused(
@@ -190,7 +228,7 @@ def _refuse_unsafe(z: _Archive) -> None:
         if n.startswith("xl/drawings/drawing") and n.endswith(".xml") and _SHAPES.search(z.read(n)):
             raise RefreshRefused(
                 "The file holds charts or shapes, which openpyxl would drop when it rewrites "
-                "the file. Nothing was changed."
+                f"the file. {_OPEN_HINT} Nothing was changed."
             )
         if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"):
             if re.search(rb"<f[ >/]", z.read(n)):

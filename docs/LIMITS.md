@@ -22,7 +22,7 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 |---|---|---|---|
 | 1 to 3 | 0 to 2 | 1 to 4 | In every layout. |
 | 0 | 1 or 2 | 1 | No row field needs a column field and one value. |
-| 1 to 3 | 0 to 2 | 2 to 4 | `values_on_rows=True`, compact layout only. Subtotals of outer row fields always list after their group, one row per value, whatever `subtotal_position` says, as in Excel. |
+| 1 to 3 | 0 to 2 | 2 to 4 | `values_on_rows=True`, compact layout. In the outline, tabular and classic layouts: exactly 2 values, at most 1 column field, no filter, sorting or `show_values_as`. Subtotals of outer row fields always list after their group, one row per value, whatever `subtotal_position` says, as in Excel. |
 
 Anything else raises `UnsupportedPivotFeature`.
 
@@ -40,13 +40,14 @@ Three kinds of check exist. A means Excel for Mac 16.110.2, driven by automation
 | Subtotals off, per row or column field | Excel refreshed 10 files and changed no cell | yes | |
 | Number formats | Excel built the pivot and the styles entry, and kept the format after a refresh | | |
 | Header captions | Excel built the pivot, and a refresh changed no cell | | |
-| Outline, tabular, classic layouts | Excel refreshed files in 9 shapes and 7 modes. The grids it drew equal what xlpivot writes. | yes | The layout XML was not compared with an Excel-written file |
-| Subtotal position bottom | as above | yes | |
+| Outline, tabular, classic layouts | Compared with Excel-written XML: cells and pivot definition equal 56 pivots Excel built (12 shapes in each layout, 8 more with values on rows). Excel refreshed 70 files xlpivot wrote and changed no cell. | yes | |
+| Subtotal position bottom, top in outline | as above | yes | |
 | Repeated item labels | as above | yes | |
+| Values on rows in outline, tabular, classic | as above, 2 values, 0 or 1 column field | | |
 | `refresh` | Excel refreshed 14 files that `refresh` had written (12 layouts and options, a table, a filter) and changed no cell | yes, three shapes after a source grew | |
 | `Decimal` | not applicable, it becomes a float before anything is written | | |
 
-For the outline, tabular and classic layouts, Excel for Mac cannot switch an existing pivot to that layout through AppleScript. The reference is Excel's own refresh of a file written by xlpivot: after the refresh, every cell must equal what xlpivot wrote. This proves Excel draws the layout xlpivot expects. It does not prove that the XML equals what Excel itself writes for a pivot built through its menus, so these options are marked as checked by the round trip only. In those layouts Excel writes "Row Labels" in the first header cell where a pivot built by hand shows the field name, and xlpivot writes what Excel writes after a refresh.
+Excel for Mac cannot create a pivot cache through AppleScript, so each of the 56 layout references starts from an Excel-made pivot over the same six fields. Excel widens its source to the 32 rows, and its item order is put in plain ascending order. Cache items are not compared, because the base pivot's order leaks into them. `createdVersion` and the namespace declarations are not copied (see docs/DECISIONS.md).
 
 Not checked anywhere: Excel on Windows, and the files listed for the by-eye check in the 0.2.0 release notes, because a repair message that does not block the file cannot be seen from automation.
 
@@ -56,8 +57,8 @@ These raise `UnsupportedPivotFeature`.
 
 - More than three row fields, more than two column fields, more than two filter fields, more than four value fields.
 - No row field with several value fields.
-- `values_on_rows` with one value field, with no row field, or in the outline, tabular and classic layouts.
-- The classic layout with no row field, or with several values and no column field.
+- `values_on_rows` with one value field, with no row field, or in the outline, tabular and classic layouts with other than two values, two column fields, a filter field, sorting or `show_values_as`.
+- The classic layout with no row field.
 - Subtotals at the top in the tabular layout. Excel does not offer it.
 - `subtotal_function` other than `"default"`.
 - Sorting by value for a pivot with more than one row field, a column field or several values, and sorting a filter field.

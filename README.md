@@ -89,6 +89,46 @@ The file is written to a temporary local file and then copied to `path`, so `pat
 
 The Spark DataFrame is collected to the driver, so it must fit in memory there. For a workbook with several pivots, build it with openpyxl and call `add` for each one.
 
+## On Databricks
+
+Build the pivot in a notebook, save it to a volume, and check the saved file:
+
+```python
+import xlpivot
+
+pdf = spark.table("<catalog>.<schema>.<table>").toPandas()  # Spark to pandas
+xlpivot.from_dataframe(
+  pdf,
+  "/Volumes/<catalog>/<schema>/<volume>/report.xlsx",
+  rows=["region"],
+  columns=["quarter"],
+  values={"revenue": ("sum", "currency")},
+)
+print(xlpivot.check("/Volumes/<catalog>/<schema>/<volume>/report.xlsx"))
+```
+
+- `toPandas()` collects the table on the driver, so aggregate or filter in Spark first when the table is large. `from_dataframe` also accepts a Spark DataFrame and calls `toPandas` itself.
+- Spark `DECIMAL` columns arrive in pandas as `Decimal` objects. xlpivot turns them into numbers, as described in [Decimal values](#decimal-values).
+- A volume does not allow the random writes that `Workbook.save` makes, so `wb.save("/Volumes/...")` fails with `OSError: [Errno 5]`. `from_dataframe` and `xlpivot.save(wb, path)` write to a local temporary file and copy it, so they work on a volume.
+- `xlpivot.check(path)` reads the saved file and reports `current` for each pivot whose stored numbers match the source. Use `help(xlpivot.add)` for every option.
+
+A workbook with several pivots is built with openpyxl and saved the same way:
+
+```python
+import openpyxl
+import xlpivot
+
+wb = openpyxl.Workbook()
+wb.active.title = "Data"
+# ... write the header row and the data to wb["Data"] ...
+xlpivot.add(
+  wb["Data"], target="Summary!A3", rows=["region"], values={"revenue": "sum"}, name="ByRegion"
+)
+xlpivot.save(wb, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx")
+```
+
+A text target such as `"Summary!A3"` creates the `Summary` sheet after the source sheet when it does not exist. With a cell target such as `wb["Summary"]["A3"]`, create the sheet first with `wb.create_sheet("Summary")`.
+
 ## Decimal values
 
 `decimal.Decimal` works wherever a number does: in source cells, in value fields, and as row, column and filter items. Spark DECIMAL columns arrive as `Decimal` through `collect()`, so you can write them straight into the Data sheet.
@@ -138,18 +178,19 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
     xlpivot.add(data, target=summary["A40"], name="Outline", layout="outline", repeat_item_labels=True, **pivot)
     xlpivot.add(data, target=summary["A60"], name="Captions", row_header_caption="Region", column_header_caption="Quarter", **pivot)
 
-- `classic=True` is the tabular layout with Excel's "Classic PivotTable layout" turned on. It needs at least one row field, and with no column field it needs one value field.
+- `classic=True` is the tabular layout with Excel's "Classic PivotTable layout" turned on. It needs at least one row field.
 - `repeat_item_labels=True` repeats item labels in the outline and tabular layouts.
 - Repeated labels are stored in an extension that openpyxl drops when it saves a file it loaded. Add every pivot before you re-save with openpyxl, or rebuild the workbook. `xlpivot.check` reports such a file as "not checked" and says why.
-- `row_header_caption` and `column_header_caption` replace "Row Labels" and "Column Labels".
-- In the outline and tabular layouts, each row field has its own column. Excel writes "Row Labels" in the first header cell, and xlpivot does the same.
+- `row_header_caption` and `column_header_caption` replace "Row Labels" and "Column Labels" in the compact layout.
+- In the outline, tabular and classic layouts, each row field has its own column, and the header cells show the field names (`Region`, `Product`), as Excel draws them. The column fields are named across the top row, followed by `Values` when several values share the columns.
+- `values_on_rows=True` works in the outline, tabular and classic layouts with exactly two value fields, at most one column field, and no filter field, sorting or `show_values_as`. The value names get their own `Values` column, as in Excel.
 
 ## Field combinations
 
 Every combination of these works, with each combination checked as described in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md):
 
 - 0 to 3 row fields, and 0 to 2 column fields. With no row field you need one column field and one value field.
-- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (two or more values, at least one row field, any column fields, compact layout).
+- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (two or more values and at least one row field in the compact layout, exactly two values in the other layouts).
 - Up to two filter fields, with any of the above.
 
 Anything else raises `UnsupportedPivotFeature` and names the combination.
@@ -324,12 +365,13 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.9: `values_on_rows` with several row fields and with column fields
 - 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
 - 0.12: group dates by years, quarters and months (`group_dates`)
+- 0.13: the outline, tabular and classic layouts compared with 56 pivots Excel for Mac built, `values_on_rows` in those layouts, a text target that creates its sheet, full docstrings
 
 **Next**
 
 - [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
-- [Values on rows in the outline, tabular and classic layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/17), needs Excel reference files
+- [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10), now common because grouped dates add one field per level
 - [Choose which items a filter field shows](https://github.com/ven-nbondala-tf/xlpivot/issues/43)
 - [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
 - [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
@@ -337,10 +379,9 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 
 **Later**
 
-- [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - [More "Show values as" options: parent totals, running totals, differences, rank and index](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
-- [Compare outline and tabular XML with a pivot Excel wrote](https://github.com/ven-nbondala-tf/xlpivot/issues/18)
+- [Refresh without rewriting the file](https://github.com/ven-nbondala-tf/xlpivot/issues/50), so charts, slicers and macros survive
 
 **Before 1.0**
 

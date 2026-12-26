@@ -48,14 +48,59 @@ def from_dataframe(
     target: str | None = None,
     **options: Any,
 ) -> PivotInfo:
-    """Write ``frame`` to a ``Data`` sheet, add one pivot on a ``Summary`` sheet and save.
+    """Write a DataFrame to a ``Data`` sheet, add one pivot on a ``Summary`` sheet and save.
 
-    ``frame`` is a pandas DataFrame, or a Spark DataFrame (it is collected with ``toPandas``).
-    ``rows``, ``columns``, ``values``, ``filters`` and ``options`` are the arguments of
-    ``xlpivot.add``. Dates with no time of day get the format ``yyyy-mm-dd``. Booleans stay
-    true/false cells. Missing values become empty cells. ``target`` is
-    the pivot's top-left cell. It defaults to ``A3``, one row lower for each filter after the
-    first. The file is saved through a temporary local file, so ``path`` can be a volume.
+    Dates with no time of day get the format ``yyyy-mm-dd``. Booleans stay true/false cells,
+    missing values become empty cells and ``Decimal`` values become numbers. The file is saved
+    through a temporary local file, so ``path`` can be a Unity Catalog volume.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame or pyspark.sql.DataFrame
+        The data. A Spark DataFrame is collected with ``toPandas`` and must fit in the driver's
+        memory. Column names must be text and unique, with no multi-level columns. At most
+        1,048,575 rows.
+    path : str or os.PathLike
+        The .xlsx file to write.
+    values : dict or sequence
+        The value fields, as in ``xlpivot.add``.
+    rows : sequence of str, default ()
+        Row fields, as in ``xlpivot.add``.
+    columns : sequence of str, default ()
+        Column fields, as in ``xlpivot.add``.
+    filters : sequence of str, default ()
+        Filter fields, as in ``xlpivot.add``.
+    name : str, default "Pivot"
+        The pivot table's name.
+    data_sheet : str, default "Data"
+        The name of the sheet that holds the data.
+    pivot_sheet : str, default "Summary"
+        The name of the sheet that holds the pivot. It must differ from ``data_sheet``.
+    target : str or None, default None
+        The pivot's top-left cell on ``pivot_sheet``, such as ``"B4"``. ``None`` means ``A3``,
+        one row lower for each filter after the first.
+    **options
+        Any other option of ``xlpivot.add``, such as ``layout`` or ``grand_total_row``.
+
+    Returns
+    -------
+    PivotInfo
+        ``name``, ``sheet`` and ``location`` of the pivot.
+
+    Raises
+    ------
+    PivotValidationError
+        The data or the request is wrong: duplicate column names, too many rows, a bad sheet
+        name or a bad option.
+    UnsupportedPivotFeature
+        The request is valid Excel but xlpivot does not write it yet.
+
+    Examples
+    --------
+    >>> xlpivot.from_dataframe(
+    ...     df, "report.xlsx", rows=["Region"], values={"Revenue": "sum"}
+    ... )  # doctest: +SKIP
+    PivotInfo(name='Pivot', sheet='Summary', location='A3:B8')
     """
     if hasattr(frame, "toPandas"):
         frame = frame.toPandas()

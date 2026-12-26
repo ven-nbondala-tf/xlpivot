@@ -422,13 +422,16 @@ def test_pivot_name_must_be_text_without_control_characters():
 def test_text_targets():
     wb = workbook()
     data = wb["Data"]
-    with pytest.raises(PivotValidationError, match="no sheet named 'Nope'"):
-        xlpivot.add(data, target="Nope!A3", rows=["Region"], values={"Revenue": "sum"}, name="P")
+    with pytest.raises(PivotValidationError, match="Cannot create the sheet"):
+        xlpivot.add(
+            data, target="Bad/Name!A3", rows=["Region"], values={"Revenue": "sum"}, name="P"
+        )
+    assert "Bad/Name" not in wb.sheetnames
     with pytest.raises(PivotValidationError, match="single cell"):
         xlpivot.add(
             data, target="Summary!A3:B4", rows=["Region"], values={"Revenue": "sum"}, name="P"
         )
-    with pytest.raises(PivotValidationError, match="works when the source is a worksheet"):
+    with pytest.raises(PivotValidationError, match="create_sheet"):
         xlpivot.add(
             "Data!A1:F13", target="Summary!A3", rows=["Region"], values={"Revenue": "sum"}, name="P"
         )
@@ -497,3 +500,33 @@ def test_labels_that_look_like_formulas_stay_text(tmp_path):
     wb.save(path)
     back = openpyxl.load_workbook(path)
     assert not any(c.data_type == "f" for row in back["Summary"].iter_rows() for c in row)
+
+
+def test_a_text_target_creates_a_missing_sheet_after_the_source_sheet():
+    wb = workbook()
+    wb.create_sheet("Notes")
+    data = wb["Data"]
+    names = wb.sheetnames
+    assert "Report" not in names
+    xlpivot.add(data, target="Report!B2", rows=["Region"], values={"Revenue": "sum"}, name="P")
+    assert wb.sheetnames.index("Report") == names.index("Data") + 1
+    assert wb["Report"]["B2"].value == "Row Labels"
+    # An existing sheet is used as it is, and a quoted name works too
+    xlpivot.add(data, target="'Report'!F2", rows=["Product"], values={"Revenue": "sum"}, name="Q")
+    assert wb.sheetnames.count("Report") == 1
+
+
+def test_a_bad_cell_in_a_text_target_creates_no_sheet():
+    wb = workbook()
+    with pytest.raises(PivotValidationError, match="single cell"):
+        xlpivot.add(
+            wb["Data"], target="Fresh!A3:B4", rows=["Region"], values={"Revenue": "sum"}, name="P"
+        )
+    assert "Fresh" not in wb.sheetnames
+
+
+def test_a_target_that_is_not_a_cell_says_how_to_create_the_sheet():
+    with pytest.raises(PivotValidationError, match=r"wb\.create_sheet"):
+        xlpivot.add(
+            workbook()["Data"], target=5, rows=["Region"], values={"Revenue": "sum"}, name="P"
+        )
