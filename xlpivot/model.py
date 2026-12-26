@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
+from xlpivot.grouping import check_levels, level_name, outer_first
 
 SUPPORTED_AGGREGATIONS = ("sum", "count", "average", "min", "max")
 DEFAULT_STYLE = "PivotStyleLight16"
@@ -47,6 +48,7 @@ class PivotSpec:
     values: tuple[tuple[str, str], ...]
     filters: tuple[str, ...]
     formats: tuple[str | None, ...] = ()  # one number format per value field, or None
+    group: tuple[str, tuple[str, ...]] | None = None  # (date field, levels) when grouped
     shows: tuple[str | None, ...] = ()  # "Show values as" of each value field, or None
     grand_total_row: bool = True
     grand_total_column: bool = True
@@ -183,6 +185,49 @@ SHOW_XML = {
     "percent_of_column": "percentOfCol",
     "percent_of_row": "percentOfRow",
 }
+
+
+def _expand_group(
+    request: Any,
+    rows: Sequence[str],
+    columns: Sequence[str],
+    filters: Sequence[str],
+    layout: Any,
+    classic: Any,
+    sort: Any,
+    sort_by_value: Any,
+) -> tuple[list[str], list[str], tuple[str, tuple[str, ...]]]:
+    """Replace a grouped date field in rows or columns by its level fields, years first."""
+    if not isinstance(request, Mapping) or not request:
+        raise PivotValidationError(
+            "group_dates must be a dict such as {'Date': ['years', 'months']}."
+        )
+    if len(request) > 1:
+        raise UnsupportedPivotFeature("grouping more than one date field")
+    ((field, levels),) = request.items()
+    chosen = check_levels(field, levels)
+    if field in filters:
+        raise UnsupportedPivotFeature("a grouped date field as a filter field")
+    if field not in rows and field not in columns:
+        raise PivotValidationError(
+            f"group_dates names {field!r}, which is not a row or column field."
+        )
+    if str(layout).lower() != "compact" or classic:
+        raise UnsupportedPivotFeature(
+            "grouped dates in the outline, tabular and classic layouts",
+            "Use the compact layout.",
+        )
+    if any(field in (sort or {}) or field in (sort_by_value or {}) for _ in (0,)):
+        raise UnsupportedPivotFeature("sorting a grouped date field")
+    names = [level_name(level, field) for level in outer_first(chosen)]
+
+    def swap(axis: Sequence[str]) -> list[str]:
+        out: list[str] = []
+        for f in axis:
+            out.extend(names if f == field else [f])
+        return out
+
+    return swap(rows), swap(columns), (field, chosen)
 
 
 def _shows(request: Any, pairs: list[tuple[str, str]]) -> list[str | None]:
@@ -362,6 +407,7 @@ def build_spec(
     sort: Mapping[str, str] | None = None,
     sort_by_value: Mapping[str, str] | None = None,
     show_values_as: Mapping[Any, str] | None = None,
+    group_dates: Mapping[str, Sequence[str]] | None = None,
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -419,6 +465,12 @@ def build_spec(
                 f"{label_} must be non-empty text of 255 characters or fewer, "
                 "without control characters."
             )
+
+    date_group: tuple[str, tuple[str, ...]] | None = None
+    if group_dates is not None:
+        rows, columns, date_group = _expand_group(
+            group_dates, rows, columns, filters, layout, classic, sort, sort_by_value
+        )
 
     axis_fields = [*rows, *columns, *filters]
     repeated = sorted({f for f in axis_fields if axis_fields.count(f) > 1})
@@ -497,6 +549,10 @@ def build_spec(
         raise PivotValidationError("repeat_item_labels needs layout='outline' or 'tabular'.")
     check_layout(rows, columns, len(pairs), filters, values_on_rows, layout, classic)
     sorts = _sorts(sort, sort_by_value, rows, columns, len(pairs))
+    if date_group is not None and any(
+        s[0] in {level_name(lv, date_group[0]) for lv in date_group[1]} for s in sorts
+    ):
+        raise UnsupportedPivotFeature("sorting a grouped date field")
     shows = _shows(show_values_as, pairs)
     if any(shows) and any(by_value for _, _, by_value in sorts):
         raise UnsupportedPivotFeature(
@@ -527,4 +583,5 @@ def build_spec(
         row_header=row_header_caption or "Row Labels",
         column_header=column_header_caption or "Column Labels",
         sorts=sorts,
+        group=date_group,
     )

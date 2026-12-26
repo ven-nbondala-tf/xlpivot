@@ -120,8 +120,22 @@ def table_xml(
                     '<references count="1"><reference field="4294967294" count="1" selected="0">'
                     '<x v="0"/></reference></references></pivotArea></autoSortScope>'
                 )
-            items = _items(column, name not in off, listed.get(name))
+            glevel = source.group_level(name)
+            if glevel is not None:
+                n_items = len(source.group.items(glevel))
+                inner = "".join(f'<item x="{j}"/>' for j in range(n_items))
+                if name not in off:
+                    inner += '<item t="default"/>'
+                    n_items += 1
+                items = f'<items count="{n_items}">{inner}</items>'
+            else:
+                items = _items(column, name not in off, listed.get(name))
             fields.append(f"<pivotField{attrs}>{items}{scope}{fill}</pivotField>")
+        elif source.group is not None and name == source.group.field:
+            date_fmt = source.numfmt_ids[i] if source.numfmt_ids else 14
+            fields.append(
+                f'<pivotField numFmtId="{date_fmt}" showAll="0">{_items(column)}</pivotField>'
+            )
         else:
             fields.append(f'<pivotField{attrs} showAll="0"/>')
 
@@ -135,6 +149,10 @@ def table_xml(
         )
         for f in (*spec.rows, *spec.columns)
     }
+    for f in pos:  # a grouped date level lists every group item, so positions follow that list
+        glevel = source.group_level(f)
+        if glevel is not None:
+            pos[f] = {v: i for i, v in enumerate(source.group.items(glevel))}
 
     row_items: list[str] = []
     previous_leaf: tuple[int, ...] = ()

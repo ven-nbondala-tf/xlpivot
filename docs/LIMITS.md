@@ -34,6 +34,7 @@ Three kinds of check exist. A means Excel for Mac 16.110.2, driven by automation
 |---|---|---|---|
 | Compact layout, 0 to 3 rows, 0 to 2 columns, 1 to 4 values | XML and cells equal a pivot Excel built, for 12 shapes | yes | |
 | Values on rows | XML and cells equal a pivot Excel built | | |
+| Group dates by years, quarters and months | XML, cache fields and cells equal 17 pivots Excel built; Excel refreshed 15 files xlpivot wrote and changed no cell | | |
 | No row field | XML and cells equal a pivot Excel built | yes | |
 | Grand totals off | XML and cells equal a pivot Excel built | yes | |
 | Subtotals off, per row or column field | Excel refreshed 10 files and changed no cell | yes | |
@@ -68,7 +69,9 @@ These raise `UnsupportedPivotFeature`.
 - Calculated fields and items.
 - Choosing which items of a filter field show: a filter field always shows (All).
 - Top 10, label and value filters.
-- Grouping of dates or numbers.
+- Grouping of numbers, and grouping of dates by days, weeks, hours or a custom range.
+- Grouped dates as a filter field, in the outline, tabular or classic layout, for more than one date field, or when the date column holds blanks or a time of day.
+- Sorting a grouped date field.
 - "Show values as" options other than percent of grand total, column and row: percent of parent, running total, difference, rank and index.
 - Several consolidation ranges.
 - External, OLAP and Data Model sources.

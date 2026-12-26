@@ -20,6 +20,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 
 from xlpivot.compute import compute, sort_key
 from xlpivot.errors import PivotError, PivotFileError, PivotValidationError
+from xlpivot.grouping import LEVELS, apply_group, check_levels
 from xlpivot.model import PivotSpec, check_layout
 from xlpivot.source import read_source, rows_with_data
 
@@ -367,6 +368,28 @@ def _describe_source(cache: ET.Element) -> str:
     return f"{src.get('sheet')}!{src.get('ref')}"
 
 
+def _read_group(cache: ET.Element) -> tuple[str, tuple[str, ...]] | None:
+    """The date field and levels Excel grouped in this cache, or None when nothing is grouped."""
+    fields = list(cache.iter(_M + "cacheField"))
+    names = [f.get("name", "") for f in fields]
+    found: list[tuple[str, str]] = []
+    for f in fields:
+        fg = f.find(_M + "fieldGroup")
+        if fg is None or fg.get("base") is None:
+            continue
+        rp = fg.find(_M + "rangePr")
+        by = rp.get("groupBy") if rp is not None else None
+        base = int(fg.get("base", "0"))
+        if by not in LEVELS or fg.get("par") is not None or not 0 <= base < len(names):
+            raise _NotChecked("a field is grouped in a way xlpivot does not model")
+        found.append((names[base], str(by)))
+    if not found:
+        return None
+    if len({name for name, _ in found}) > 1:
+        raise _NotChecked("more than one date field is grouped")
+    return found[0][0], check_levels(found[0][0], [level for _, level in found])
+
+
 def _load_source(cache: ET.Element, stored: Any, values: Any) -> Any:
     src = cache.find(f"{_M}cacheSource/{_M}worksheetSource")
     kind = cache.find(_M + "cacheSource")
@@ -383,6 +406,9 @@ def _load_source(cache: ET.Element, stored: Any, values: Any) -> Any:
             source = read_source((sheet, src.get("ref", "")), values)
     except KeyError:
         raise PivotValidationError(f"the source sheet {src.get('sheet')!r} is missing") from None
+    grouped = _read_group(cache)
+    if grouped is not None:
+        apply_group(source, grouped[0], grouped[1])
     load, formula_sheets = stored
     if source.sheet not in formula_sheets:
         return source
@@ -457,10 +483,8 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     else:
         form = "outline" if root.get("outline", "0") == "1" else "tabular"
     classic = root.get("gridDropZones") == "1"
-    shared = [
-        [_shared_value(v) for v in _kids(f.find(_M + "sharedItems"))]
-        for f in cache.iter(_M + "cacheField")
-    ]
+    cache_fields = list(cache.iter(_M + "cacheField"))
+    shared = [[_shared_value(v) for v in _kids(f.find(_M + "sharedItems"))] for f in cache_fields]
     for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
         listed = [i for i in pf.iter(_M + "item") if i.get("t") is None]
         if any(i.get("n") for i in listed):
@@ -473,7 +497,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         if scope is not None:
             if not _plain_value_scope(scope):
                 raise _NotChecked("items are sorted by a value in a way xlpivot does not model")
-        elif order and index < len(shared):
+        elif order and index < len(shared) and cache_fields[index].get("databaseField") != "0":
             expected = sorted(range(len(shared[index])), key=lambda j: sort_key(shared[index][j]))
             if kind == "descending":
                 expected.reverse()
@@ -541,6 +565,7 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         no_subtotals=off,
         values_on_rows=on_rows,
         shows=tuple(shows),
+        group=_read_group(cache),
         layout=form,
         classic=classic,
         repeat_labels=repeat,

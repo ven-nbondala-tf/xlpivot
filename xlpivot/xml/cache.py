@@ -66,8 +66,10 @@ def definition_xml(source: Source, axis_fields: Iterable[str], refresh_on_open: 
     else:
         where = f'<worksheetSource ref="{source.ref}" sheet="{esc(source.sheet)}"/>'
     fields = []
+    n_real = source.real_count
+    group = source.group
     for i, (name, column, kinds) in enumerate(
-        zip(source.headers, source.columns, source.kinds, strict=True)
+        zip(source.headers[:n_real], source.columns[:n_real], source.kinds[:n_real], strict=True)
     ):
         attrs = shared_attrs(column, kinds)
         body = ""
@@ -78,7 +80,23 @@ def definition_xml(source: Source, axis_fields: Iterable[str], refresh_on_open: 
         text = "".join(f' {k}="{v}"' for k, v in attrs)
         inner = f"<sharedItems{text}>{body}</sharedItems>" if body else f"<sharedItems{text}/>"
         fmt = str(source.numfmt_ids[i] if source.numfmt_ids else 14) if "d" in kinds else "0"
-        fields.append(f'<cacheField name="{esc(name)}" numFmtId="{fmt}">{inner}</cacheField>')
+        tail = (
+            f'<fieldGroup par="{len(source.headers) - 1}"/>'
+            if group and name == group.field
+            else ""
+        )
+        fields.append(f'<cacheField name="{esc(name)}" numFmtId="{fmt}">{inner}{tail}</cacheField>')
+    if group is not None:
+        base = source.index(group.field)
+        for level, name in zip(group.levels, group.names(), strict=True):
+            entries = "".join(f'<s v="{esc(v).replace("&gt;", ">")}"/>' for v in group.items(level))
+            fields.append(
+                f'<cacheField name="{esc(name)}" numFmtId="0" databaseField="0">'
+                f'<fieldGroup base="{base}"><rangePr groupBy="{level}"'
+                f' startDate="{date_text(group.start)}" endDate="{date_text(group.end)}"/>'
+                f'<groupItems count="{len(group.items(level))}">{entries}</groupItems>'
+                "</fieldGroup></cacheField>"
+            )
     refresh = ' refreshOnLoad="1"' if refresh_on_open else ""
     xml = (
         f'{HEADER}<pivotCacheDefinition xmlns="{MAIN_NS}" xmlns:r="{REL_NS}" r:id="rId1"'
@@ -96,12 +114,14 @@ def records_xml(source: Source, axis_fields: Iterable[str]) -> bytes:
     """``pivotCacheRecordsN.xml``. Axis fields point at shared items, the rest hold values."""
     on_axis = set(axis_fields)
     index: list[dict[Any, int] | None] = []
-    for name, column in zip(source.headers, source.columns, strict=True):
+    n_real = source.real_count
+    columns = source.columns[:n_real]
+    for name, column in zip(source.headers[:n_real], columns, strict=True):
         index.append({v: i for i, v in enumerate(distinct(column))} if name in on_axis else None)
     rows = []
     for r in range(source.n_records):
         parts = []
-        for col, lookup in zip(source.columns, index, strict=True):
+        for col, lookup in zip(columns, index, strict=True):
             v = col[r]
             parts.append(f'<x v="{lookup[v]}"/>' if lookup is not None else item(v))
         rows.append(f"<r>{''.join(parts)}</r>")

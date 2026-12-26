@@ -53,6 +53,7 @@ def _source(rng: random.Random) -> tuple[list[str], list[list[Any]]]:
         [["East", "West", "North"], ["East", "east", "West"], ["A"], list("xyzwv")]
     )
     day0 = dt.datetime(2026, 1, 1)
+    span = rng.choice([4, 4, 900])  # a few days, or a few years for grouping
     rows = []
     for _ in range(rng.randint(1, 40)):
         rows.append(
@@ -60,7 +61,7 @@ def _source(rng: random.Random) -> tuple[list[str], list[list[Any]]]:
                 rng.choice(regions + [None] * rng.choice([0, 0, 1])),
                 rng.choice(["Q1", "Q2", "Q3"]),
                 rng.choice([True, False] + [None] * rng.choice([0, 1])),
-                day0 + dt.timedelta(days=rng.randint(0, 4)),
+                day0 + dt.timedelta(days=rng.randint(0, span)),
                 rng.choice(
                     [
                         rng.randint(-50, 500),
@@ -77,7 +78,7 @@ def _source(rng: random.Random) -> tuple[list[str], list[list[Any]]]:
 
 
 def _options(rng: random.Random, k: int, formats: bool) -> dict[str, Any]:
-    axis = ["Region", "Quarter", "Flag", "Code"] + (["Day"] if rng.random() < 0.15 else [])
+    axis = ["Region", "Quarter", "Flag", "Code"] + (["Day"] if rng.random() < 0.3 else [])
     rng.shuffle(axis)
     nr, nc, nf = rng.randint(1, 3), rng.randint(0, 2), rng.randint(0, 2)
     rows, cols, filt = axis[:nr], axis[nr : nr + nc], axis[nr + nc : nr + nc + nf]
@@ -121,6 +122,13 @@ def _options(rng: random.Random, k: int, formats: bool) -> dict[str, Any]:
         kw["refresh_on_open"] = True
     if formats and rng.random() < 0.2:
         kw["currency_symbol"] = rng.choice(["€", "₹", "USD "])
+    if (
+        ("Day" in rows or "Day" in cols)
+        and kw.get("layout", "compact") == "compact"
+        and not kw.get("classic")
+        and rng.random() < 0.7
+    ):
+        kw["group_dates"] = {"Day": rng.sample(["years", "quarters", "months"], rng.randint(1, 3))}
     return kw
 
 
@@ -192,6 +200,36 @@ def _after_build(path: Path, kw: dict[str, Any]) -> dict[str, str] | None:
     return None
 
 
+_LEVEL_TITLE = {"months": "Months", "quarters": "Quarters", "years": "Years"}
+
+
+def _axes(kw: dict[str, Any]) -> list[str]:
+    """Row then column fields, with a grouped date field replaced by its levels, years first."""
+    grouped = kw.get("group_dates") or {}
+    out: list[str] = []
+    for x in kw["rows"] + kw["columns"]:
+        if x in grouped:
+            levels = [lv.lower() for lv in grouped[x]]
+            order = [lv for lv in ("years", "quarters", "months") if lv in levels]
+            out += [f"{_LEVEL_TITLE[lv]} ({x})" for lv in order]
+        else:
+            out.append(x)
+    return out
+
+
+def _axis_value(ix: dict[str, int], row: list[Any], x: str) -> tuple[Any, ...]:
+    """The key of a row on one axis field, working group labels out from the date itself."""
+    for title in ("Months", "Quarters", "Years"):
+        if x.startswith(f"{title} (") and x.endswith(")"):
+            day = row[ix[x[len(title) + 2 : -1]]]
+            if title == "Months":
+                return ("s", day.strftime("%b").casefold())
+            if title == "Quarters":
+                return ("s", f"qtr{(day.month - 1) // 3 + 1}")
+            return ("s", str(day.year))
+    return _key(row[ix[x]])
+
+
 def _key(v: Any) -> tuple[Any, ...]:
     if v is None:
         return ("blank",)
@@ -221,7 +259,7 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
     differ: list[str] = []
     for entry in ok:
         kw, data = entry["kw"], entry["data"]
-        axes = kw["rows"] + kw["columns"]
+        axes = _axes(kw)
         leaf: list[float] = []
         allowed: list[float] = []
         shown = kw.get("show_values_as", {})
@@ -232,9 +270,9 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
                     for sub in itertools.combinations(axes, take):
                         groups_: dict[Any, list[Any]] = {}
                         for r in data:
-                            groups_.setdefault(tuple(_key(r[ix[x]]) for x in sub), []).append(
-                                r[ix[field]]
-                            )
+                            groups_.setdefault(
+                                tuple(_axis_value(ix, r, x) for x in sub), []
+                            ).append(r[ix[field]])
                         aggregates += [v for v in (_agg(how, xs) for xs in groups_.values()) if v]
                 allowed.append(0.0)
                 allowed += [a / b for a in aggregates for b in aggregates]
@@ -243,7 +281,7 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
                 for sub in itertools.combinations(axes, take):
                     groups: dict[Any, list[Any]] = {}
                     for r in data:
-                        groups.setdefault(tuple(_key(r[ix[x]]) for x in sub), []).append(
+                        groups.setdefault(tuple(_axis_value(ix, r, x) for x in sub), []).append(
                             r[ix[field]]
                         )
                     for xs in groups.values():
@@ -593,8 +631,8 @@ def libreoffice_differences(
     compared = 0
     for entry in ok:
         fields = [v[0] for v in entry["kw"]["values"]]
-        if entry["kw"].get("show_values_as"):
-            continue  # LibreOffice does not reproduce Excel's Show values as
+        if entry["kw"].get("show_values_as") or entry["kw"].get("group_dates"):
+            continue  # LibreOffice reproduces neither Show values as nor date grouping
         if len(fields) != len(set(fields)):
             continue
         path: Path = entry["path"]

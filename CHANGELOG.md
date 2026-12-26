@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 - 2026-12-25
+
+Added
+
+- `group_dates` groups a date field by years, quarters and months in the compact layout, as a row or column field. Each level becomes a field of its own, like Excel's `Years (Date)`, and the cache carries Excel's group items and date range. Checked against 17 pivots Excel for Mac built (every combination of the three levels, a column field, a second row field before and after the date, two values, grand totals off, and three date ranges), and by Excel refreshing 15 files xlpivot wrote (unsorted source dates, subtotals off, bottom subtotals, values on rows, Show values as, a filter, an average) with no cell changes.
+- `xlpivot.check` and `xlpivot.refresh` read the grouping back from a file.
+- The random audit run groups dates and compares the result with an independent calculation. Those pivots are left out of the LibreOffice comparison, which does not reproduce date grouping.
+
+Notes
+
+- The two end items Excel keeps in each level (`<2/10/23`, `>1/1/25`) are written in the US date style, as Excel writes them in an English workbook. They never hold data. Excel rewrites them in your own locale when it refreshes the pivot.
+- Still refused: grouping as a filter field, in the outline, tabular and classic layouts, more than one date field, a date column with blanks or times of day, sorting a grouped field, grouping by days, weeks or hours, and grouping numbers.
+
+
 ## 0.11.0 - 2026-12-25
 
 Added
