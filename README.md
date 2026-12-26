@@ -198,6 +198,26 @@ Items are in ascending order of their names by default. `sort` orders a row or c
 
 Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending by name is the exact reverse of ascending, so a blank item comes first. When two items have the same total, a descending sort keeps them in the order they first appear in the source, and an ascending sort is the exact reverse, as in Excel. Sorting by value needs one row field, no column fields and one value field, and each item needs at least one number. `check` and `refresh` read the sort back from a file, so a sorted pivot stays sorted after a refresh.
 
+## Group dates
+
+`group_dates` groups a date field by years, quarters and months, as Excel's Group Field does. Name the date field in `rows` or `columns` as usual, and say which levels you want:
+
+    import datetime as dt
+
+    data = wb["Data"]                       # a Date column of whole days, with a date format
+    data["G1"] = "Date"
+    for n, cell in enumerate(data["G"][1:], start=1):
+        cell.value = dt.datetime(2023, 1, 1) + dt.timedelta(days=n * 50)
+        cell.number_format = "yyyy-mm-dd"
+
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="ByPeriod", rows=["Date"],
+        values={"Revenue": "sum"},
+        group_dates={"Date": ["years", "months"]},   # 2023 > Feb, May ... 2024 > Jan, Feb ...
+    )
+
+The levels are `"years"`, `"quarters"` and `"months"`, in any case and any order. Each level becomes its own field, with the largest first (`Years (Date)`, `Quarters (Date)`, `Months (Date)`). Months of different years under one year stay apart, but with months alone, January 2023 and January 2024 add up in `Jan`, as in Excel. Grouping works in the compact layout, with the date as a row or column field, for one date field in a source. The date column must hold whole days with no blanks. Every pivot on one source must use the same `group_dates`, because they share one cache. `check` and `refresh` read the grouping back from a file.
+
 ## Show values as
 
 `show_values_as` shows a value field as a share of the grand total, of its column or of its row, as Excel's "Show Values As" does:
@@ -303,6 +323,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.8: a date field as a row, column or filter field, including repeated days, blanks and times of day
 - 0.9: `values_on_rows` with several row fields and with column fields
 - 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
+- 0.12: group dates by years, quarters and months (`group_dates`)
 
 **Next**
 
@@ -310,7 +331,6 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
 - [Values on rows in the outline, tabular and classic layouts](https://github.com/ven-nbondala-tf/xlpivot/issues/17), needs Excel reference files
 - [Choose which items a filter field shows](https://github.com/ven-nbondala-tf/xlpivot/issues/43)
-- [Group dates by year, quarter and month](https://github.com/ven-nbondala-tf/xlpivot/issues/9)
 - [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
 - [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
 - [More than four value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/46)

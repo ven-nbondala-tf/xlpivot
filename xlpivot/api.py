@@ -20,6 +20,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from xlpivot.compute import DIV_ZERO, compute
 from xlpivot.errors import PivotValidationError
+from xlpivot.grouping import apply_group
 from xlpivot.model import DEFAULT_STYLE, build_spec, check_flag
 from xlpivot.source import read_source
 from xlpivot.xml.package import CachePart, TablePart
@@ -120,6 +121,7 @@ def add(
     sort: Mapping[str, str] | None = None,
     sort_by_value: Mapping[str, str] | None = None,
     show_values_as: Mapping[Any, str] | None = None,
+    group_dates: Mapping[str, Sequence[str]] | None = None,
 ) -> PivotInfo:
     """Add a pivot table to a workbook.
 
@@ -150,6 +152,7 @@ def add(
         sort=sort,
         sort_by_value=sort_by_value,
         show_values_as=show_values_as,
+        group_dates=group_dates,
     )
     ws, row0, col0 = _resolve_target(target, source)
     wb = ws.parent
@@ -157,6 +160,8 @@ def add(
     if isinstance(source_sheet, Worksheet) and source_sheet.parent is not wb:
         raise PivotValidationError("The target must be in the same workbook as the source.")
     snapshot = read_source(source, wb)
+    if spec.group is not None:
+        apply_group(snapshot, spec.group[0], spec.group[1])
     for field in spec.fields():
         snapshot.index(field)
     laid = compute(spec, snapshot, row0)
@@ -210,6 +215,11 @@ def add(
     cache = caches.get(snapshot.key)
     if cache is not None:
         old = cache.source
+        if old.group != snapshot.group:
+            raise PivotValidationError(
+                "Pivots on one source share one pivot cache, so they must group the dates the "
+                "same way. Give every pivot on this source the same group_dates, or none."
+            )
         if old.headers != snapshot.headers or old.columns != snapshot.columns:
             raise PivotValidationError(
                 "The source data changed between two xlpivot.add calls, so the pivots would "
@@ -222,7 +232,8 @@ def add(
     if refresh_on_open:
         cache.refresh_on_open = True
     for field in (*spec.rows, *spec.columns, *spec.filters):
-        cache.axis_fields.setdefault(field, None)
+        level_of = snapshot.group_level(field)
+        cache.axis_fields.setdefault(snapshot.group.field if level_of else field, None)
 
     for i, line in enumerate(laid.grid):
         for j, value in enumerate(line):

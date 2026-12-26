@@ -33,10 +33,20 @@ class Source:
     )  # of "s", "n", "d", "l" (true/false), "b" (blank)
     formats: list[str] = field(default_factory=list)  # number format of each column
     numfmt_ids: list[int] = field(default_factory=list)  # style id of each column's format
+    group: Any = None  # a DateGroup: its level fields follow the real ones in headers
+    n_real: int = -1  # how many headers are source columns, the rest are date group levels
 
     @property
     def key(self) -> tuple[str, str]:
         return (self.sheet, self.table or self.ref or "")
+
+    @property
+    def real_count(self) -> int:
+        return len(self.headers) if self.n_real < 0 else self.n_real
+
+    def group_level(self, name: str) -> str | None:
+        """The level (years, quarters, months) a field name stands for, or None."""
+        return None if self.group is None else self.group.level_of(name)
 
     @property
     def n_records(self) -> int:

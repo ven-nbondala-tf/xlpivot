@@ -8,6 +8,7 @@ import re
 import shutil
 import tempfile
 import zipfile
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from xml.etree import ElementTree as ET
@@ -29,6 +30,7 @@ from xlpivot.check import (
 )
 from xlpivot.compute import compute
 from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
+from xlpivot.grouping import apply_group, level_name
 from xlpivot.model import PivotSpec
 from xlpivot.source import read_source, rows_with_data
 
@@ -310,6 +312,8 @@ def _rebuild(
 
     # The area the pivot will cover, found before anything is touched.
     snapshot = read_source(source, wb)
+    if spec.group is not None:
+        apply_group(snapshot, spec.group[0], spec.group[1])
     laid = compute(spec, snapshot, r0)
     n_top, n_left, n_bottom, n_right = _box(spec, laid, r0, c0)
     saved: dict[tuple[int, int], tuple[Any, str, str]] = {}
@@ -327,13 +331,27 @@ def _rebuild(
         ws._cells[(r, c)].number_format = "General"
     ws._pivots.remove(old)
     values = [(f, how, fmt) for (f, how), fmt in zip(spec.values, plan["formats"], strict=True)]
+    level_names = (
+        {level_name(lv, spec.group[0]) for lv in spec.group[1]} if spec.group is not None else set()
+    )
+
+    def fold(axis: Sequence[str]) -> list[str]:
+        """The axis as the caller wrote it: a run of date levels becomes the date field."""
+        out: list[str] = []
+        for f in axis:
+            name = spec.group[0] if f in level_names and spec.group else f
+            if name not in out:
+                out.append(name)
+        return out
+
     try:
         info = add(
             source,
             target=ws.cell(r0, c0),
             name=spec.name,
-            rows=list(spec.rows),
-            columns=list(spec.columns),
+            rows=fold(spec.rows),
+            columns=fold(spec.columns),
+            group_dates={spec.group[0]: list(spec.group[1])} if spec.group else None,
             values=values,
             show_values_as={
                 (f, how): s for (f, how), s in zip(spec.values, spec.shows, strict=True) if s

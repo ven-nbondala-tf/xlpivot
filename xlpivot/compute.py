@@ -231,7 +231,12 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             ranked = sorted(totals, key=lambda it: totals[it], reverse=True)
             shown[fname] = ranked[::-1] if chosen[0] == "ascending" else ranked
         else:
-            shown[fname] = name_order(column, chosen[0] if chosen else None)
+            glevel = source.group_level(fname)
+            if glevel is not None:
+                places = {v: i for i, v in enumerate(source.group.items(glevel))}
+                shown[fname] = sorted(distinct(column), key=places.__getitem__)
+            else:
+                shown[fname] = name_order(column, chosen[0] if chosen else None)
     place = {
         d: {v: p for p, v in enumerate(shown[f])} for d, f in enumerate((*spec.rows, *spec.columns))
     }
