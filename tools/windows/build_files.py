@@ -1,0 +1,193 @@
+"""Build every file the Windows Excel check opens, from the current checkout.
+
+Usage: python tools/windows/build_files.py OUT_FOLDER [--seed N] [--random 200]
+
+Each file is named GROUP__name.xlsx. The groups are:
+    pack     the Windows check pack (make_written_files.py)
+    layout   the 56 layouts compared with Excel for Mac (tests/golden/layouts-excel)
+    grid     the 18 layout grids Excel refreshed (tests/golden/layouts)
+    dates    grouped dates, values on rows and show values as cases, built as their tests build them
+    random   random audit pivots, built with a seed that is printed
+    legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
+    control  two controls: a broken file and a pivot Excel builds itself (made on Windows)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import warnings
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+warnings.simplefilter("ignore")
+
+import openpyxl  # noqa: E402
+
+import xlpivot  # noqa: E402
+
+
+def save(wb_or_buffer: object, out: pathlib.Path, group: str, name: str) -> None:
+    target = out / f"{group}__{name}.xlsx"
+    if isinstance(wb_or_buffer, openpyxl.Workbook):
+        xlpivot.save(wb_or_buffer, target)
+    else:
+        target.write_bytes(wb_or_buffer.getvalue())  # type: ignore[attr-defined]
+
+
+def build_pack(out: pathlib.Path) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/windows/make_written_files.py"), tmp],
+            check=True,
+            capture_output=True,
+        )
+        files = sorted(pathlib.Path(tmp).glob("*.xlsx"))
+        for f in files:
+            shutil.copy(f, out / f"pack__{f.stem}.xlsx")
+    return len(files)
+
+
+def build_layouts(out: pathlib.Path) -> int:
+    import test_layouts_reference as t
+
+    for name, case in t.DATA["cases"].items():
+        save(t.build(case["spec"]), out, "layout", name)
+    return len(t.DATA["cases"])
+
+
+def build_grids(out: pathlib.Path) -> int:
+    import test_layouts_excel as t
+    from helpers import workbook
+
+    for name in sorted(t.GRIDS):
+        shape, mode = name.split("_")
+        wb = workbook()
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", **t.SHAPES[shape], **t.MODES[mode]
+        )
+        save(wb, out, "grid", name)
+    return len(t.GRIDS)
+
+
+def build_cases(out: pathlib.Path) -> int:
+    import test_date_groups as dg
+    import test_show_values_as as sv
+    import test_values_on_rows as vr
+
+    n = 0
+    for name in sorted(dg.CASES):
+        save(dg.build(name), out, "dates", name)
+        n += 1
+    for name in sorted(vr.CASES):
+        save(vr.build(**vr.CASES[name]), out, "vor", name)
+        n += 1
+    for name in sorted(sv.CASES):
+        save(sv.build(name), out, "show", name)
+        n += 1
+    return n
+
+
+def build_random(out: pathlib.Path, count: int, seed: int) -> int:
+    import audit_support as a
+
+    with tempfile.TemporaryDirectory() as tmp:
+        a.fuzz(int(count * 1.25) + 5, seed, pathlib.Path(tmp))  # some requests are refused
+        made = [
+            f for f in sorted(pathlib.Path(tmp).glob("*.xlsx")) if not f.stem.endswith(("-r", "-o"))
+        ][:count]
+        for f in made:
+            shutil.copy(f, out / f"random__{f.stem}.xlsx")
+    return len(made)
+
+
+def build_legacy(out: pathlib.Path) -> int:
+    files = sorted((ROOT / "tests/golden/legacy").glob("*.xlsx"))
+    for f in files:
+        shutil.copy(f, out / f"legacy__{f.stem}.xlsx")
+    return len(files)
+
+
+def build_broken_control(out: pathlib.Path) -> None:
+    """A good file with a duplicated cell. Excel needs to repair it before it opens."""
+    import zipfile
+
+    from helpers import workbook
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    good = out / "_good.xlsx"
+    xlpivot.save(wb, good)
+    broken = out / "control__broken.xlsx"
+    with zipfile.ZipFile(good) as zin, zipfile.ZipFile(broken, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet2.xml":
+                text = data.decode()
+                assert '<row r="2">' in text
+                data = text.replace('<row r="2">', '<row r="2"><c r="A2"><v>1</v></c>', 1).encode()
+            zout.writestr(item, data)
+    good.unlink()
+
+
+def build_stale_control(out: pathlib.Path) -> None:
+    """A good file with one wrong number stored in a pivot cell. A refresh must correct it."""
+    import zipfile
+
+    from helpers import workbook
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    good = out / "_good.xlsx"
+    xlpivot.save(wb, good)
+    stale = out / "control__stale.xlsx"
+    with zipfile.ZipFile(good) as zin, zipfile.ZipFile(stale, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                text = data.decode()
+                import re
+
+                assert re.search(r'<c r="B4"[^>]*><v>', text)
+                data = re.sub(r'(<c r="B4"[^>]*><v>)[^<]*', r"\g<1>987654", text, count=1).encode()
+            zout.writestr(item, data)
+    good.unlink()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--random", type=int, default=200)
+    args = ap.parse_args()
+    out = pathlib.Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    seed = args.seed if args.seed is not None else random.SystemRandom().randint(1, 10**6)
+    counts = {
+        "pack": build_pack(out),
+        "layout": build_layouts(out),
+        "grid": build_grids(out),
+        "cases": build_cases(out),
+        "random": build_random(out, args.random, seed),
+        "legacy": build_legacy(out),
+    }
+    build_broken_control(out)
+    build_stale_control(out)
+    info = {"xlpivot": xlpivot.__version__, "seed": seed, "random_requested": args.random, **counts}
+    (out / "build.json").write_text(json.dumps(info, indent=2))
+    print(f"seed {seed}; xlpivot {xlpivot.__version__}; files built: {counts}")
+
+
+if __name__ == "__main__":
+    main()

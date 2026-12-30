@@ -64,6 +64,7 @@ extend-exclude = ["_local"]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
+"tools/windows/make_written_files.py" = ["E501"]  # one pack file per line
 "tests/audit_support.py" = ["E501"]  # the tables of random options and bad inputs stay on one line
 
 [tool.mypy]

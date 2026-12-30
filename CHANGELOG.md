@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.2 - 2026-12-30
+
+Added
+
+- A Windows Excel check that runs before every release: `tools/windows/run_windows_check.sh` opens 411 xlpivot files in Excel for Windows (Windows 11 on Arm, Excel 16.0 build 20625), refreshes every pivot and compares the cells. All 411 came out the same. Three control files show the check can fail. See `docs/WINDOWS_CHECK.md`.
+
+Changed
+
+- The README and `docs/LIMITS.md` say that releases are checked in Excel for Mac and Excel for Windows. The package itself is unchanged.
+
 ## 0.13.1 - 2026-12-26
 
 Fixed
