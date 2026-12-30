@@ -13,7 +13,7 @@ openpyxl keeps pivot tables in files it edits, but it has no supported way to cr
 
 openpyxl cannot create a pivot table, and XlsxWriter has no pivot API. The usual alternatives are paid libraries, or driving Excel itself through automation, which needs Excel installed on the machine that builds the file. xlpivot writes the pivot parts directly, so it runs anywhere Python runs, and the file opens in Excel as a normal pivot.
 
-Status: beta. Tested with Excel 16.110 for Mac (automated refresh checks of every layout; see [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for what was checked how), LibreOffice (automated in CI), and Python 3.10 to 3.13. Windows Excel checks are in progress.
+Status: beta. Checked in Excel for Mac (16.110) and Excel for Windows (Windows 11 on Arm, build 16.0.20625) before every release, with LibreOffice and Python 3.10 to 3.13 in CI. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for what was checked how, and [docs/WINDOWS_CHECK.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/WINDOWS_CHECK.md) for the Windows check. Windows on Arm runs the same Excel for Windows as an x64 PC. Excel on an x64 PC has not been checked separately.
 
 ## Install
 
@@ -365,11 +365,11 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.9: `values_on_rows` with several row fields and with column fields
 - 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
 - 0.12: group dates by years, quarters and months (`group_dates`)
+- 0.13.2: every release is checked in Excel for Windows as well (issue #5)
 - 0.13: the outline, tabular and classic layouts compared with 56 pivots Excel for Mac built, `values_on_rows` in those layouts, a text target that creates its sheet, full docstrings
 
 **Next**
 
-- [Check every layout in Excel for Windows](https://github.com/ven-nbondala-tf/xlpivot/issues/5) (needed before 1.0)
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
 - [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10), now common because grouped dates add one field per level
 - [Choose which items a filter field shows](https://github.com/ven-nbondala-tf/xlpivot/issues/43)
@@ -386,7 +386,6 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 **Before 1.0**
 
 - A stable API, with no breaking changes after 1.0
-- Every supported layout checked in Excel for Mac and Windows
 
 **Not planned**
 

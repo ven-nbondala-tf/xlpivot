@@ -28,7 +28,7 @@ Anything else raises `UnsupportedPivotFeature`.
 
 ## How each option was checked
 
-Three kinds of check exist. A means Excel for Mac 16.110.2, driven by automation. B means LibreOffice, numbers only. C means the ECMA-376 specification only.
+Four kinds of check exist. A means Excel for Mac 16.110.2, driven by automation. B means LibreOffice, numbers only. C means the ECMA-376 specification only. D means Excel for Windows 16.0 build 20625 on Windows 11 Arm, driven by automation, described below the table.
 
 | Option | A: Excel (automation) | B: LibreOffice | C: spec only |
 |---|---|---|---|
@@ -49,7 +49,9 @@ Three kinds of check exist. A means Excel for Mac 16.110.2, driven by automation
 
 Excel for Mac cannot create a pivot cache through AppleScript, so each of the 56 layout references starts from an Excel-made pivot over the same six fields. Excel widens its source to the 32 rows, and its item order is put in plain ascending order. Cache items are not compared, because the base pivot's order leaks into them. `createdVersion` and the namespace declarations are not copied (see docs/DECISIONS.md).
 
-Not checked anywhere: Excel on Windows, and the files listed for the by-eye check in the 0.2.0 release notes, because a repair message that does not block the file cannot be seen from automation.
+Check D runs before every release (see [WINDOWS_CHECK.md](WINDOWS_CHECK.md)). It opens 411 files in Excel for Windows: the Windows check pack (39), the 56 layouts compared with Excel for Mac, 18 layout grids, 17 grouped date cases, 7 values on rows cases, 58 show values as cases, 200 random pivots and 16 files written by 0.12.0 and 0.6.0. Excel loads every pivot and a refresh changes no cell in any of them. Three control files prove the check can fail: a broken file is repaired or refused, a file with a wrong stored number is reported as different, and a pivot built by Excel itself passes. D compares cells, not XML.
+
+Not checked anywhere: the files listed for the by-eye check in the 0.2.0 release notes, because a repair message that does not block the file cannot be seen from automation.
 
 ## Not supported yet
 
@@ -106,6 +108,6 @@ These raise `UnsupportedPivotFeature`.
 
 ## Not yet tested
 
-- Excel on Windows. The reference files come from Excel 16.110.2 on a Mac. Windows Excel must be checked before version 1.0.
+- Excel on an x64 Windows PC. The Windows check runs on Windows 11 on Arm, which runs the same Excel for Windows. The XML reference files come from Excel 16.110.2 on a Mac.
 - CI runs the tests on Python 3.10, 3.11, 3.12 and 3.13, with openpyxl 3.1.0 and the newest 3.1.x, and the LibreOffice tests in their own job.
 - Files with much more than 100,000 source rows. With 100,000 rows and two pivots on one source, adding a pivot takes about one to three seconds, saving about one to seven seconds, and `xlpivot.check` a few seconds to about 20 seconds, depending on the machine. A Mac was quicker than a 2-core Linux machine.
