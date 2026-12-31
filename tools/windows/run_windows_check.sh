@@ -43,9 +43,14 @@ done
 [ "$ready" = 1 ] || { echo "The VM did not answer within 5 minutes. Not checking."; exit 2; }
 
 echo "== 3. running Excel for Windows"
-prlctl exec "$VM" --current-user powershell -NoProfile -ExecutionPolicy Bypass \
-  -File '\\Mac\windows-check\tools\run_check.ps1' | tee "$WORK/last-run.log"
-code=${PIPESTATUS[0]}
+for attempt in 1 2; do
+  prlctl exec "$VM" --current-user powershell -NoProfile -ExecutionPolicy Bypass \
+    -File '\\Mac\windows-check\tools\run_check.ps1' | tee "$WORK/last-run.log"
+  code=${PIPESTATUS[0]}
+  [ -f "$WORK/results/results.json" ] && break
+  echo "No results on attempt $attempt (exit code $code)."
+  sleep 20
+done
 
 echo "== 4. results"
 [ -f "$WORK/results/results.json" ] || { echo "No results file came back (exit code $code)"; exit 2; }
