@@ -18,9 +18,11 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
       - run: ruff check .
-      - run: ruff format --check xlpivot tests
+      - run: ruff format --check xlpivot tests tools
       - run: mypy xlpivot
       - run: pytest --cov --cov-report=term
+      - name: Build the Windows check files, so the release tools cannot rot
+        run: python tools/windows/build_files.py "$RUNNER_TEMP/windows-files" --seed 1 --random 20
 
   oldest-openpyxl:
     runs-on: ubuntu-latest

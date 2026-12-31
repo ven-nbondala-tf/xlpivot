@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0 - 2026-12-31
+
+Added
+
+- `xlpivot build SOURCE ... -o report.xlsx` builds a pivot table from a `.csv`, `.parquet` or `.xlsx` file, with options that mirror `add` (`--rows`, `--columns`, `--values Revenue:sum:currency`, `--filters`, `--layout`, `--sort`, `--sort-by-value`, `--group-dates`, `--show-as`, `--no-subtotals`, `--no-grand-total-row`, `--refresh-on-open`, `--parse-dates` and more). The exit code is 0 when the pivot is current, 1 when it is not, and 2 for an error.
+- `xlpivot.from_spark(df, path, ...)`. It counts the rows first and refuses a table with more than 1,048,575 rows before collecting it. `Decimal` values stay exact until they are written, and dates and timestamps keep their types.
+- `from_dataframe` accepts Polars DataFrames.
+- Optional extras `xlpivot[parquet]` (pyarrow) and `xlpivot[polars]`. The core install still needs only openpyxl.
+- The README starts with "Quick start without Python code" and shows `from_spark` writing to a volume.
+
+Changed
+
+- The Windows Excel check compares Excel's numbers after the refresh with the numbers stored in the file, for every file. Before, the 34 files that refresh on open were compared with Excel's own refresh only. A fourth control, a refresh-on-open file with a wrong stored number, must come out different. The check now covers 418 files, and all 418 came out the same on Excel 16.0 build 20625 (Windows 11 on Arm).
+- CI builds the Windows check files on Linux and tests the check's comparison functions, so the release tools cannot break unseen.
+
 ## 0.13.2 - 2026-12-30
 
 Added

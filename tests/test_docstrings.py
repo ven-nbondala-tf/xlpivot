@@ -11,7 +11,14 @@ import pytest
 
 import xlpivot
 
-FUNCTIONS = [xlpivot.add, xlpivot.from_dataframe, xlpivot.save, xlpivot.refresh, xlpivot.check]
+FUNCTIONS = [
+    xlpivot.add,
+    xlpivot.from_dataframe,
+    xlpivot.from_spark,
+    xlpivot.save,
+    xlpivot.refresh,
+    xlpivot.check,
+]
 
 
 @pytest.mark.parametrize("func", FUNCTIONS, ids=lambda f: f.__name__)

@@ -19,7 +19,25 @@ Status: beta. Checked in Excel for Mac (16.110) and Excel for Windows (Windows 1
 
     pip install xlpivot
 
-Requires Python 3.10 to 3.13 and openpyxl 3.1.x.
+Requires Python 3.10 to 3.13 and openpyxl 3.1.x. The core install needs nothing else. Optional extras: `pip install 'xlpivot[parquet]'` to read parquet files, and `pip install 'xlpivot[polars]'` to work with Polars DataFrames.
+
+## Quick start without Python code
+
+`xlpivot build` reads a `.csv`, `.parquet` or `.xlsx` file and writes a workbook with the data and one native pivot table:
+
+    xlpivot build sales.csv --rows Region --columns Quarter --values Revenue:sum:currency,Units:count -o report.xlsx
+
+Open `report.xlsx` in Excel. The pivot is on the Summary sheet, and the command has already checked that its numbers match the data. More examples:
+
+    xlpivot build orders.xlsx --sheet Orders --rows Region,Product --values Revenue:sum -o orders-report.xlsx
+    xlpivot build sales.csv --parse-dates Date --rows Date --group-dates Date:years,months --values Revenue:sum -o by-month.xlsx
+    xlpivot build sales.csv --rows Region --values Revenue:sum --sort Region:desc --show-as Revenue:percent_of_total -o share.xlsx
+
+`--values` takes `FIELD:FUNCTION[:FORMAT]` items separated by commas. The function is `sum`, `count`, `average`, `min` or `max`, and the format is a shortcut such as `currency` or an Excel number format. A format that holds a comma goes in a repeated `--value`, for example `--value "Revenue:sum:#,##0.0"`.
+
+In a CSV file, columns of whole or decimal numbers become numbers, `true` and `false` become booleans, and everything else stays text, so a code such as `007` keeps its zeros. Dates stay text unless you name the column in `--parse-dates` (format `2026-01-31` or `2026-01-31 14:30:00`). A source with more than 1,048,575 rows is refused before anything is written.
+
+The options mirror `xlpivot.add`: `--columns`, `--filters`, `--layout` (compact, outline, tabular or classic), `--sort`, `--sort-by-value`, `--group-dates`, `--show-as`, `--no-subtotals`, `--no-grand-total-row`, `--no-grand-total-column`, `--values-on-rows`, `--repeat-item-labels`, `--subtotal-position`, `--refresh-on-open`, `--name`, `--data-sheet`, `--pivot-sheet`, `--target`, `--style`, `--currency-symbol` and the two header captions. `xlpivot build --help` lists them with examples. The exit code is 0 when the pivot is current, 1 when it is not, and 2 for an error.
 
 ## Five-line example
 
@@ -62,12 +80,12 @@ Keyword options such as `layout`, `subtotal_position`, `style`, aggregations and
 
 ## From a DataFrame
 
-`xlpivot.from_dataframe` writes a pandas or Spark DataFrame to a `Data` sheet, adds one pivot on a `Summary` sheet, and saves the file:
+`xlpivot.from_dataframe` writes a pandas, Polars or Spark DataFrame to a `Data` sheet, adds one pivot on a `Summary` sheet, and saves the file:
 
     import xlpivot
 
     xlpivot.from_dataframe(
-        df,  # a pandas DataFrame, or a Spark DataFrame (collected with toPandas)
+        df,  # a pandas, Polars or Spark DataFrame
         "report.xlsx",
         rows=["Region"],
         columns=["Quarter"],
@@ -87,7 +105,7 @@ What it does with your data:
 
 The file is written to a temporary local file and then copied to `path`, so `path` can be a Unity Catalog volume such as `/Volumes/<catalog>/<schema>/<volume>/report.xlsx`. Saving an .xlsx directly to a volume fails with `OSError: [Errno 5]`, because the format needs random-access writes. `xlpivot.save(wb, path)` does the same for a workbook you built yourself.
 
-The Spark DataFrame is collected to the driver, so it must fit in memory there. For a workbook with several pivots, build it with openpyxl and call `add` for each one.
+A Spark DataFrame is counted first and then collected to the driver, so it must fit in memory there. `xlpivot.from_spark` does the same for Spark and is the name to use in a notebook. For a workbook with several pivots, build it with openpyxl and call `add` for each one.
 
 ## On Databricks
 
@@ -96,9 +114,8 @@ Build the pivot in a notebook, save it to a volume, and check the saved file:
 ```python
 import xlpivot
 
-pdf = spark.table("<catalog>.<schema>.<table>").toPandas()  # Spark to pandas
-xlpivot.from_dataframe(
-    pdf,
+xlpivot.from_spark(
+    spark.table("<catalog>.<schema>.<table>"),
     "/Volumes/<catalog>/<schema>/<volume>/report.xlsx",
     rows=["region"],
     columns=["quarter"],
@@ -107,8 +124,8 @@ xlpivot.from_dataframe(
 print(xlpivot.check("/Volumes/<catalog>/<schema>/<volume>/report.xlsx"))
 ```
 
-- `toPandas()` collects the table on the driver, so aggregate or filter in Spark first when the table is large. `from_dataframe` also accepts a Spark DataFrame and calls `toPandas` itself.
-- Spark `DECIMAL` columns arrive in pandas as `Decimal` objects. xlpivot turns them into numbers, as described in [Decimal values](#decimal-values).
+- `from_spark` counts the rows first and refuses more than 1,048,575 (Excel's limit) before collecting anything, so filter or aggregate in Spark when the table is large. It then collects the table on the driver. `from_dataframe` accepts a Spark DataFrame as well.
+- Spark `DECIMAL` columns arrive as `Decimal` objects and stay exact until xlpivot writes them as numbers, as described in [Decimal values](#decimal-values). Dates and timestamps keep their types.
 - A volume does not allow the random writes that `Workbook.save` makes, so `wb.save("/Volumes/...")` fails with `OSError: [Errno 5]`. `from_dataframe` and `xlpivot.save(wb, path)` write to a local temporary file and copy it, so they work on a volume.
 - `xlpivot.check(path)` reads the saved file and reports `current` for each pivot whose stored numbers match the source. Use `help(xlpivot.add)` for every option.
 
@@ -285,6 +302,7 @@ Building is linear in the number of source rows. For a source of 200,000 rows an
     xlpivot refresh report.xlsx --no-extend       # keep the source range as it is
     xlpivot check report.xlsx --strict            # also fail when new rows are waiting
     xlpivot check report.xlsx --json              # machine-readable output
+    xlpivot build sales.csv --rows Region --values Revenue:sum -o report.xlsx   # see Quick start
 
 `python -m xlpivot` runs the same command. The output is the same text as `print(report)` in Python.
 

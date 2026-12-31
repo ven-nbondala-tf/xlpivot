@@ -127,7 +127,7 @@ def test_more_rows_than_excel_allows_is_refused_before_writing(tmp_path):
             "multi-level",
         ),
         (lambda: pd.DataFrame({"R": ["a"], "V": [dt.timedelta(1)]}), "(?i)timedelta"),
-        (lambda: [1, 2], "pandas or Spark"),
+        (lambda: [1, 2], "pandas, Polars or Spark"),
     ],
 )
 def test_bad_frames_get_clear_errors(tmp_path, make, match):

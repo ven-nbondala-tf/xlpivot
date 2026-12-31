@@ -9,10 +9,10 @@ from xlpivot.errors import (
     RefreshRefused,
     UnsupportedPivotFeature,
 )
-from xlpivot.frame import from_dataframe
+from xlpivot.frame import from_dataframe, from_spark
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 
-__version__ = "0.13.2"
+__version__ = "0.14.0"
 
 __all__ = [
     "CheckReport",
@@ -29,6 +29,7 @@ __all__ = [
     "add",
     "check",
     "from_dataframe",
+    "from_spark",
     "refresh",
     "save",
 ]

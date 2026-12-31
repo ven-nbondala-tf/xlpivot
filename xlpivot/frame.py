@@ -1,10 +1,11 @@
-"""Write a pandas or Spark DataFrame to a workbook and add a pivot table in one call."""
+"""Write a pandas, Polars or Spark DataFrame (or rows from a file) to a workbook and add a pivot."""
 
 from __future__ import annotations
 
 import datetime as dt
 import decimal
 import os
+import sys
 from collections.abc import Sequence
 from typing import Any
 
@@ -56,10 +57,10 @@ def from_dataframe(
 
     Parameters
     ----------
-    frame : pandas.DataFrame or pyspark.sql.DataFrame
-        The data. A Spark DataFrame is collected with ``toPandas`` and must fit in the driver's
-        memory. Column names must be text and unique, with no multi-level columns. At most
-        1,048,575 rows.
+    frame : pandas.DataFrame, polars.DataFrame or pyspark.sql.DataFrame
+        The data. A Spark DataFrame is counted first and then collected on the driver, so it must
+        fit in the driver's memory. Column names must be text and unique, with no multi-level
+        columns. At most 1,048,575 rows.
     path : str or os.PathLike
         The .xlsx file to write.
     values : dict or sequence
@@ -102,9 +103,132 @@ def from_dataframe(
     ... )  # doctest: +SKIP
     PivotInfo(name='Pivot', sheet='Summary', location='A3:B8')
     """
-    if hasattr(frame, "toPandas"):
-        frame = frame.toPandas()
-    heads, table, date_only = _read_frame(frame)
+    heads, table, date_only = read_any_frame(frame)
+    return write_pivot_workbook(
+        heads,
+        table,
+        date_only,
+        path,
+        values=values,
+        rows=rows,
+        columns=columns,
+        filters=filters,
+        name=name,
+        data_sheet=data_sheet,
+        pivot_sheet=pivot_sheet,
+        target=target,
+        **options,
+    )
+
+
+def from_spark(
+    frame: Any,
+    path: str | os.PathLike[str],
+    *,
+    values: Any,
+    rows: Sequence[str] = (),
+    columns: Sequence[str] = (),
+    filters: Sequence[str] = (),
+    name: str = "Pivot",
+    data_sheet: str = "Data",
+    pivot_sheet: str = "Summary",
+    target: str | None = None,
+    **options: Any,
+) -> PivotInfo:
+    """Write a Spark DataFrame to a ``Data`` sheet, add one pivot and save, for example to a volume.
+
+    The table is counted before it is collected. A table with more rows than Excel holds is
+    refused, so a large table never reaches the driver. ``Decimal`` columns stay exact until
+    xlpivot writes them as numbers, and dates and timestamps keep their types. The file is saved
+    through a temporary local file, so ``path`` can be a Unity Catalog volume.
+
+    Parameters
+    ----------
+    frame : pyspark.sql.DataFrame
+        The data. It is collected on the driver and must fit in its memory. Column names must
+        be text and unique. At most 1,048,575 rows.
+    path : str or os.PathLike
+        The .xlsx file to write, for example ``/Volumes/<catalog>/<schema>/<volume>/report.xlsx``.
+    values : dict or sequence
+        The value fields, as in ``xlpivot.add``.
+    rows : sequence of str, default ()
+        Row fields, as in ``xlpivot.add``.
+    columns : sequence of str, default ()
+        Column fields, as in ``xlpivot.add``.
+    filters : sequence of str, default ()
+        Filter fields, as in ``xlpivot.add``.
+    name : str, default "Pivot"
+        The pivot table's name.
+    data_sheet : str, default "Data"
+        The name of the sheet that holds the data.
+    pivot_sheet : str, default "Summary"
+        The name of the sheet that holds the pivot. It must differ from ``data_sheet``.
+    target : str or None, default None
+        The pivot's top-left cell on ``pivot_sheet``. ``None`` means ``A3``, one row lower for
+        each filter after the first.
+    **options
+        Any other option of ``xlpivot.add``.
+
+    Returns
+    -------
+    PivotInfo
+        ``name``, ``sheet`` and ``location`` of the pivot.
+
+    Raises
+    ------
+    PivotValidationError
+        The table has more rows than Excel holds, the column names are wrong, or the request
+        is wrong.
+    UnsupportedPivotFeature
+        The request is valid Excel but xlpivot does not write it yet.
+
+    Examples
+    --------
+    >>> xlpivot.from_spark(
+    ...     spark.table("main.sales.orders"),
+    ...     "/Volumes/main/sales/reports/orders.xlsx",
+    ...     rows=["region"],
+    ...     values={"revenue": "sum"},
+    ... )  # doctest: +SKIP
+    PivotInfo(name='Pivot', sheet='Summary', location='A3:B8')
+    """
+    if type(frame).__module__.split(".")[0] != "pyspark" and not hasattr(frame, "toPandas"):
+        raise PivotValidationError(
+            f"from_spark takes a Spark DataFrame, not {type(frame).__name__}. "
+            "Use from_dataframe for pandas or Polars."
+        )
+    return from_dataframe(
+        frame,
+        path,
+        values=values,
+        rows=rows,
+        columns=columns,
+        filters=filters,
+        name=name,
+        data_sheet=data_sheet,
+        pivot_sheet=pivot_sheet,
+        target=target,
+        **options,
+    )
+
+
+def write_pivot_workbook(
+    heads: list[str],
+    table: list[list[Any]],
+    date_only: list[int],
+    path: str | os.PathLike[str],
+    *,
+    values: Any,
+    rows: Sequence[str] = (),
+    columns: Sequence[str] = (),
+    filters: Sequence[str] = (),
+    name: str = "Pivot",
+    data_sheet: str = "Data",
+    pivot_sheet: str = "Summary",
+    target: str | None = None,
+    **options: Any,
+) -> PivotInfo:
+    """Write the table to a Data sheet, add one pivot, and save. Shared by every entry point."""
     for label, sheet in (("data_sheet", data_sheet), ("pivot_sheet", pivot_sheet)):
         problem = _sheet_name_problem(sheet)
         if problem:
@@ -140,18 +264,8 @@ def from_dataframe(
     return info
 
 
-def _read_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
-    try:
-        import pandas as pd
-    except ImportError as why:  # pragma: no cover
-        raise PivotValidationError("from_dataframe needs pandas to be installed.") from why
-    if not isinstance(frame, pd.DataFrame):
-        raise PivotValidationError(
-            f"from_dataframe takes a pandas or Spark DataFrame, not {type(frame).__name__}."
-        )
-    if isinstance(frame.columns, pd.MultiIndex):
-        raise PivotValidationError("The DataFrame has multi-level columns. Flatten them first.")
-    heads = list(frame.columns)
+def check_heads(heads: list[Any], what: str = "DataFrame") -> None:
+    """Refuse column names Excel or a pivot cannot use."""
     bad = [h for h in heads if not isinstance(h, str) or not h.strip()]
     if bad:
         raise PivotValidationError(
@@ -159,39 +273,95 @@ def _read_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
             "Use frame.columns = [str(c) for c in frame.columns]."
         )
     if len(set(heads)) != len(heads):
-        raise PivotValidationError("The DataFrame has duplicate column names.")
+        raise PivotValidationError(f"The {what} has duplicate column names.")
     if not heads:
-        raise PivotValidationError("The DataFrame has no columns.")
+        raise PivotValidationError(f"The {what} has no columns.")
     if len(heads) > EXCEL_MAX_COLUMNS:
         raise PivotValidationError(f"Excel allows {EXCEL_MAX_COLUMNS} columns, found {len(heads)}.")
-    if len(frame) + 1 > EXCEL_MAX_ROWS:
-        raise PivotValidationError(
-            f"Excel allows {EXCEL_MAX_ROWS - 1:,} data rows, found {len(frame):,}. "
-            "Aggregate or filter the DataFrame first."
-        )
-    table: list[list[Any]] = []
-    for line in frame.astype(object).itertuples(index=False, name=None):
-        table.append([_cell(v, heads[k]) for k, v in enumerate(line)])
+
+
+def too_many_rows(found: str, hint: str) -> PivotValidationError:
+    return PivotValidationError(
+        f"Excel allows {EXCEL_MAX_ROWS - 1:,} data rows, found {found}. {hint}"
+    )
+
+
+def read_any_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
+    """Heads, rows and the date-only columns of a pandas, Polars or Spark DataFrame."""
+    kind = type(frame).__module__.split(".")[0]
+    if kind == "pyspark":
+        return _read_spark(frame)
+    if kind == "polars":
+        return _read_polars(frame)
+    if kind != "pandas" and hasattr(frame, "toPandas"):  # another Spark-like frame
+        return _read_frame(frame.toPandas())
+    return _read_frame(frame)
+
+
+def _finish(
+    heads: list[str], lines: Any, column: Any = None
+) -> tuple[list[str], list[list[Any]], list[int]]:
+    table = [[plain(v, heads[k]) for k, v in enumerate(line)] for line in lines]
     date_only = [j for j in range(len(heads)) if _is_date_column([line[j] for line in table])]
     return heads, table, date_only
 
 
-def _cell(v: Any, column: str) -> Any:
-    import pandas as pd
+def _read_spark(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
+    heads = list(frame.columns)
+    check_heads(heads, "Spark DataFrame")
+    # Count at most one row more than Excel holds, so a huge table is never collected.
+    if frame.limit(EXCEL_MAX_ROWS).count() + 1 > EXCEL_MAX_ROWS:
+        raise too_many_rows(
+            "more than that",
+            "Filter or pre-aggregate the table in Spark first, for example with a WHERE clause "
+            "or a GROUP BY, so that fewer rows reach the pivot.",
+        )
+    return _finish(heads, (tuple(row) for row in frame.collect()))
 
-    if v is None or v is pd.NaT or v is pd.NA:
+
+def _read_polars(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
+    heads = list(frame.columns)
+    check_heads(heads, "Polars DataFrame")
+    if frame.height + 1 > EXCEL_MAX_ROWS:
+        raise too_many_rows(f"{frame.height:,}", "Filter or aggregate the DataFrame first.")
+    return _finish(heads, frame.rows())
+
+
+def _read_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
+    try:
+        import pandas as pd
+    except ImportError as why:  # pragma: no cover
+        raise PivotValidationError("from_dataframe needs pandas to be installed.") from why
+    if not isinstance(frame, pd.DataFrame):
+        raise PivotValidationError(
+            f"from_dataframe takes a pandas, Polars or Spark DataFrame, not {type(frame).__name__}."
+        )
+    if isinstance(frame.columns, pd.MultiIndex):
+        raise PivotValidationError("The DataFrame has multi-level columns. Flatten them first.")
+    heads = list(frame.columns)
+    check_heads(heads)
+    if len(frame) + 1 > EXCEL_MAX_ROWS:
+        raise too_many_rows(f"{len(frame):,}", "Aggregate or filter the DataFrame first.")
+    return _finish(heads, frame.astype(object).itertuples(index=False, name=None))
+
+
+def plain(v: Any, column: str) -> Any:
+    """One cell value as a plain Python value openpyxl can write."""
+    if v is None:
+        return None
+    pandas = sys.modules.get("pandas")
+    if pandas is not None and (v is pandas.NaT or v is pandas.NA):
         return None
     if isinstance(v, float) and v != v:
         return None
     if type(v).__name__ == "bool_":
         return bool(v)
-    if isinstance(v, pd.Timestamp):
-        v = v.tz_localize(None) if v.tzinfo is not None else v
-        return v.to_pydatetime()
+    if hasattr(v, "to_pydatetime"):  # a pandas Timestamp
+        v = v.to_pydatetime()
     if isinstance(v, dt.datetime):
         return v.replace(tzinfo=None)
     if hasattr(v, "item") and not isinstance(v, (str, bytes)):
-        return _cell(v.item(), column)
+        return plain(v.item(), column)
     if isinstance(v, (str, int, float, decimal.Decimal, dt.date)):
         return v
     raise PivotValidationError(

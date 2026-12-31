@@ -59,8 +59,19 @@ def kind(block: str) -> str:
     return "python"
 
 
+CSV = (
+    "Region,Quarter,Date,Revenue,Units\n"
+    "East,Q1,2026-01-05,100,3\nWest,Q1,2026-02-10,250.5,4\n"
+    "East,Q2,2026-04-01,120,2\nNorth,Q2,2026-05-20,90,5\nWest,Q2,2026-07-02,80,1\n"
+)
+
+
 def fixtures(folder: pathlib.Path, sales_has_pivot: bool) -> None:
     """sales.xlsx has a pivot only for blocks that read one. The others add their own."""
+    (folder / "sales.csv").write_text(CSV)
+    orders = workbook()
+    orders["Data"].title = "Orders"
+    orders.save(folder / "orders.xlsx")
     for name in ("sales.xlsx", "report.xlsx", "other.xlsx", "reports/a.xlsx", "reports/b.xlsx"):
         wb = workbook()
         if name != "sales.xlsx" or sales_has_pivot:

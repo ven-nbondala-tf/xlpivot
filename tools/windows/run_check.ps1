@@ -5,9 +5,12 @@ $ErrorActionPreference = "Stop"
 $py = "$env:LOCALAPPDATA\Programs\Python\Python312-arm64\python.exe"
 $share = "\\Mac\windows-check"
 $work = "C:\xlpivot-check"
+# Right after a resume the shared folder can take a moment to appear.
+for ($i = 0; $i -lt 30 -and -not (Test-Path "$share\run"); $i++) { Start-Sleep -Seconds 2 }
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }
 New-Item -ItemType Directory -Path "$work\in", "$work\out" | Out-Null
 Copy-Item "$share\run\*.xlsx" "$work\in"
+Copy-Item "$share\run\expected.json" "$work\in"
 Copy-Item "$share\tools\excel_check.py" "$work\excel_check.py"
 & $py "$work\excel_check.py" "$work\in" "$work\out" --limit 120
 $code = $LASTEXITCODE

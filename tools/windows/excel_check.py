@@ -4,7 +4,8 @@ Runs inside Windows with pywin32. For each .xlsx in the folder:
   1. read the pivot parts from the package (how many pivots, and each location),
   2. open the file read-only in Excel's normal load mode,
   3. record every pivot's TableRange2 address and Value2,
-  4. refresh every pivot, record again, and compare,
+  4. refresh every pivot, record again, and compare the two grids and, when expected.json is
+     there, Excel's grid with the values stored in the file,
   5. close without saving.
 
 Status per file:
@@ -17,8 +18,8 @@ Status per file:
              started is killed, and the next file gets a new one.
 
 Control files (control__*) check the checker: the broken one must come out REPAIRED or ERROR, the
-one Excel builds itself must come out SAME, and the one with a wrong stored number must come out
-DIFFERENT. If any of them fails, the run fails.
+one Excel builds itself must come out SAME, and the two with a wrong stored number (one of them
+refreshes on open) must come out DIFFERENT. If any of them fails, the run fails.
 
 Usage: python excel_check.py INPUT_FOLDER OUTPUT_FOLDER [--limit SECONDS]
 """
@@ -47,6 +48,16 @@ XL_NORMAL_LOAD, XL_REPAIR_FILE = 0, 1
 CONTROL_BROKEN = "control__broken.xlsx"
 CONTROL_REFERENCE = "control__excel-built.xlsx"
 CONTROL_STALE = "control__stale.xlsx"
+CONTROL_STALE_ON_OPEN = "control__stale-on-open.xlsx"
+ERRORS = {
+    "#DIV/0!": -2146826281,
+    "#N/A": -2146826246,
+    "#NAME?": -2146826259,
+    "#NULL!": -2146826288,
+    "#NUM!": -2146826252,
+    "#REF!": -2146826265,
+    "#VALUE!": -2146826273,
+}
 BUSY = -2147418111  # RPC_E_CALL_REJECTED: Excel is busy, for example refreshing on open
 
 
@@ -97,21 +108,26 @@ def patient(call: Any, seconds: float = 60.0) -> Any:
             time.sleep(0.5)
 
 
+def grid_of(rng: Any) -> list[list[Any]]:
+    value = rng.Value2
+    if not isinstance(value, tuple):
+        value = ((value,),)
+    return [list(row) for row in value]
+
+
 def read_pivots(wb: Any) -> list[dict[str, Any]]:
+    """Every pivot with its whole range (TableRange2, with filters) and its body (TableRange1)."""
     found = []
     for ws in wb.Worksheets:
         for i in range(1, ws.PivotTables().Count + 1):
             pt = ws.PivotTables(i)
-            rng = pt.TableRange2
-            value = rng.Value2
-            if not isinstance(value, tuple):
-                value = ((value,),)
             found.append(
                 {
                     "sheet": ws.Name,
                     "name": pt.Name,
-                    "address": rng.Address.replace("$", ""),
-                    "cells": [list(row) for row in value],
+                    "address": pt.TableRange2.Address.replace("$", ""),
+                    "cells": grid_of(pt.TableRange2),
+                    "body": grid_of(pt.TableRange1),
                 }
             )
     return found
@@ -124,12 +140,14 @@ def refresh_all(wb: Any) -> None:
 
 
 def same(a: Any, b: Any) -> bool:
+    if isinstance(b, dict):  # an expected error value, which Excel reports as an integer code
+        return a == ERRORS.get(b.get("error", ""))
     if a is None or b is None:
         return a is None and b is None
     if isinstance(a, str) or isinstance(b, str):
         return a == b
     if isinstance(a, bool) or isinstance(b, bool):
-        return a == b
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
     try:
         x, y = float(a), float(b)
     except (TypeError, ValueError):
@@ -155,6 +173,36 @@ def compare(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> list[s
     return problems
 
 
+def compare_expected(expected: list[dict[str, Any]], after: list[dict[str, Any]]) -> list[str]:
+    """Excel's pivot body after the refresh against the values stored in the file.
+
+    The body is TableRange1, which is the range the file's location names. The filter cells above
+    it are compared only before and after the refresh. Pivots are matched by sheet and name.
+    """
+    problems: list[str] = []
+    if len(expected) != len(after):
+        return [f"the file stores {len(expected)} pivots, Excel has {len(after)}"]
+    by_name = {(a["sheet"], a["name"]): a for a in after}
+    for e in expected:
+        tag = f"{e['sheet']}!{e['name']}"
+        a = by_name.get((e["sheet"], e["name"]))
+        if a is None:
+            problems.append(f"{tag}: Excel has no pivot of that name")
+            continue
+        if len(e["cells"]) != len(a["body"]) or any(
+            len(x) != len(y) for x, y in zip(e["cells"], a["body"], strict=True)
+        ):
+            problems.append(f"{tag}: the stored range is not the size of Excel's pivot body")
+            continue
+        for r, (re_, ra) in enumerate(zip(e["cells"], a["body"], strict=True)):
+            for c, (ve, va) in enumerate(zip(re_, ra, strict=True)):
+                if not same(va, ve):
+                    problems.append(
+                        f"{tag} row {r + 1} column {c + 1}: stored {ve!r}, Excel has {va!r}"
+                    )
+    return problems
+
+
 def open_workbook(excel: Excel, path: str) -> tuple[Any, str]:
     """Open read-only. Returns (workbook, how) where how is 'normal' or 'repaired'."""
     args = (path, 0, True)
@@ -165,7 +213,9 @@ def open_workbook(excel: Excel, path: str) -> tuple[Any, str]:
         return excel.app.Workbooks.Open(*args, *pad, XL_REPAIR_FILE), "repaired"
 
 
-def check_one(excel: Excel, path: str) -> dict[str, Any]:
+def check_one(
+    excel: Excel, path: str, expected: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     result: dict[str, Any] = {"status": "ERROR", "details": "", "pivots": 0}
     wb = None
     try:
@@ -186,7 +236,10 @@ def check_one(excel: Excel, path: str) -> dict[str, Any]:
             )
             return result
         patient(lambda: refresh_all(wb))
-        problems = compare(before, patient(lambda: read_pivots(wb)))
+        after = patient(lambda: read_pivots(wb))
+        problems = compare(before, after)
+        if expected is not None:  # also what the file stores, which a refresh-on-open hides
+            problems += compare_expected(expected, after)
         if problems:
             result.update(status="DIFFERENT", details="; ".join(problems[:5]))
             result["changed_cells"] = len(problems)
@@ -239,9 +292,14 @@ def make_excel_built_control(excel: Excel, folder: str) -> None:
 def run(folder: str, out: str, limit: int) -> int:
     pythoncom.CoInitialize()
     os.makedirs(out, exist_ok=True)
+    stored: dict[str, Any] = {}
+    if os.path.exists(os.path.join(folder, "expected.json")):
+        with open(os.path.join(folder, "expected.json"), encoding="utf-8") as f:
+            stored = json.load(f)
     excel = Excel()
     info = {
         "excel": excel.version,
+        "compared_with_stored_values": len(stored),
         "windows": platform.platform(),
         "machine": platform.machine(),
         "python": platform.python_version(),
@@ -260,7 +318,7 @@ def run(folder: str, out: str, limit: int) -> int:
         timer = threading.Timer(limit, watchdog)
         started = time.time()
         timer.start()
-        res = check_one(excel, path)
+        res = check_one(excel, path, stored.get(name))
         timer.cancel()
         if state.get("hung"):
             res = {"status": "HUNG", "details": f"no answer within {limit} s", "pivots": 0}
@@ -275,6 +333,8 @@ def run(folder: str, out: str, limit: int) -> int:
         "broken_is_caught": by_name.get(CONTROL_BROKEN, {}).get("status") in ("REPAIRED", "ERROR"),
         "excel_built_is_same": by_name.get(CONTROL_REFERENCE, {}).get("status") == "SAME",
         "stale_is_different": by_name.get(CONTROL_STALE, {}).get("status") == "DIFFERENT",
+        "stale_on_open_is_different": by_name.get(CONTROL_STALE_ON_OPEN, {}).get("status")
+        == "DIFFERENT",
     }
     counts: dict[str, int] = {}
     for r in results:
