@@ -1,0 +1,39 @@
+# Databricks cost report: one data file, two sheets, three pivots.
+# Build it with:  xlpivot build cost-report.yml
+output: cost-report.xlsx
+sources:
+  usage:
+    path: usage.csv
+    parse_dates: [Date]
+  # Pivots on one source must group dates the same way, so the grouped pivot has its own source.
+  usage_by_date:
+    path: usage.csv
+    parse_dates: [Date]
+sheets:
+  - name: Summary
+    title: "Databricks cost by workspace"
+    pivots:
+      - source: usage
+        name: CostByWorkspace
+        at: A3
+        rows: [Workspace]
+        values:
+          Cost: [sum, currency]
+        sort_by_value:
+          Workspace: descending
+      - source: usage
+        name: DbusBySku
+        at: J3
+        rows: [SKU]
+        values:
+          DBUs: sum
+  - name: By date
+    pivots:
+      - source: usage_by_date
+        name: CostByDate
+        at: A3
+        rows: [Date]
+        group_dates:
+          Date: [years, months]
+        values:
+          Cost: [sum, currency]

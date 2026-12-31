@@ -212,6 +212,22 @@ def from_spark(
     )
 
 
+def fill_data_sheet(
+    data: Any, heads: list[str], table: list[list[Any]], date_only: list[int]
+) -> None:
+    """Write the header and rows to a worksheet. Text stays text and date-only columns say so."""
+    data.append(heads)
+    for line in table:
+        data.append(line)
+    for sheet_row in data.iter_rows():
+        for cell in sheet_row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"  # text that starts with "=" must stay text
+    for j in date_only:
+        for i in range(2, len(table) + 2):
+            data.cell(i, j + 1).number_format = _DATE_ONLY
+
+
 def write_pivot_workbook(
     heads: list[str],
     table: list[list[Any]],
@@ -240,16 +256,7 @@ def write_pivot_workbook(
     assert data is not None
     data.title = data_sheet
     summary = wb.create_sheet(pivot_sheet)
-    data.append(heads)
-    for line in table:
-        data.append(line)
-    for sheet_row in data.iter_rows():
-        for cell in sheet_row:
-            if isinstance(cell.value, str):
-                cell.data_type = "s"  # text that starts with "=" must stay text
-    for j in date_only:
-        for i in range(2, len(table) + 2):
-            data.cell(i, j + 1).number_format = _DATE_ONLY
+    fill_data_sheet(data, heads, table, date_only)
     info = add(
         data,
         target=summary[target or f"A{3 + max(0, len(filters) - 1)}"],

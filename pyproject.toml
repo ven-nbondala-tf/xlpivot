@@ -42,7 +42,8 @@ Changelog = "https://github.com/ven-nbondala-tf/xlpivot/blob/main/CHANGELOG.md"
 images = ["pillow"]
 parquet = ["pyarrow"]
 polars = ["polars"]
-dev = ["pillow", "pytest", "pytest-cov", "ruff==0.17.8", "mypy", "pandas", "lxml", "build", "twine", "hypothesis", "pyarrow", "polars"]
+yaml = ["pyyaml"]
+dev = ["pillow", "pytest", "pytest-cov", "ruff==0.17.8", "mypy", "pandas", "lxml", "build", "twine", "hypothesis", "pyarrow", "polars", "pyyaml", "types-PyYAML"]
 
 [tool.setuptools.dynamic]
 version = { attr = "xlpivot.__version__" }

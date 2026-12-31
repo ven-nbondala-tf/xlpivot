@@ -10,6 +10,7 @@ Each file is named GROUP__name.xlsx. The groups are:
     random   random audit pivots, built with a seed that is printed
     legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
     cli      files made by `xlpivot build` from a CSV, an Excel and a parquet source
+    report   the example report specs in examples/reports, built with build_report
     control  two controls: a broken file and a pivot Excel builds itself (made on Windows)
 """
 
@@ -261,6 +262,16 @@ def build_cli(out: pathlib.Path) -> int:
     return n
 
 
+def build_reports(out: pathlib.Path) -> int:
+    """The example report specs, built through `xlpivot.build_report`."""
+    examples = pathlib.Path(__file__).resolve().parents[2] / "examples" / "reports"
+    n = 0
+    for spec in sorted(examples.glob("*.yml")):
+        info = xlpivot.build_report(spec, out=out / f"report__{spec.stem}.xlsx")
+        n += len(info.pivots) and 1
+    return n
+
+
 def build_broken_control(out: pathlib.Path) -> None:
     """A good file with a duplicated cell. Excel needs to repair it before it opens."""
     import zipfile
@@ -398,6 +409,7 @@ def main() -> None:
         "random": build_random(out, args.random, seed),
         "legacy": build_legacy(out),
         "cli": build_cli(out),
+        "report": build_reports(out),
     }
     build_broken_control(out)
     build_stale_control(out)

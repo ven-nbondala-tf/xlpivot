@@ -55,6 +55,8 @@ Not checked anywhere: the files listed for the by-eye check in the 0.2.0 release
 
 ## Not supported yet
 
+Spec files (`xlpivot build report.yml`, `xlpivot.build_report`) do not write charts, formulas, or any styling beyond the pivot style. Pivots that share a source must group dates the same way, so a pivot with `group_dates` needs its own source entry. A `table:` source needs Spark, which is available on Databricks.
+
 These raise `UnsupportedPivotFeature`.
 
 - More than three row fields, more than two column fields, more than two filter fields, more than four value fields.

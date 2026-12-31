@@ -19,7 +19,7 @@ Status: beta. Checked in Excel for Mac (16.110) and Excel for Windows (Windows 1
 
     pip install xlpivot
 
-Requires Python 3.10 to 3.13 and openpyxl 3.1.x. The core install needs nothing else. Optional extras: `pip install 'xlpivot[parquet]'` to read parquet files, and `pip install 'xlpivot[polars]'` to work with Polars DataFrames.
+Requires Python 3.10 to 3.13 and openpyxl 3.1.x. The core install needs nothing else. Optional extras: `pip install 'xlpivot[parquet]'` to read parquet files, `pip install 'xlpivot[polars]'` to work with Polars DataFrames, and `pip install 'xlpivot[yaml]'` to build reports from a spec file.
 
 ## Quick start without Python code
 
@@ -38,6 +38,41 @@ Open `report.xlsx` in Excel. The pivot is on the Summary sheet, and the command 
 In a CSV file, columns of whole or decimal numbers become numbers, `true` and `false` become booleans, and everything else stays text, so a code such as `007` keeps its zeros. Dates stay text unless you name the column in `--parse-dates` (format `2026-01-31` or `2026-01-31 14:30:00`). A source with more than 1,048,575 rows is refused before anything is written.
 
 The options mirror `xlpivot.add`: `--columns`, `--filters`, `--layout` (compact, outline, tabular or classic), `--sort`, `--sort-by-value`, `--group-dates`, `--show-as`, `--no-subtotals`, `--no-grand-total-row`, `--no-grand-total-column`, `--values-on-rows`, `--repeat-item-labels`, `--subtotal-position`, `--refresh-on-open`, `--name`, `--data-sheet`, `--pivot-sheet`, `--target`, `--style`, `--currency-symbol` and the two header captions. `xlpivot build --help` lists them with examples. The exit code is 0 when the pivot is current, 1 when it is not, and 2 for an error.
+
+## Reports from a spec file
+
+A report with several pivots, on several sheets, goes in one YAML file (needs `xlpivot[yaml]`). Keep the file in version control and build the report with one command:
+
+    output: sales-report.xlsx
+    sources:
+      sales: {path: sales.csv, parse_dates: [Date]}
+    sheets:
+      - name: Summary
+        title: "Sales by region"
+        pivots:
+          - source: sales
+            at: A3
+            rows: [Region]
+            columns: [Quarter]
+            values: {Revenue: [sum, currency], Units: count}
+          - source: sales
+            at: J3
+            rows: [Quarter]
+            values: {Revenue: sum}
+
+Build it, and check it, with:
+
+    xlpivot build report.yml
+
+Or from Python, with a file or a dict: `xlpivot.build_report("report.yml")`.
+
+- **sources** name the data. Each is a `path:` to a `.csv`, `.parquet` or `.xlsx` file (with `sheet:` for Excel and `parse_dates:` for CSV), or a `table:` name that Spark reads when the spec runs on Databricks. Every source becomes a data sheet named after it.
+- **sheets** hold the pivots. `title:` writes text in A1. Each pivot has a `source`, an `at` cell (default `A3`), `rows`, `columns`, `filters` and `values`, and every other option of `xlpivot.add` under the same name: `layout`, `sort`, `sort_by_value`, `group_dates`, `show_values_as`, `subtotals`, `refresh_on_open` and the rest. A value is `{Revenue: sum}` or `{Revenue: [sum, currency]}`.
+- Paths are relative to the spec file. Without `output`, `-o` names the workbook.
+- The whole spec is checked before anything is written. Every error names its place and line, for example `sheets[0].pivots[1].values (line 14): the source 'sales' has no field 'Revenu'. Fields found: Region, Quarter, Revenue. Did you mean 'Revenue'?`. Overlapping pivots, an unknown source and unknown keys are refused the same way.
+- Pivots that share a source must group dates the same way. Give a pivot with `group_dates` its own source that points at the same file.
+
+Two complete specs, with the data they read and the workbooks they produce, are in [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports).
 
 ## Five-line example
 
@@ -363,6 +398,7 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 
 - [examples/sales_report_from_dataframe.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
 - [examples/several_pivots_one_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/several_pivots_one_source.py): four pivots on one source
+- [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports): a cost report and a sales report, each built from a spec file
 - [examples/excel_table_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/excel_table_source.py): an Excel table as the source
 
 How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
