@@ -78,9 +78,12 @@ def test_build_pivot_writes_a_checked_workbook(root):
         sort="Region:desc",
     )
     assert out["status"] == "current" and out["out"] == "report.xlsx"
+    assert out["path"] == "report.xlsx" and str(root) not in json.dumps(out)
     assert out["rows"] == 7 and out["pivot"] == "Pivot" and out["sheet"] == "Summary"
     assert xlpivot.check(root / "report.xlsx").ok
-    assert space.check("report.xlsx")["ok"] is True
+    checked = space.check("report.xlsx")
+    assert checked["ok"] is True and checked["path"] == "report.xlsx"
+    assert str(root) not in json.dumps(checked)
 
 
 def test_build_pivot_options(root):
@@ -184,11 +187,13 @@ def test_a_real_stdio_session(root):
                 },
             )
             outside = await client.call_tool("describe_source", {"path": "../x.csv"})
+            missing = await client.call_tool("describe_source", {"path": "nope.csv"})
             return {
                 "tools": tools,
                 "described": described,
                 "built": built,
                 "outside": outside,
+                "missing": missing,
             }
 
     def failed(r):  # the field is isError in mcp 1.x and is_error in mcp 2.x
