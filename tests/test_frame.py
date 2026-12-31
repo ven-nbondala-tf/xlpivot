@@ -240,3 +240,30 @@ def test_default_target_makes_room_for_filters(tmp_path, filters, cell):
     ws = openpyxl.load_workbook(path)["Summary"]
     assert [ws.cell(r, 1).value for r in range(1, len(filters) + 1)] == filters
     assert xlpivot.check(path).ok
+
+
+def test_an_all_empty_row_says_how_to_fix_it(tmp_path):
+    import pandas as pd
+
+    frame = pd.DataFrame({"Region": ["East", None, "West"], "Revenue": [1.0, None, 2.0]})
+    with pytest.raises(xlpivot.PivotValidationError) as err:
+        xlpivot.from_dataframe(
+            frame, tmp_path / "a.xlsx", rows=["Region"], values={"Revenue": "sum"}
+        )
+    text = str(err.value)
+    assert "Row 2 of the data has no value in any column" in text
+    assert "dropna(how='all')" in text and "Spark" in text
+    assert not (tmp_path / "a.xlsx").exists()
+    good = frame.dropna(how="all")
+    xlpivot.from_dataframe(good, tmp_path / "b.xlsx", rows=["Region"], values={"Revenue": "sum"})
+    assert xlpivot.check(tmp_path / "b.xlsx").ok
+
+
+def test_empty_rows_at_the_end_are_left_out(tmp_path):
+    import pandas as pd
+
+    frame = pd.DataFrame(
+        {"Region": ["East", "West", None, None], "Revenue": [1.0, 2.0, None, None]}
+    )
+    xlpivot.from_dataframe(frame, tmp_path / "c.xlsx", rows=["Region"], values={"Revenue": "sum"})
+    assert xlpivot.check(tmp_path / "c.xlsx").ok

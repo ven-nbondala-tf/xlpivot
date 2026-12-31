@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import zipfile
 from collections.abc import Sequence
@@ -278,6 +279,10 @@ def _run_report(args: argparse.Namespace) -> int:
                 f"With a spec file only -o and --json apply, not {', '.join(given)}. "
                 "Put the pivot options in the spec."
             )
+        if args.out:
+            problem = _output_problem(None, args.out)
+            if problem:
+                raise PivotValidationError(problem)
         info = build_report(args.source, out=args.out, allow_outside_base=args.allow_outside_base)
         report = check(info.out)
     except Exception as why:  # noqa: BLE001 - any failure is exit code 2, never 1
@@ -298,13 +303,29 @@ def _run_report(args: argparse.Namespace) -> int:
     return OK if report.ok else NOT_OK
 
 
+def _output_problem(source: str | None, out: str) -> str | None:
+    """Why ``-o`` cannot be used, or None. Checked before anything is written."""
+    if not out.lower().endswith(".xlsx"):
+        return f"-o must be a file name ending in .xlsx, found {out!r}. It always writes Excel."
+    if source is not None and os.path.realpath(source) == os.path.realpath(out):
+        return f"-o {out!r} is the source file. Choose another name, so it is not replaced."
+    if source is not None and os.path.exists(source) and os.path.exists(out):
+        if os.path.samefile(source, out):  # a hard link or another spelling of the same file
+            return f"-o {out!r} is the source file. Choose another name, so it is not replaced."
+    return None
+
+
 def _run_build(args: argparse.Namespace) -> int:
     if is_spec_file(args.source):
         return _run_report(args)
     if not args.out:
         print("xlpivot build: error: -o/--out is required for a data file", file=sys.stderr)
         return ERROR
+    replaced = os.path.exists(args.out)
     try:
+        problem = _output_problem(args.source, args.out)
+        if problem:
+            raise PivotValidationError(problem)
         heads, table, date_only = read_file(
             args.source, sheet=args.sheet, parse_dates=_fields(args.parse_dates)
         )
@@ -318,9 +339,11 @@ def _run_build(args: argparse.Namespace) -> int:
         return ERROR
     if args.json:
         print(json.dumps({"out": args.out, "pivot": info.name, "sheet": info.sheet,
-                          "location": info.location, "rows": len(table),
+                          "location": info.location, "rows": len(table), "replaced": replaced,
                           **_check_json(report, report.ok)}, indent=2))  # fmt: skip
     else:
+        if replaced:
+            print(f"Replaced {args.out}.")
         print(
             f"Wrote {args.out}: {len(table):,} rows, "
             f"pivot {info.name!r} at {info.sheet}!{info.location}."

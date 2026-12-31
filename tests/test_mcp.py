@@ -205,3 +205,105 @@ def test_a_real_stdio_session(root):
     assert not failed(result["built"]) and '"current"' in str(result["built"].content)
     assert failed(result["outside"]) and "outside the folder" in str(result["outside"].content)
     assert xlpivot.check(root / "r.xlsx").ok
+
+
+def test_describe_source_marks_text_columns_that_look_like_dates(root):
+    out = Workspace(root).describe_source("sales.csv")
+    kinds = {c["name"]: c for c in out["columns"]}
+    assert kinds["Date"] == {"name": "Date", "type": "text", "looks_like": "date"}
+    assert "looks_like" not in kinds["Region"] and "looks_like" not in kinds["Revenue"]
+    assert "parse_dates" in out["note"]
+    (root / "mixed.csv").write_text("D\n2026-01-05\nnot a date\n\n")
+    assert "looks_like" not in Workspace(root).describe_source("mixed.csv")["columns"][0]
+    (root / "stamps.csv").write_text("D\n2026-01-05 10:30:00\n2026-02-01T08:00\n")
+    assert Workspace(root).describe_source("stamps.csv")["columns"][0]["looks_like"] == "date"
+
+
+def test_a_looks_like_date_column_can_be_grouped_after_parse_dates(root):
+    out = Workspace(root).build_pivot(
+        "sales.csv",
+        "g.xlsx",
+        rows=["Date"],
+        values=["Revenue:sum"],
+        parse_dates=["Date"],
+        group_dates="Date:years,months",
+    )
+    assert out["status"] == "current"
+
+
+def test_values_as_a_dict_or_a_list(root):
+    space = Workspace(root)
+    for n, values in enumerate(
+        [
+            {"Revenue": "sum"},
+            {"Revenue": ["sum", "currency"], "Units": "count"},
+            ["Revenue:sum:currency", "Units:count"],
+        ]
+    ):
+        out = space.build_pivot("sales.csv", f"v{n}.xlsx", rows=["Region"], values=values)
+        assert out["status"] == "current"
+    first = space.check("v0.xlsx")
+    assert first["ok"] is True
+
+
+@pytest.mark.parametrize(
+    ("values", "message"),
+    [
+        ("Revenue:sum", "values must be a list"),
+        ([5], "values must be a list"),
+        ({"Revenue": []}, "must be a function"),
+        ({"Revenue": ["sum", "currency", "extra"]}, "must be a function"),
+        ({"Revenue": [5]}, "must be a function"),
+    ],
+)
+def test_bad_values_say_what_to_pass(root, values, message):
+    with pytest.raises(PivotValidationError, match=message):
+        Workspace(root).build_pivot("sales.csv", "b.xlsx", rows=["Region"], values=values)
+    assert not (root / "b.xlsx").exists()
+
+
+def test_every_tool_parameter_has_a_description(root):
+    pytest.importorskip("mcp")
+    from xlpivot.mcp_server import create_server
+
+    server = create_server(root)
+
+    async def listing():
+        return await server.list_tools()
+
+    tools = asyncio.run(listing())
+    tools = getattr(tools, "tools", tools)
+    assert {t.name for t in tools} == {"describe_source", "build_pivot", "check"}
+    for tool in tools:
+        schema = getattr(tool, "inputSchema", None) or tool.input_schema
+        assert schema["properties"], tool.name
+        for name, prop in schema["properties"].items():
+            assert prop.get("description"), f"{tool.name}.{name} has no description"
+    build = next(t for t in tools if t.name == "build_pivot")
+    schema = getattr(build, "inputSchema", None) or build.input_schema
+    assert "Revenue:sum:currency" in schema["properties"]["values"]["description"]
+    assert "'Region:desc'" in schema["properties"]["sort"]["description"]
+
+
+def test_tool_errors_keep_their_message_and_hide_the_root(root):
+    pytest.importorskip("mcp")
+    from xlpivot.mcp_server import create_server
+
+    server = create_server(root)
+
+    async def call():
+        return await server.call_tool("describe_source", {"path": "gone.csv"})
+
+    with pytest.raises(Exception) as err:
+        asyncio.run(call())
+    assert "gone.csv" in str(err.value) and str(root) not in str(err.value)
+
+
+def test_a_bad_zip_is_reported_not_crashed(root):
+    (root / "bad.xlsx").write_text("not a zip")
+    with pytest.raises(Exception, match="not an Excel workbook|not a normal"):
+        Workspace(root).check("bad.xlsx")
+    with pytest.raises(PivotValidationError, match="must be a file path"):
+        Workspace(root).describe_source("")
+    with pytest.raises(PivotValidationError, match="must be an .xlsx file"):
+        Workspace(root).check("sales.csv")

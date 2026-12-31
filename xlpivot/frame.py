@@ -251,6 +251,14 @@ def write_pivot_workbook(
             raise PivotValidationError(f"{label} {sheet!r} {problem}")
     if data_sheet.casefold() == pivot_sheet.casefold():
         raise PivotValidationError("data_sheet and pivot_sheet must be different sheets.")
+    last = max((i for i, line in enumerate(table) if any(v is not None for v in line)), default=-1)
+    for i, line in enumerate(table[: last + 1]):
+        if all(v is None for v in line):
+            raise PivotValidationError(
+                f"Row {i + 1} of the data has no value in any column. Drop such rows first: "
+                "df.dropna(how='all') in pandas or Polars, WHERE NOT (all columns IS NULL) in "
+                "Spark, or delete them from the file."
+            )
     wb = openpyxl.Workbook()
     data = wb.active
     assert data is not None

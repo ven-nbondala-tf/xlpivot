@@ -14,8 +14,16 @@ with open("usage.csv", "w", newline="") as f:
         for workspace in ("prod", "staging", "analytics"):
             for sku in ("JOBS_COMPUTE", "SQL_COMPUTE", "ALL_PURPOSE"):
                 dbus = round(random.uniform(5, 120), 1)
-                w.writerow([date.isoformat(), date.strftime("%Y-%m"), workspace, sku, dbus,
-                            round(dbus * random.choice((0.15, 0.22, 0.55)), 2)])
+                w.writerow(
+                    [
+                        date.isoformat(),
+                        date.strftime("%Y-%m"),
+                        workspace,
+                        sku,
+                        dbus,
+                        round(dbus * random.choice((0.15, 0.22, 0.55)), 2),
+                    ]
+                )
 
 with open("sales.csv", "w", newline="") as f:
     w = csv.writer(f)
@@ -25,5 +33,13 @@ with open("sales.csv", "w", newline="") as f:
         for region in ("East", "West", "North", "South"):
             product = random.choice(("Widget", "Gadget", "Gizmo"))
             units = random.randint(1, 40)
-            w.writerow([date.isoformat(), region, product, random.choice(("Online", "Retail")),
-                        units, round(units * random.choice((9.5, 14.0, 21.25)), 2)])
+            w.writerow(
+                [
+                    date.isoformat(),
+                    region,
+                    product,
+                    random.choice(("Online", "Retail")),
+                    units,
+                    round(units * random.choice((9.5, 14.0, 21.25)), 2),
+                ]
+            )
