@@ -100,8 +100,17 @@ def _load_yaml(text: str) -> tuple[Any, dict[Path, int]]:
         if node is None:
             raise ReportSpecError("The spec file is empty.")
 
+        seen: set[int] = set()
+
         def walk(n: Any, path: Path) -> Any:
             lines.setdefault(path, n.start_mark.line + 1)
+            if isinstance(n, yaml.MappingNode | yaml.SequenceNode):
+                if id(n) in seen:  # an alias: a few of them can expand to gigabytes
+                    raise ReportSpecError(
+                        f"{_fmt(path)} (line {n.start_mark.line + 1}): YAML anchors and aliases "
+                        "(&name and *name) are not supported in a spec. Write the value out."
+                    )
+                seen.add(id(n))
             if isinstance(n, yaml.MappingNode):
                 out: dict[Any, Any] = {}
                 for k, v in n.value:
@@ -415,13 +424,25 @@ def _read_table(table: str) -> tuple[list[str], list[list[Any]], list[int]]:
     return read_any_frame(session.table(table))
 
 
+def _inside(base: str, file: str) -> str:
+    """The full path of ``file`` (relative to ``base``), or an error if it leaves ``base``."""
+    full = file if os.path.isabs(file) else os.path.join(base, file)
+    root, real = os.path.realpath(base), os.path.realpath(full)
+    if os.path.commonpath([root, real]) != root:
+        raise PivotValidationError(
+            f"{file!r} is outside the folder of the spec ({base}). Move the file into that "
+            "folder, or pass allow_outside_base=True (--allow-outside-base on the command line)."
+        )
+    return full
+
+
 def _load_source(
-    name: str, body: dict[str, Any], base: str, path: Path
+    name: str, body: dict[str, Any], base: str, allow_outside: bool
 ) -> tuple[list[str], list[list[Any]], list[int]]:
     if "table" in body:
         return _read_table(body["table"])
     file = body["path"]
-    full = file if os.path.isabs(file) else os.path.join(base, file)
+    full = os.path.join(base, file) if allow_outside else _inside(base, file)
     ext = os.path.splitext(full)[1].lower()
     if ext != ".xlsx" and "sheet" in body:
         raise PivotValidationError("sheet applies to .xlsx files only.")
@@ -440,6 +461,7 @@ def build_report(
     *,
     out: str | os.PathLike[str] | None = None,
     base_dir: str | os.PathLike[str] | None = None,
+    allow_outside_base: bool = False,
 ) -> ReportInfo:
     """Build a workbook with several pivot tables from a spec file or a dict.
 
@@ -458,6 +480,10 @@ def build_report(
         Where to write the workbook, instead of ``output`` in the spec.
     base_dir : str or path, optional
         The folder that relative source paths and ``output`` are relative to.
+    allow_outside_base : bool, default False
+        By default a source path and ``output`` must stay inside that folder, after following
+        symbolic links, so a spec written by someone else cannot read or overwrite other files.
+        Set it to allow absolute paths and ``..``. ``out`` is always trusted.
 
     Returns
     -------
@@ -500,7 +526,7 @@ def build_report(
     tables: dict[str, tuple[list[list[Any]], list[int]]] = {}
     for name, body in top["sources"].items():
         try:
-            h, table, date_only = _load_source(name, body, base, ("sources", name))
+            h, table, date_only = _load_source(name, body, base, allow_outside_base)
         except PivotError as why:
             problems.add(("sources", name), str(why))
             continue
@@ -578,8 +604,19 @@ def build_report(
             infos.append(info)
     problems.raise_if_any()
 
-    target = os.fspath(out) if out is not None else top["output"]
-    target = target if os.path.isabs(target) else os.path.join(base, target)
+    if out is not None:
+        target = os.fspath(out)
+    else:
+        try:
+            target = (
+                os.path.join(base, top["output"])
+                if allow_outside_base
+                else _inside(base, top["output"])
+            )
+        except PivotValidationError as why:
+            problems.add(("output",), str(why))
+            problems.raise_if_any()
+            raise
     folder = os.path.dirname(target) or "."
     if not os.path.isdir(folder):
         raise PivotValidationError(f"The output folder {folder!r} does not exist.")

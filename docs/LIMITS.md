@@ -55,6 +55,8 @@ Not checked anywhere: the files listed for the by-eye check in the 0.2.0 release
 
 ## Not supported yet
 
+The MCP server (`xlpivot-mcp`) builds one pivot per call from a `.csv`, `.parquet` or `.xlsx` file. It has no tool for spec files, refresh or deleting, and it speaks stdio only.
+
 Spec files (`xlpivot build report.yml`, `xlpivot.build_report`) do not write charts, formulas, or any styling beyond the pivot style. Pivots that share a source must group dates the same way, so a pivot with `group_dates` needs its own source entry. A `table:` source needs Spark, which is available on Databricks.
 
 These raise `UnsupportedPivotFeature`.
