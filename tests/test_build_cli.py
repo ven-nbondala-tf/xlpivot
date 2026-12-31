@@ -219,3 +219,86 @@ def test_a_parquet_source_keeps_decimals_and_dates(tmp_path):
         2026, 1, 5, 9, 30
     )
     assert data["C2"].number_format == "yyyy-mm-dd"
+
+
+def test_build_never_replaces_its_own_source(csv, tmp_path, capsys):
+    before = csv.read_bytes()
+    argv = ["build", str(csv), "--rows", "Region", "--values", "Revenue:sum"]
+    assert main([*argv, "-o", str(csv)]) == 2
+    assert "ending in .xlsx" in capsys.readouterr().err  # a .csv name is refused first
+    assert csv.read_bytes() == before
+    book = tmp_path / "orders.xlsx"
+    assert main([*argv[:2], "--rows", "Region", "--values", "Revenue:sum", "-o", str(book)]) == 0
+    original = book.read_bytes()
+    capsys.readouterr()
+    # the source is now an .xlsx file: the same path, a different spelling, and a hard link
+    code = main(
+        ["build", str(book), "--rows", "Region", "--values", "Revenue:sum", "-o", str(book)]
+    )
+    assert code == 2 and "is the source file" in capsys.readouterr().err
+    spelled = str(tmp_path / "." / "orders.xlsx")
+    code = main(["build", str(book), "--rows", "Region", "--values", "Revenue:sum", "-o", spelled])
+    assert code == 2 and "is the source file" in capsys.readouterr().err
+    link = tmp_path / "link.xlsx"
+    link.hardlink_to(book)
+    code = main(
+        ["build", str(book), "--rows", "Region", "--values", "Revenue:sum", "-o", str(link)]
+    )
+    assert code == 2 and "is the source file" in capsys.readouterr().err
+    assert book.read_bytes() == original
+
+
+@pytest.mark.parametrize("name", ["x.csv", "x.xls", "x", "x.xlsx.txt"])
+def test_out_must_end_in_xlsx(csv, tmp_path, capsys, name):
+    out = tmp_path / name
+    code = main(["build", str(csv), "--rows", "Region", "--values", "Revenue:sum", "-o", str(out)])
+    assert code == 2 and "ending in .xlsx" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_replacing_another_file_is_announced(csv, tmp_path, capsys):
+    out = tmp_path / "report.xlsx"
+    argv = ["build", str(csv), "--rows", "Region", "--values", "Revenue:sum", "-o", str(out)]
+    assert main(argv) == 0
+    assert "Replaced" not in capsys.readouterr().out
+    assert main(argv) == 0
+    assert f"Replaced {out}." in capsys.readouterr().out
+    assert main([*argv, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["replaced"] is True
+    out.unlink()
+    assert main([*argv, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["replaced"] is False
+
+
+def test_spec_o_must_be_xlsx_too(tmp_path, capsys):
+    (tmp_path / "sales.csv").write_text(CSV)
+    spec = tmp_path / "r.yml"
+    spec.write_text(
+        "output: o.xlsx\nsources:\n  s: {path: sales.csv}\nsheets:\n  - name: A\n    pivots:\n"
+        "      - source: s\n        rows: [Region]\n        values: {Revenue: sum}\n"
+    )
+    assert main(["build", str(spec), "-o", str(tmp_path / "bad.csv")]) == 2
+    assert "ending in .xlsx" in capsys.readouterr().err
+    assert not (tmp_path / "bad.csv").exists()
+
+
+def test_an_all_empty_csv_row_says_how_to_fix_it(tmp_path, capsys):
+    path = tmp_path / "gaps.csv"
+    path.write_text("Region,Revenue\nEast,1\n,\nWest,2\n")
+    code = main(
+        [
+            "build",
+            str(path),
+            "--rows",
+            "Region",
+            "--values",
+            "Revenue:sum",
+            "-o",
+            str(tmp_path / "g.xlsx"),
+        ]
+    )
+    assert code == 2
+    err = capsys.readouterr().err
+    assert (
+        "Row 2 of the data has no value in any column" in err and "delete them from the file" in err
+    )

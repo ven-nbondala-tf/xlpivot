@@ -223,7 +223,7 @@ def test_yaml_aliases_are_refused(folder):
         "values:", "filters: *q\n        values:"
     )
     msg = problems(folder, text)
-    assert "anchors and aliases" in msg and "line" in msg
+    assert "anchors, aliases and merge keys" in msg and "line" in msg
 
 
 def test_paths_must_stay_inside_the_specs_folder(folder, tmp_path_factory):
@@ -264,3 +264,167 @@ def test_a_table_source_must_be_a_plain_name(folder, table):
     text = GOOD.replace("{path: sales.csv}", "{table: '" + table + "'}")
     msg = problems(folder, text)
     assert "sources.sales" in msg and ("plain table name" in msg or "file format" in msg)
+
+
+def test_a_merge_key_is_refused_with_a_clear_message(folder):
+    text = GOOD.replace(
+        "        values: {Revenue: [sum, currency]}",
+        "        <<: {values: {Revenue: sum}}",
+    )
+    msg = problems(folder, text)
+    assert "anchors, aliases and merge keys (&, *, <<) are not allowed" in msg
+    assert "(line " in msg and "constructor" not in msg
+
+
+def test_the_output_may_not_be_a_source_file(folder):
+    wb = folder / "data.xlsx"
+    import openpyxl
+
+    book = openpyxl.Workbook()
+    book.active.append(["Region", "Revenue"])
+    book.active.append(["East", 1])
+    book.save(wb)
+    text = (
+        "output: data.xlsx\nsources:\n  d: {path: data.xlsx}\nsheets:\n  - name: S\n"
+        "    pivots:\n      - source: d\n        rows: [Region]\n        values: {Revenue: sum}\n"
+    )
+    before = wb.read_bytes()
+    with pytest.raises(xlpivot.PivotValidationError, match="also a source file"):
+        xlpivot.build_report(spec(folder, text))
+    assert wb.read_bytes() == before
+
+
+def test_spec_structure_errors_that_remain(folder):
+    assert "must map each field" in problems(
+        folder, GOOD.replace("{Revenue: [sum, currency]}", "5")
+    )
+    assert "give a function" in problems(folder, GOOD.replace("[sum, currency]", "{a: b}"))
+    assert "give [field, function" in problems(
+        folder, GOOD.replace("{Revenue: [sum, currency]}", "[[Revenue]]")
+    )
+    assert "at least one source" in problems(
+        folder, GOOD.replace("  sales: {path: sales.csv}", "  {}")
+    )
+    empty_sheets = "output: o.xlsx\nsources:\n  s: {path: sales.csv}\nsheets: []\n"
+    assert "must be a list with at least one sheet" in problems(folder, empty_sheets)
+    assert "must be a mapping" in problems(folder, "- a\n- b\n")
+    assert "needs exactly one of path" in problems(folder, GOOD.replace("{path: sales.csv}", "{}"))
+    assert "sheet and parse_dates apply to files" in problems(
+        folder, GOOD.replace("{path: sales.csv}", "{table: a.b.c, sheet: X}")
+    )
+    assert "must be text" in problems(folder, GOOD.replace('title: "Sales"', "title: 5"))
+    assert "must be a list of field names" in problems(folder, GOOD.replace("[Region]", "Region"))
+    assert "must be a mapping, for example" in problems(
+        folder, GOOD.replace("values:", "sort: [Region]\n        values:")
+    )
+    assert "must be false or a mapping" in problems(
+        folder, GOOD.replace("values:", "subtotals: 3\n        values:")
+    )
+    assert "must be a cell" in problems(
+        folder, GOOD.replace("      - source: sales", "      - source: sales\n        at: 7")
+    )
+    assert "is used twice" in problems(
+        folder,
+        GOOD + "  - name: summary\n    pivots:\n      - source: sales\n"
+        "        rows: [Region]\n        values: {Units: sum}\n",
+    )
+    assert "two sources have the same name" in problems(
+        folder,
+        GOOD.replace(
+            "  sales: {path: sales.csv}", "  sales: {path: sales.csv}\n  SALES: {path: sales.csv}"
+        ),
+    )
+    assert "must be text." in problems(
+        folder, GOOD.replace("      - source: sales", "      - source: sales\n        name: 5")
+    )
+    assert "sheet applies to .xlsx files only" in problems(
+        folder, GOOD.replace("{path: sales.csv}", "{path: sales.csv, sheet: X}")
+    )
+    assert "parse_dates applies to .csv files only" in problems(
+        folder, GOOD.replace("sales.csv}", "sales.xlsx, parse_dates: [D]}")
+    )
+
+
+def test_a_field_in_a_subtotals_mapping_and_show_as_is_checked(folder):
+    assert "has no field 'Nope'" in problems(
+        folder, GOOD.replace("values:", "subtotals: {Nope: false}\n        values:")
+    )
+    assert "has no field 'Nope'" in problems(
+        folder, GOOD.replace("values:", "show_values_as: {Nope: percent_of_total}\n        values:")
+    )
+    assert "Field names are case sensitive" in problems(
+        folder, GOOD.replace("[Region]", "[region]")
+    )
+
+
+def test_more_spec_shapes_are_refused(folder):
+    assert "must map each field" in problems(
+        folder, GOOD.replace("{Revenue: [sum, currency]}", "{5: sum}")
+    )
+    assert "must map each field" in problems(
+        folder, GOOD.replace("{Revenue: [sum, currency]}", "{}")
+    )
+    assert "must be text, found 5" in problems(
+        folder, GOOD.replace("values:", "layout: 5\n        values:")
+    )
+    assert "source name 'a/b'" in problems(folder, GOOD.replace("sales: {path", "a/b: {path"))
+    assert "must be text" in problems(folder, GOOD.replace("{path: sales.csv}", "{path: 5}"))
+    assert "sheet name 'a/b'" in problems(folder, GOOD.replace("name: Summary", "name: a/b"))
+    assert "sheet name None is missing" in problems(
+        folder, GOOD.replace("name: Summary\n    title", "title")
+    )
+    assert "at least one pivot" in problems(
+        folder,
+        "output: o.xlsx\nsources:\n  s: {path: sales.csv}\nsheets:\n  - name: A\n    pivots: []\n",
+    )
+    assert "a sheet must be a mapping" in problems(
+        folder, "output: o.xlsx\nsources:\n  s: {path: sales.csv}\nsheets:\n  - 5\n"
+    )
+    assert "must be a list of field names" in problems(
+        folder, GOOD.replace("{path: sales.csv}", "{path: sales.csv, parse_dates: Date}")
+    )
+    assert "a source must be a mapping" in problems(
+        folder, GOOD.replace("{path: sales.csv}", "[x]")
+    )
+
+
+def test_an_unreadable_spec_file_and_a_missing_output_folder(folder):
+    with pytest.raises(xlpivot.PivotValidationError, match="could not be read"):
+        xlpivot.build_report(folder / "missing.yml")
+    with pytest.raises(xlpivot.PivotValidationError, match="output folder .* does not exist"):
+        xlpivot.build_report(spec(folder, GOOD), out=folder / "nope" / "x.xlsx")
+
+
+def test_subtotals_mapping_and_two_row_fields(folder):
+    text = (
+        GOOD.replace("rows: [Region]", "rows: [Region, Quarter]")
+        .replace("        columns: [Quarter]\n", "")
+        .replace("values:", "subtotals: {Region: false}\n        values:")
+    )
+    assert xlpivot.check(xlpivot.build_report(spec(folder, text)).out).ok
+
+
+def test_table_sources_with_a_stubbed_spark(folder, monkeypatch):
+    import sys
+    import types
+
+    class Session:
+        def __init__(self, frame):
+            self.frame = frame
+
+        def table(self, name):
+            return self.frame
+
+    from test_sources import FakeSparkFrame
+
+    module = types.ModuleType("pyspark.sql")
+    holder = {}
+    module.SparkSession = types.SimpleNamespace(getActiveSession=lambda: holder.get("session"))
+    monkeypatch.setitem(sys.modules, "pyspark", types.ModuleType("pyspark"))
+    monkeypatch.setitem(sys.modules, "pyspark.sql", module)
+    text = GOOD.replace("{path: sales.csv}", "{table: main.sales.orders}")
+    assert "no active Spark session" in problems(folder, text)
+    holder["session"] = Session(
+        FakeSparkFrame(["Region", "Quarter", "Revenue", "Units"], [("East", "Q1", 5, 2)])
+    )
+    assert xlpivot.build_report(spec(folder, text)).rows == {"sales": 1}

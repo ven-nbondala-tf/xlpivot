@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.2 - 2026-12-31
+
+Fixed
+
+- `xlpivot build` no longer writes over its own source. `-o` must end in `.xlsx`, and it is refused when it is the source file (the same path, another spelling or a hard link). When `-o` replaces another existing file the command says "Replaced <file>." (and `--json` has `replaced`). A spec file's output may not be one of its source files either, and `-o` with a spec file must end in `.xlsx`.
+- A row with no value in any column now stops a DataFrame, CSV or Spark build with a message that says how to drop such rows. A fully empty last row is still left out.
+- A YAML merge key (`<<`) in a spec gives "anchors, aliases and merge keys (&, *, <<) are not allowed in a spec" with its line, not a parser message.
+
+Changed (`xlpivot-mcp`)
+
+- Every tool parameter has a description with an example in the tool schema, and `values` accepts either a list of `"Revenue:sum:currency"` strings or a dict such as `{"Revenue": "sum"}`.
+- `describe_source` marks a text column whose values all look like dates with `looks_like: "date"`, and says to pass it in `parse_dates`.
+
+Other
+
+- More tests for spec errors and MCP errors: `report.py` and `mcp_server.py` are above 95% coverage, and the coverage gate is back at 97%.
+- CI checks the format of `examples` as well.
+
 ## 0.15.1 - 2026-12-31
 
 Changed

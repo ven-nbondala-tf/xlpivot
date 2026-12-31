@@ -19,14 +19,61 @@ import os
 import sys
 import zipfile
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Annotated, Any
 
 from xlpivot import __version__
 from xlpivot.check import check as check_file
 from xlpivot.cli import _build_options, _check_json, _parser, _reason
 from xlpivot.errors import PivotError, PivotValidationError
 from xlpivot.frame import write_pivot_workbook
-from xlpivot.sources import read_file
+from xlpivot.sources import _DATE, read_file
+
+try:  # pydantic comes with the mcp package; without it the server cannot start anyway
+    from pydantic import Field
+except ImportError:  # pragma: no cover
+    Field = None  # type: ignore[assignment]
+
+DOC = {
+    "path": "A .csv, .parquet or .xlsx file inside the root, such as 'sales.csv'.",
+    "sheet": "Sheet name for an .xlsx file. Default: the first sheet.",
+    "out": (
+        "The .xlsx workbook to write, a new path inside the root such as 'report.xlsx'. "
+        "An existing file is refused unless overwrite is true."
+    ),
+    "rows": (
+        "Row fields, outermost first, at most 3. Names are case sensitive, for example ['Region']."
+    ),
+    "values": (
+        "Value fields, at most 4. Either a list of 'Field:function[:format]' strings, such as "
+        "['Revenue:sum:currency', 'Units:count'], or a dict such as {'Revenue': 'sum'} or "
+        "{'Revenue': ['sum', 'currency']}. Functions: sum, count, average, min, max. "
+        "Formats: currency, number, number2, percent, or an Excel number format."
+    ),
+    "columns": "Column fields, at most 2, for example ['Quarter'].",
+    "filters": "Filter (page) fields shown above the pivot, at most 2, for example ['Region'].",
+    "layout": "compact (default), outline, tabular or classic.",
+    "sort": "Sort a row or column field by name: 'Region:desc' or 'Region:asc'.",
+    "sort_by_value": (
+        "Sort the one row field by its total: 'Region:desc'. Needs one row field, "
+        "no column field and one value field."
+    ),
+    "group_dates": (
+        "Group a date field: 'Date:years,quarters,months'. The field must hold dates, "
+        "so name it in parse_dates for a CSV."
+    ),
+    "show_as": (
+        "Show a value as a share: 'Revenue:percent_of_total', percent_of_column or percent_of_row."
+    ),
+    "parse_dates": (
+        "CSV only: names of columns that hold dates (YYYY-MM-DD, optionally with a time), "
+        "for example ['Date']. describe_source marks them with looks_like=date."
+    ),
+    "overwrite": "Replace out if it already exists. Default false: an existing file is refused.",
+    "check_path": (
+        "An .xlsx file inside the root, such as 'report.xlsx'. Each pivot's stored numbers "
+        "are compared with its source data."
+    ),
+}
 
 SAMPLE_ROWS = 5
 SOURCE_SUFFIXES = (".csv", ".parquet", ".xlsx")
@@ -37,6 +84,32 @@ INSTRUCTIONS = (
     "it returns: 'current' means the numbers in the pivot match the data. Field names are case "
     "sensitive. Paths are relative to the folder the server was started in."
 )
+
+
+def _d(text: str) -> Any:
+    """Parameter documentation that the tool schema shows to the assistant."""
+    return Field(description=text) if Field is not None else text
+
+
+def _value_items(values: Any) -> list[str]:
+    """``values`` as FIELD:FUNCTION[:FORMAT] strings, from the string list or a dict."""
+    if isinstance(values, dict):
+        items = []
+        for field_name, how in values.items():
+            parts = [how] if isinstance(how, str) else list(how)
+            if not parts or not all(isinstance(p, str) and p for p in parts) or len(parts) > 2:
+                raise PivotValidationError(
+                    f"values[{field_name!r}] must be a function such as 'sum', or a list of "
+                    "[function, format] such as ['sum', 'currency']."
+                )
+            items.append(":".join([str(field_name), *parts]))
+        return items
+    if isinstance(values, list) and all(isinstance(v, str) for v in values):
+        return list(values)
+    raise PivotValidationError(
+        "values must be a list of 'Field:function[:format]' strings such as "
+        "['Revenue:sum:currency'], or a dict such as {'Revenue': 'sum'}."
+    )
 
 
 def _kind(value: Any) -> str:
@@ -79,7 +152,11 @@ class Workspace:
     def _relative(self, full: str) -> str:
         return os.path.relpath(full, self.root)
 
-    def describe_source(self, path: str, sheet: str | None = None) -> dict[str, Any]:
+    def describe_source(
+        self,
+        path: Annotated[str, _d(DOC["path"])],
+        sheet: Annotated[str | None, _d(DOC["sheet"])] = None,
+    ) -> dict[str, Any]:
         """Columns, types, row count and the first five rows of a .csv, .parquet or .xlsx file."""
         full = self._path(path, "path")
         if not full.lower().endswith(SOURCE_SUFFIXES):
@@ -89,31 +166,37 @@ class Workspace:
         for j, name in enumerate(heads):
             kinds = {_kind(row[j]) for row in table if row[j] is not None and row[j] != ""}
             kind = "empty" if not kinds else kinds.pop() if len(kinds) == 1 else "mixed"
-            columns.append({"name": name, "type": kind})
+            column: dict[str, Any] = {"name": name, "type": kind}
+            if kind == "text" and all(
+                _DATE.fullmatch(str(row[j])) for row in table if row[j] not in (None, "")
+            ):
+                column["looks_like"] = "date"  # a CSV keeps dates as text until parse_dates
+            columns.append(column)
         return {
             "path": self._relative(full),
             "rows": len(table),
             "columns": columns,
             "sample": [[_json(v) for v in row] for row in table[:SAMPLE_ROWS]],
-            "note": "CSV dates are text. Pass parse_dates to build_pivot to use them as dates.",
+            "note": "A column with looks_like=date holds dates as text. Pass its name in "
+            "parse_dates to build_pivot before you group, sort or filter by date.",
         }
 
     def build_pivot(
         self,
-        path: str,
-        out: str,
-        rows: list[str],
-        values: list[str],
-        columns: list[str] | None = None,
-        filters: list[str] | None = None,
-        layout: str = "compact",
-        sort: str | None = None,
-        sort_by_value: str | None = None,
-        group_dates: str | None = None,
-        show_as: str | None = None,
-        parse_dates: list[str] | None = None,
-        sheet: str | None = None,
-        overwrite: bool = False,
+        path: Annotated[str, _d(DOC["path"])],
+        out: Annotated[str, _d(DOC["out"])],
+        rows: Annotated[list[str], _d(DOC["rows"])],
+        values: Annotated[list[str] | dict[str, Any], _d(DOC["values"])],
+        columns: Annotated[list[str] | None, _d(DOC["columns"])] = None,
+        filters: Annotated[list[str] | None, _d(DOC["filters"])] = None,
+        layout: Annotated[str, _d(DOC["layout"])] = "compact",
+        sort: Annotated[str | None, _d(DOC["sort"])] = None,
+        sort_by_value: Annotated[str | None, _d(DOC["sort_by_value"])] = None,
+        group_dates: Annotated[str | None, _d(DOC["group_dates"])] = None,
+        show_as: Annotated[str | None, _d(DOC["show_as"])] = None,
+        parse_dates: Annotated[list[str] | None, _d(DOC["parse_dates"])] = None,
+        sheet: Annotated[str | None, _d(DOC["sheet"])] = None,
+        overwrite: Annotated[bool, _d(DOC["overwrite"])] = False,
     ) -> dict[str, Any]:
         """Write a workbook with the data and one native pivot table, then check it."""
         source = self._path(path, "path")
@@ -133,7 +216,7 @@ class Workspace:
         args.rows = ",".join(rows)
         args.columns = ",".join(columns or [])
         args.filters = ",".join(filters or [])
-        args.value = list(values)
+        args.value = _value_items(values)
         args.layout = layout
         args.sort = sort
         args.sort_by_value = sort_by_value
@@ -155,7 +238,7 @@ class Workspace:
             **checked,
         }
 
-    def check(self, path: str) -> dict[str, Any]:
+    def check(self, path: Annotated[str, _d(DOC["check_path"])]) -> dict[str, Any]:
         """Compare each pivot's stored numbers in an .xlsx file with its source data."""
         full = self._path(path, "path")
         if not full.lower().endswith(".xlsx"):

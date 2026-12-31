@@ -14,7 +14,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NoReturn
 
 import openpyxl
 from openpyxl.utils import range_boundaries
@@ -107,13 +107,18 @@ def _load_yaml(text: str) -> tuple[Any, dict[Path, int]]:
             if isinstance(n, yaml.MappingNode | yaml.SequenceNode):
                 if id(n) in seen:  # an alias: a few of them can expand to gigabytes
                     raise ReportSpecError(
-                        f"{_fmt(path)} (line {n.start_mark.line + 1}): YAML anchors and aliases "
-                        "(&name and *name) are not supported in a spec. Write the value out."
+                        f"{_fmt(path)} (line {n.start_mark.line + 1}): anchors, aliases and "
+                        "merge keys (&, *, <<) are not allowed in a spec. Write the values out."
                     )
                 seen.add(id(n))
             if isinstance(n, yaml.MappingNode):
                 out: dict[Any, Any] = {}
                 for k, v in n.value:
+                    if k.tag == "tag:yaml.org,2002:merge":
+                        raise ReportSpecError(
+                            f"{_fmt(path)} (line {k.start_mark.line + 1}): anchors, aliases and "
+                            "merge keys (&, *, <<) are not allowed in a spec. Write the values out."
+                        )
                     key = loader.construct_object(k, deep=True)
                     sub = (*path, key)
                     if key in out:
@@ -165,6 +170,11 @@ class _Problems:
         line = self.line(path)
         where = f" (line {line})" if line else ""
         self.items.append(f"{_fmt(path)}{where}: {message}")
+
+    def fail(self, path: Path, message: str) -> NoReturn:
+        self.add(path, message)
+        self.raise_if_any()
+        raise AssertionError("unreachable")  # pragma: no cover
 
     def raise_if_any(self) -> None:
         if self.items:
@@ -380,8 +390,6 @@ def _field_problems(
     lowered = {h.casefold(): h for h in heads}
 
     def check(name: Any, where: Path) -> None:
-        if isinstance(name, tuple):
-            name = name[0]
         if not isinstance(name, str) or name in heads:
             return
         hint = difflib.get_close_matches(name, heads, n=1, cutoff=0.6)
@@ -608,9 +616,7 @@ def build_report(
                     **options,
                 )
             except PivotError as why:
-                problems.add(path, str(why))
-                problems.raise_if_any()
-                raise
+                problems.fail(path, str(why))
             box = _box(info, len(pivot.get("filters", [])))
             for other, label in boxes.get(ws.title, []):
                 if not (
@@ -635,9 +641,14 @@ def build_report(
                 else _inside(base, top["output"])
             )
         except PivotValidationError as why:
-            problems.add(("output",), str(why))
-            problems.raise_if_any()
-            raise
+            problems.fail(("output",), str(why))
+    for body in top["sources"].values():
+        if "path" in body:
+            file = os.path.join(base, body["path"])
+            if os.path.realpath(file) == os.path.realpath(target):
+                raise PivotValidationError(
+                    f"The output {target!r} is also a source file. Choose another output name."
+                )
     folder = os.path.dirname(target) or "."
     if not os.path.isdir(folder):
         raise PivotValidationError(f"The output folder {folder!r} does not exist.")
