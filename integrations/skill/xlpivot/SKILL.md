@@ -1,0 +1,60 @@
+---
+name: xlpivot
+description: Build a native, clickable Excel pivot table in an .xlsx file from a CSV, parquet, Excel file, pandas, Polars or Spark DataFrame, without Excel installed, and check that its numbers match the data. Use when the user wants a pivot table in an Excel file, not a pandas summary table.
+---
+
+# xlpivot: native Excel pivot tables from code
+
+Use xlpivot when the user wants a real pivot table inside an `.xlsx` file, one they can click, filter and refresh in Excel. If they only want numbers, use pandas. If they want a chart, xlpivot does not write charts.
+
+Install: `pip install xlpivot` (Python 3.10 to 3.13). Extras: `xlpivot[parquet]` for parquet files, `xlpivot[polars]` for Polars, `xlpivot[yaml]` for spec files, `xlpivot[mcp]` for the MCP server.
+
+## One command from a file
+
+```
+xlpivot build sales.csv --rows Region --columns Quarter --values Revenue:sum:currency,Units:count -o report.xlsx
+```
+
+- Sources: `.csv`, `.parquet`, `.xlsx` (with `--sheet NAME`).
+- `--values` is `FIELD:FUNCTION[:FORMAT]` separated by commas. Functions: sum, count, average, min, max. Formats: currency, number, number2, percent, or an Excel format.
+- Other options: `--filters`, `--layout compact|outline|tabular|classic`, `--sort Region:desc`, `--sort-by-value Region:desc`, `--group-dates Date:years,months`, `--show-as Revenue:percent_of_total`, `--no-subtotals`, `--no-grand-total-row`, `--refresh-on-open`.
+- CSV dates are text. Name date columns with `--parse-dates Date` before grouping or sorting by date.
+- Field names are case sensitive. Run `xlpivot build --help` for every option.
+
+## Python
+
+```python
+import pandas as pd
+import xlpivot
+
+df = pd.read_csv("sales.csv")
+xlpivot.from_dataframe(df, "report.xlsx", rows=["Region"], columns=["Quarter"], values={"Revenue": ("sum", "currency")})
+```
+
+`from_dataframe` takes pandas and Polars. On Databricks use `xlpivot.from_spark(spark_df, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx", ...)`. A table with more than 1,048,575 rows is refused, so filter or aggregate in Spark first. For an existing openpyxl workbook use `xlpivot.add(sheet, target=..., rows=..., values=..., name=...)`.
+
+## A report with several pivots
+
+Put sources, sheets and pivots in a YAML spec and run `xlpivot build report.yml`, or `xlpivot.build_report("report.yml")`. Paths stay inside the spec's folder. Examples are in `examples/reports/` of the repository.
+
+## Always check the result
+
+```
+xlpivot check report.xlsx
+```
+
+Exit code 0 means every pivot's stored numbers match its source. 1 means a pivot is stale (run `xlpivot refresh report.xlsx`). 2 means an error. `xlpivot build` already runs this check and uses the same exit codes. Report the check result to the user.
+
+## MCP server
+
+`xlpivot-mcp --root <folder>` gives an assistant three tools: `describe_source`, `build_pivot` and `check`. It works only inside the folder, and never overwrites a file unless `overwrite` is true.
+
+## Limits
+
+- At most 3 row fields, 2 column fields, 2 filter fields and 4 value fields per pivot.
+- Aggregations: sum, count, average, min, max. No product, no calculated fields.
+- Show values as: percent of total, of column or of row only.
+- Date grouping: years, quarters, months, in the compact layout.
+- No charts, slicers, formulas or styling beyond a built-in pivot style.
+- It writes the numbers Excel shows, so the file reads the same before and after Excel refreshes it. `xlpivot check` proves it.
+- The full list is in `docs/LIMITS.md`.

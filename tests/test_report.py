@@ -216,3 +216,41 @@ def test_filter_cells_of_a_pivot_cannot_land_on_another_pivot(folder):
         "        rows: [Units]\n        values: {Revenue: sum}\n"
     )
     assert "sheets[0].pivots[1]" in problems(folder, text)
+
+
+def test_yaml_aliases_are_refused(folder):
+    text = GOOD.replace("columns: [Quarter]", "columns: &q [Quarter]").replace(
+        "values:", "filters: *q\n        values:"
+    )
+    msg = problems(folder, text)
+    assert "anchors and aliases" in msg and "line" in msg
+
+
+def test_paths_must_stay_inside_the_specs_folder(folder, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "data.csv").write_text(CSV)
+    sub = folder / "specs"
+    sub.mkdir()
+    (sub / "report.yml").write_text(GOOD.replace("sales.csv", "../sales.csv"))
+    with pytest.raises(xlpivot.ReportSpecError, match="outside the folder of the spec"):
+        xlpivot.build_report(sub / "report.yml")
+    absolute = GOOD.replace("sales.csv", str(outside / "data.csv"))
+    assert "outside the folder" in problems(folder, absolute)
+    assert "outside the folder" in problems(folder, GOOD.replace("out.xlsx", "../out.xlsx"))
+    link = folder / "link.csv"
+    link.symlink_to(outside / "data.csv")
+    assert "outside the folder" in problems(folder, GOOD.replace("sales.csv", "link.csv"))
+    # opt in, and a caller's own out= is always trusted
+    info = xlpivot.build_report(spec(folder, absolute), allow_outside_base=True)
+    assert xlpivot.check(info.out).ok
+    trusted = xlpivot.build_report(spec(folder, GOOD), out=outside / "o.xlsx")
+    assert pathlib.Path(trusted.out) == outside / "o.xlsx"
+
+
+def test_cli_allow_outside_base(folder, tmp_path_factory, capsys):
+    outside = tmp_path_factory.mktemp("elsewhere")
+    (outside / "data.csv").write_text(CSV)
+    path = spec(folder, GOOD.replace("sales.csv", str(outside / "data.csv")))
+    assert main(["build", str(path)]) == 2
+    assert "outside the folder" in capsys.readouterr().err
+    assert main(["build", str(path), "--allow-outside-base"]) == 0

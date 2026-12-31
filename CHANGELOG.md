@@ -5,7 +5,10 @@
 Added
 
 - `xlpivot build report.yml` and `xlpivot.build_report("report.yml")` build a workbook with several pivots on several sheets from a spec file (or a dict). The spec lists sources (a CSV, parquet or Excel file, or a Spark table), sheets with an optional title, and pivots that take every option of `add`. The whole spec is checked before anything is written, and each error names its path and line, for example `sheets[0].pivots[1].values (line 14): the source 'usage' has no field 'Costs'`. Needs `xlpivot[yaml]`.
+- `xlpivot-mcp`, an MCP server (stdio) in the `xlpivot[mcp]` extra, with the tools `describe_source`, `build_pivot` and `check`. It works only inside the folder given with `--root`, refuses paths outside it, never deletes, and never overwrites without `overwrite`.
+- An agent skill at `integrations/skill/xlpivot/SKILL.md`, an `llms.txt` at the root of the repository, and a README section "For AI assistants" with the configuration for Claude Desktop and Claude Code.
 - `examples/reports` has a cost report and a sales report, with their data and the workbooks they produce.
+- In a spec file, source paths and `output` must stay inside the spec's folder (symbolic links followed), and YAML anchors and aliases are refused. Pass `allow_outside_base=True` (`--allow-outside-base`) to allow other paths.
 - The Windows Excel check also builds and checks the two example reports.
 
 ## 0.14.0 - 2026-12-31

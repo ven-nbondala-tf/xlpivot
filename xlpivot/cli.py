@@ -110,6 +110,11 @@ def _add_build(sub: Any) -> None:
         help=".xlsx file to write (required for a data file; with a spec file it replaces "
         "output in the spec)",
     )
+    b.add_argument(
+        "--allow-outside-base",
+        action="store_true",
+        help="spec file only: allow source paths and output outside the spec's folder",
+    )
     b.add_argument("--sheet", help="sheet to read from an .xlsx source (default: the first)")
     b.add_argument("--rows", default="", metavar="FIELDS", help="row fields, comma separated")
     b.add_argument("--columns", default="", metavar="FIELDS", help="column fields, comma separated")
@@ -264,7 +269,8 @@ def _run_report(args: argparse.Namespace) -> int:
     given = [
         "--" + key.replace("_", "-")
         for key, value in vars(args).items()
-        if key not in ("command", "source", "out", "json") and value != getattr(base, key)
+        if key not in ("command", "source", "out", "json", "allow_outside_base")
+        and value != getattr(base, key)
     ]
     try:
         if given:
@@ -272,7 +278,7 @@ def _run_report(args: argparse.Namespace) -> int:
                 f"With a spec file only -o and --json apply, not {', '.join(given)}. "
                 "Put the pivot options in the spec."
             )
-        info = build_report(args.source, out=args.out)
+        info = build_report(args.source, out=args.out, allow_outside_base=args.allow_outside_base)
         report = check(info.out)
     except Exception as why:  # noqa: BLE001 - any failure is exit code 2, never 1
         if args.json:

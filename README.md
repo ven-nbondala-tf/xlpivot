@@ -19,7 +19,7 @@ Status: beta. Checked in Excel for Mac (16.110) and Excel for Windows (Windows 1
 
     pip install xlpivot
 
-Requires Python 3.10 to 3.13 and openpyxl 3.1.x. The core install needs nothing else. Optional extras: `pip install 'xlpivot[parquet]'` to read parquet files, `pip install 'xlpivot[polars]'` to work with Polars DataFrames, and `pip install 'xlpivot[yaml]'` to build reports from a spec file.
+Requires Python 3.10 to 3.13 and openpyxl 3.1.x. The core install needs nothing else. Optional extras: `pip install 'xlpivot[parquet]'` to read parquet files, `pip install 'xlpivot[polars]'` to work with Polars DataFrames, `pip install 'xlpivot[yaml]'` to build reports from a spec file, and `pip install 'xlpivot[mcp]'` for the MCP server.
 
 ## Quick start without Python code
 
@@ -73,6 +73,35 @@ Or from Python, with a file or a dict: `xlpivot.build_report("report.yml")`.
 - Pivots that share a source must group dates the same way. Give a pivot with `group_dates` its own source that points at the same file.
 
 Two complete specs, with the data they read and the workbooks they produce, are in [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports).
+
+## For AI assistants
+
+xlpivot is meant to be driven by an assistant as well as by people. Three entry points:
+
+- **Agent skill.** [integrations/skill/xlpivot/SKILL.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/integrations/skill/xlpivot/SKILL.md) tells an assistant when to use xlpivot, the one-command and Python ways to build a pivot, to run `xlpivot check` afterwards, and the limits. Copy the folder into your assistant's skills folder, for example `~/.claude/skills/xlpivot/` for Claude Code.
+- **MCP server.** `pip install 'xlpivot[mcp]'` adds `xlpivot-mcp`, a stdio server with three tools: `describe_source` (columns, types, row count and five sample rows), `build_pivot` (rows, columns, values and the other build options, then the check) and `check`. It reads and writes only inside the folder you give with `--root`, refuses any path outside it (symbolic links included), never deletes anything, and never overwrites a file unless `overwrite` is true.
+- **llms.txt.** [llms.txt](https://github.com/ven-nbondala-tf/xlpivot/blob/main/llms.txt) at the root of the repository summarises the project and links the documentation for language models.
+
+To add the server to Claude Code:
+
+```bash
+claude mcp add xlpivot -- xlpivot-mcp --root /path/to/your/data
+```
+
+To add it to Claude Desktop, put this in `claude_desktop_config.json` under `mcpServers`, with the full path to `xlpivot-mcp` if it is not on your PATH:
+
+```json
+{
+  "mcpServers": {
+    "xlpivot": {
+      "command": "xlpivot-mcp",
+      "args": ["--root", "/path/to/your/data"]
+    }
+  }
+}
+```
+
+Then ask, for example: "Build a pivot of revenue by region and quarter from sales.csv and save it as report.xlsx."
 
 ## Five-line example
 
