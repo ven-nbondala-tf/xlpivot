@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 - 2026-12-31
+
+Changed
+
+- The `xlpivot-mcp` tools return paths relative to `--root`, and their error messages no longer contain the absolute path of that folder, so an assistant sees nothing of the file system outside what it needs.
+
 ## 0.15.0 - 2026-12-30
 
 Added

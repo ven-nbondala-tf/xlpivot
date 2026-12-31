@@ -143,6 +143,8 @@ class Workspace:
         heads, table, date_only = read_file(source, sheet=sheet, parse_dates=parse_dates or [])
         info = write_pivot_workbook(heads, table, date_only, target, **_build_options(args))
         report = check_file(target)
+        checked = _check_json(report, report.ok)
+        checked["path"] = self._relative(target)
         return {
             "out": self._relative(target),
             "rows": len(table),
@@ -150,7 +152,7 @@ class Workspace:
             "sheet": info.sheet,
             "location": info.location,
             "status": "current" if report.ok else "not current",
-            **_check_json(report, report.ok),
+            **checked,
         }
 
     def check(self, path: str) -> dict[str, Any]:
@@ -159,7 +161,9 @@ class Workspace:
         if not full.lower().endswith(".xlsx"):
             raise PivotValidationError("path must be an .xlsx file.")
         report = check_file(full)
-        return _check_json(report, report.ok)
+        checked = _check_json(report, report.ok)
+        checked["path"] = self._relative(full)
+        return checked
 
 
 def create_server(root: str | os.PathLike[str]) -> Any:
@@ -182,14 +186,15 @@ def create_server(root: str | os.PathLike[str]) -> Any:
         ("build_pivot", space.build_pivot),
         ("check", space.check),
     ):
-        server.tool(name=name)(_explained(function, tool_error))
+        server.tool(name=name)(_explained(function, tool_error, space.root))
     return server
 
 
-def _explained(function: Callable[..., Any], tool_error: Any) -> Callable[..., Any]:
+def _explained(function: Callable[..., Any], tool_error: Any, root: str) -> Callable[..., Any]:
     """Report an xlpivot error to the assistant with its message, so it can correct the call.
 
-    The MCP package shows only "Error executing tool" for an ordinary exception.
+    The MCP package shows only "Error executing tool" for an ordinary exception. The folder the
+    server runs in is removed from the message, so the assistant sees relative paths only.
     """
 
     @functools.wraps(function)
@@ -197,7 +202,7 @@ def _explained(function: Callable[..., Any], tool_error: Any) -> Callable[..., A
         try:
             return function(*args, **kwargs)
         except (PivotError, OSError, zipfile.BadZipFile) as why:
-            raise tool_error(_reason(why)) from None
+            raise tool_error(_reason(why).replace(root + os.sep, "").replace(root, ".")) from None
 
     return tool
 
