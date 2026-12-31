@@ -27,7 +27,7 @@ from xlpivot.sources import read_file
 Path = tuple[str | int, ...]
 
 TOP_KEYS = ("output", "sources", "sheets")
-SOURCE_KEYS = ("path", "table", "sheet", "parse_dates")
+SOURCE_KEYS = ("path", "table", "frame", "sheet", "parse_dates")
 SHEET_KEYS = ("name", "title", "pivots")
 FIELD_LISTS = ("rows", "columns", "filters")
 FLAGS = (
@@ -259,8 +259,8 @@ def _pivot(node: Any, path: Path, sources: set[str], problems: _Problems) -> dic
         found = ", ".join(sorted(sources)) or "none"
         problems.add((*path, "source"), f"the source {src!r} is not defined. Sources: {found}.")
         ok = False
-    at = clean.setdefault("at", "A3")
-    if not isinstance(at, str) or not _CELL.fullmatch(at):
+    at = clean.get("at")
+    if at is not None and (not isinstance(at, str) or not _CELL.fullmatch(at)):
         problems.add((*path, "at"), f"must be a cell such as A3, found {at!r}.")
         ok = False
     for key in FIELD_LISTS:
@@ -323,8 +323,19 @@ def _spec(data: Any, problems: _Problems) -> dict[str, Any] | None:
             clean = _keys(body, path, SOURCE_KEYS, problems, "a source")
             if clean is None:
                 continue
-            if ("path" in clean) == ("table" in clean):
-                problems.add(path, "needs exactly one of path (a file) or table (a Spark table).")
+            if sum(k in clean for k in ("path", "table", "frame")) != 1:
+                problems.add(
+                    path,
+                    "needs exactly one of path (a file), table (a Spark table) or frame "
+                    "(a DataFrame, in a Python dict spec).",
+                )
+                continue
+            if "frame" in clean and isinstance(clean["frame"], str | int | float | bool | list):
+                problems.add(
+                    (*path, "frame"),
+                    "must be a DataFrame, so frame works in a Python dict spec, not in a "
+                    "spec file. Use path: for a file.",
+                )
                 continue
             for key in ("path", "table", "sheet"):
                 if key in clean and not (isinstance(clean[key], str) and clean[key]):
@@ -334,8 +345,8 @@ def _spec(data: Any, problems: _Problems) -> dict[str, Any] | None:
                 and _text_list(clean["parse_dates"], (*path, "parse_dates"), problems) is None
             ):
                 continue
-            if "table" in clean and ("sheet" in clean or "parse_dates" in clean):
-                problems.add(path, "sheet and parse_dates apply to files, not to a table.")
+            if "path" not in clean and ("sheet" in clean or "parse_dates" in clean):
+                problems.add(path, "sheet and parse_dates apply to files, not to a table or frame.")
                 continue
             sources[name] = clean
     if len({n.casefold() for n in sources}) != len(sources):
@@ -467,6 +478,8 @@ def _plain_table_name(table: str) -> None:
 def _load_source(
     name: str, body: dict[str, Any], base: str, allow_outside: bool
 ) -> tuple[list[str], list[list[Any]], list[int]]:
+    if "frame" in body:
+        return read_any_frame(body["frame"])
     if "table" in body:
         if not allow_outside:
             _plain_table_name(body["table"])
@@ -583,12 +596,14 @@ def build_report(
         fill_data_sheet(ws, heads[n], *tables[n])
     infos: list[PivotInfo] = []
     boxes: dict[str, list[tuple[tuple[int, int, int, int], str]]] = {}
+    next_row: dict[str, int] = {}  # the first free row of a sheet, for pivots without "at"
     counter = 0
     for i, sheet in enumerate(top["sheets"]):
         ws = sheets[sheet["name"]]
         if sheet.get("title"):
             ws["A1"] = sheet["title"]
             ws["A1"].data_type = "s"
+            next_row[ws.title] = 3
             boxes.setdefault(ws.title, []).append(((1, 1, 1, 1), "the sheet title in A1"))
         for j, pivot in enumerate(sheet["pivots"]):
             path: Path = ("sheets", i, "pivots", j)
@@ -605,10 +620,16 @@ def build_report(
                 options["show_values_as"] = _show_as(options["show_values_as"], pivot["values"])
             if isinstance(options.get("subtotals"), Mapping):
                 options["subtotals"] = dict(options["subtotals"])
+            n_filters = len(pivot.get("filters", []))
+            if "at" in pivot:
+                at = pivot["at"].upper()
+            else:  # the next free place on the sheet, with room for the filters above
+                start = next_row.get(ws.title, 1)
+                at = f"A{max(3, start + (n_filters + 1 if n_filters else 0))}"
             try:
                 info = add(
                     data_sheets[pivot["source"]],
-                    target=ws[pivot["at"].upper()],
+                    target=ws[at],
                     name=pivot.get("name", f"Pivot{counter}"),
                     rows=pivot.get("rows", []),
                     columns=pivot.get("columns", []),
@@ -618,7 +639,8 @@ def build_report(
                 )
             except PivotError as why:
                 problems.fail(path, str(why))
-            box = _box(info, len(pivot.get("filters", [])))
+            box = _box(info, n_filters)
+            next_row[ws.title] = box[3] + 3  # two empty rows between pivots
             for other, label in boxes.get(ws.title, []):
                 if not (
                     box[2] < other[0] or other[2] < box[0] or box[3] < other[1] or other[3] < box[1]

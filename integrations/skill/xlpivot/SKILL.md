@@ -31,7 +31,7 @@ df = pd.read_csv("sales.csv")
 xlpivot.from_dataframe(df, "report.xlsx", rows=["Region"], columns=["Quarter"], values={"Revenue": ("sum", "currency")})
 ```
 
-`from_dataframe` takes pandas and Polars. On Databricks use `xlpivot.from_spark(spark_df, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx", ...)`. A table with more than 1,048,575 rows is refused, so filter or aggregate in Spark first. For an existing openpyxl workbook use `xlpivot.add(sheet, target=..., rows=..., values=..., name=...)`.
+`from_dataframe` takes pandas and Polars. On Databricks use `xlpivot.from_spark(spark_df, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx", ...)`. A table with more than 1,048,575 rows is refused, so filter or aggregate in Spark first. Column widths are fitted by default (`autofit=False` turns it off). For an existing openpyxl workbook use `xlpivot.add(sheet, target=..., rows=..., values=..., name=...)`.
 
 ## A report with several pivots
 

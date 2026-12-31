@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.16.0 - 2026-01-02
+
+Added
+
+- Column widths that fit. `add`, `from_dataframe`, `from_spark`, `xlpivot build` and spec files now widen each pivot column to what it shows: numbers as their number format prints them (a currency total no longer shows `########`), labels, the filter cells, the indent and expand buttons of the compact layout, and bold totals. Minimum 8, maximum 60 characters. It only widens, so a column that is already wider keeps its width. The widths were checked against what Excel for Mac sets when it refits the same pivots. `autofit=False` (`--no-autofit`, `autofit: false` in a spec) leaves the widths alone and turns Excel's "Autofit column widths on update" off, so Excel keeps them after a refresh.
+- `refresh` applies the same widths, and keeps a pivot written without autofit as it was.
+- The `Data` sheet that `from_dataframe`, `from_spark`, `xlpivot build` and spec files write has fitted column widths and a frozen header row.
+- A dict spec can take a DataFrame as a source: `{"sales": {"frame": df}}`.
+- In a spec, `at` is optional. A pivot without it goes in column A: the first one at row 3 (lower when it has filters), the next ones below the one before with two empty rows between.
+- README: a Recipes section and a Public API paragraph (the names in `xlpivot.__all__`).
+
+Changed
+
+- The message for a target with no room for the filters now says how many rows they need and which row to use: "2 filter fields need 2 rows above the pivot, plus one empty row. Put the target in row 4 or lower, for example A4. It is in row 2."
+
 ## 0.15.2 - 2026-12-31
 
 Fixed

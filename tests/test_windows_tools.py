@@ -164,3 +164,23 @@ def test_the_builder_writes_files_expected_values_and_the_controls(tmp_path):
     assert info["xlpivot"] == xlpivot.__version__ and info["seed"] == 1
     with zipfile.ZipFile(out / "control__stale-on-open.xlsx") as z:
         assert 'refreshOnLoad="1"' in z.read("xl/pivotCache/pivotCacheDefinition1.xml").decode()
+
+
+def test_hash_cells_counts_numbers_that_show_as_hashes(check):
+    texts = {(1, 1): "Total", (1, 2): "########", (2, 1): "12", (2, 2): "#####"}
+
+    class Body:
+        Value2 = (("Total", 5.0), (3, 7))
+
+        def Cells(self, row, column):  # noqa: N802
+            return types.SimpleNamespace(Text=texts[(row, column)])
+
+    class Sheet:
+        def PivotTables(self, index=None):  # noqa: N802
+            if index is None:
+                return types.SimpleNamespace(Count=1)
+            return types.SimpleNamespace(TableRange1=Body())
+
+    book = types.SimpleNamespace(Worksheets=[Sheet()])
+    assert check.hash_cells(book) == 2
+    assert check.hash_cells(book, limit=1) == 1

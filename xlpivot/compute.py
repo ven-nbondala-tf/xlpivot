@@ -482,9 +482,12 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
 
     page: list[list[Any]] = [[f, "(All)"] for f in spec.filters]
     if page and target_row < len(page) + 2:
+        n = len(page)
         raise PivotValidationError(
-            "Leave room above the pivot for the filter field: put the target at row "
-            f"{len(page) + 2} or lower."
+            f"{n} filter field{'s' if n > 1 else ''} need{'' if n > 1 else 's'} "
+            f"{n} row{'s' if n > 1 else ''} above the pivot, plus one empty row. "
+            f"Put the target in row {n + 2} or lower, for example A{n + 2}. "
+            f"It is in row {target_row}."
         )
 
     return Layout(
