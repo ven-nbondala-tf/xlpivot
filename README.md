@@ -449,6 +449,8 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
 - 0.12: group dates by years, quarters and months (`group_dates`)
 - 0.13.2: every release is checked in Excel for Windows as well (issue #5)
+- 0.14: `xlpivot build` from CSV, parquet and Excel files, `from_spark`, Polars DataFrames
+- 0.15: reports from a YAML spec file (`xlpivot build report.yml`, `build_report`), the `xlpivot-mcp` server, an agent skill and `llms.txt`
 - 0.13: the outline, tabular and classic layouts compared with 56 pivots Excel for Mac built, `values_on_rows` in those layouts, a text target that creates its sheet, full docstrings
 
 **Next**
