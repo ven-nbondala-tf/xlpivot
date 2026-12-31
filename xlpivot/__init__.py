@@ -11,8 +11,9 @@ from xlpivot.errors import (
 )
 from xlpivot.frame import from_dataframe, from_spark
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
+from xlpivot.report import ReportInfo, ReportSpecError, build_report
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 __all__ = [
     "CheckReport",
@@ -22,11 +23,14 @@ __all__ = [
     "PivotRefresh",
     "PivotReport",
     "RefreshRefused",
+    "ReportInfo",
+    "ReportSpecError",
     "RefreshReport",
     "PivotValidationError",
     "UnsupportedPivotFeature",
     "__version__",
     "add",
+    "build_report",
     "check",
     "from_dataframe",
     "from_spark",

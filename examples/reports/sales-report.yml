@@ -1,0 +1,44 @@
+# Sales report: shares by region and a product breakdown with a filter.
+# Build it with:  xlpivot build sales-report.yml
+output: sales-report.xlsx
+sources:
+  sales:
+    path: sales.csv
+    parse_dates: [Date]
+  sales_by_date:
+    path: sales.csv
+    parse_dates: [Date]
+sheets:
+  - name: Overview
+    title: "Sales 2026"
+    pivots:
+      - source: sales
+        name: ShareByRegion
+        at: A3
+        rows: [Region]
+        columns: [Channel]
+        values:
+          Revenue: [sum, currency]
+        show_values_as:
+          Revenue: percent_of_row
+        layout: tabular
+      - source: sales
+        name: ProductDetail
+        at: A14
+        filters: [Region]
+        rows: [Product]
+        values:
+          Revenue: [sum, currency]
+          Units: sum
+        refresh_on_open: true
+  - name: By quarter
+    pivots:
+      - source: sales_by_date
+        name: RevenueByQuarter
+        at: A3
+        rows: [Date]
+        columns: [Product]
+        group_dates:
+          Date: [quarters]
+        values:
+          Revenue: [sum, currency]

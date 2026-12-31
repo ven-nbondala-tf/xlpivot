@@ -56,6 +56,8 @@ def kind(block: str) -> str:
         return "doctest"
     if block.startswith("xlpivot "):
         return "shell"
+    if block.startswith("output: "):
+        return "spec"
     return "python"
 
 
@@ -69,6 +71,7 @@ CSV = (
 def fixtures(folder: pathlib.Path, sales_has_pivot: bool) -> None:
     """sales.xlsx has a pivot only for blocks that read one. The others add their own."""
     (folder / "sales.csv").write_text(CSV)
+    (folder / "report.yml").write_text(next(b for b in BLOCKS if kind(b) == "spec"))
     orders = workbook()
     orders["Data"].title = "Orders"
     orders.save(folder / "orders.xlsx")
@@ -86,7 +89,7 @@ def fixtures(folder: pathlib.Path, sales_has_pivot: bool) -> None:
 
 def test_the_readme_has_code_blocks_and_each_one_is_classified():
     assert len(BLOCKS) >= 14
-    assert {kind(b) for b in BLOCKS} == {"install", "python", "shell", "doctest"}
+    assert {kind(b) for b in BLOCKS} == {"install", "python", "shell", "doctest", "spec"}
 
 
 @pytest.mark.parametrize("index", range(len(BLOCKS)))
@@ -109,6 +112,9 @@ def test_readme_block_runs_as_written(index, tmp_path, monkeypatch):
             "xlpivot": xlpivot,
         }
         exec(compile(block, f"README block {index}", "exec"), namespace)
+    elif what == "spec":
+        info = xlpivot.build_report("report.yml")
+        assert len(info.pivots) == 2 and xlpivot.check(info.out).ok
     elif what == "shell":
         for line in block.split("\n"):
             words = shlex.split(line.split("#")[0])

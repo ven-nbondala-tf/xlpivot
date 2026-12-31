@@ -15,6 +15,7 @@ FUNCTIONS = [
     xlpivot.add,
     xlpivot.from_dataframe,
     xlpivot.from_spark,
+    xlpivot.build_report,
     xlpivot.save,
     xlpivot.refresh,
     xlpivot.check,

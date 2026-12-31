@@ -1,0 +1,613 @@
+"""Build a whole workbook of pivot tables from a spec file (YAML, or a dict).
+
+The spec names the data sources, the sheets and the pivots on them. The whole spec is checked
+before anything is written, and every error names its place in the file, for example
+``sheets[0].pivots[1].values (line 14): the source 'usage' has no field 'Costs'``.
+
+YAML needs the ``xlpivot[yaml]`` extra (PyYAML). A dict needs nothing beyond openpyxl.
+"""
+
+from __future__ import annotations
+
+import difflib
+import os
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+import openpyxl
+from openpyxl.utils import range_boundaries
+
+from xlpivot.api import PivotInfo, add, save_to
+from xlpivot.errors import PivotError, PivotValidationError
+from xlpivot.frame import _sheet_name_problem, fill_data_sheet, read_any_frame
+from xlpivot.sources import read_file
+
+Path = tuple[str | int, ...]
+
+TOP_KEYS = ("output", "sources", "sheets")
+SOURCE_KEYS = ("path", "table", "sheet", "parse_dates")
+SHEET_KEYS = ("name", "title", "pivots")
+FIELD_LISTS = ("rows", "columns", "filters")
+FLAGS = (
+    "grand_total_row",
+    "grand_total_column",
+    "values_on_rows",
+    "classic",
+    "repeat_item_labels",
+    "refresh_on_open",
+)
+TEXTS = (
+    "layout",
+    "subtotal_position",
+    "subtotal_function",
+    "style",
+    "currency_symbol",
+    "row_header_caption",
+    "column_header_caption",
+)
+MAPPINGS = ("sort", "sort_by_value", "show_values_as", "group_dates")
+PIVOT_KEYS = (
+    "source",
+    "at",
+    "name",
+    *FIELD_LISTS,
+    "values",
+    "subtotals",
+    *FLAGS,
+    *TEXTS,
+    *MAPPINGS,
+)
+_CELL = re.compile(r"[A-Za-z]{1,3}[1-9][0-9]*")
+_SPEC_SUFFIXES = (".yml", ".yaml", ".json")
+
+
+class ReportSpecError(PivotValidationError):
+    """The spec is wrong. The message lists every problem with its path and line."""
+
+
+@dataclass(frozen=True)
+class ReportInfo:
+    """What ``build_report`` returns."""
+
+    out: str
+    sheets: list[str]
+    pivots: list[PivotInfo]
+    rows: dict[str, int] = field(default_factory=dict)
+
+
+def is_spec_file(path: str | os.PathLike[str]) -> bool:
+    """True for a path that names a spec file by its extension."""
+    return os.fspath(path).lower().endswith(_SPEC_SUFFIXES)
+
+
+# ---------------------------------------------------------------- loading with line numbers
+
+
+def _load_yaml(text: str) -> tuple[Any, dict[Path, int]]:
+    try:
+        import yaml
+    except ImportError as why:  # pragma: no cover - the extra is installed in the tests
+        raise PivotValidationError(
+            "Reading a YAML spec needs PyYAML: pip install 'xlpivot[yaml]'"
+        ) from why
+    lines: dict[Path, int] = {}
+    duplicates: list[tuple[Path, int]] = []
+    loader = yaml.SafeLoader(text)
+    try:
+        node = loader.get_single_node()
+        if node is None:
+            raise ReportSpecError("The spec file is empty.")
+
+        def walk(n: Any, path: Path) -> Any:
+            lines.setdefault(path, n.start_mark.line + 1)
+            if isinstance(n, yaml.MappingNode):
+                out: dict[Any, Any] = {}
+                for k, v in n.value:
+                    key = loader.construct_object(k, deep=True)
+                    sub = (*path, key)
+                    if key in out:
+                        duplicates.append((sub, k.start_mark.line + 1))
+                    lines[sub] = k.start_mark.line + 1
+                    out[key] = walk(v, sub)
+                return out
+            if isinstance(n, yaml.SequenceNode):
+                return [walk(v, (*path, i)) for i, v in enumerate(n.value)]
+            return loader.construct_object(n, deep=True)
+
+        data = walk(node, ())
+    except yaml.YAMLError as why:
+        mark = getattr(why, "problem_mark", None)
+        where = f" (line {mark.line + 1})" if mark is not None else ""
+        problem = getattr(why, "problem", None) or str(why)
+        raise ReportSpecError(f"The spec is not valid YAML{where}: {problem}") from None
+    finally:
+        loader.dispose()
+    if duplicates:
+        raise ReportSpecError(
+            "\n".join(
+                f"{_fmt(path)} (line {line}): the key {path[-1]!r} appears twice."
+                for path, line in duplicates
+            )
+        )
+    return data, lines
+
+
+def _fmt(path: Path) -> str:
+    out = ""
+    for part in path:
+        out += f"[{part}]" if isinstance(part, int) else (f".{part}" if out else str(part))
+    return out or "the spec"
+
+
+class _Problems:
+    def __init__(self, lines: dict[Path, int]) -> None:
+        self.lines = lines
+        self.items: list[str] = []
+
+    def line(self, path: Path) -> int | None:
+        for n in range(len(path), -1, -1):
+            if path[:n] in self.lines:
+                return self.lines[path[:n]]
+        return None
+
+    def add(self, path: Path, message: str) -> None:
+        line = self.line(path)
+        where = f" (line {line})" if line else ""
+        self.items.append(f"{_fmt(path)}{where}: {message}")
+
+    def raise_if_any(self) -> None:
+        if self.items:
+            plural = "problems" if len(self.items) > 1 else "problem"
+            head = f"The spec has {len(self.items)} {plural}; nothing was written.\n"
+            raise ReportSpecError(head + "\n".join(f"  {item}" for item in self.items))
+
+
+# ---------------------------------------------------------------- structure
+
+
+def _keys(
+    node: Any, path: Path, allowed: tuple[str, ...], problems: _Problems, what: str
+) -> dict[str, Any] | None:
+    if not isinstance(node, Mapping):
+        problems.add(path, f"{what} must be a mapping with the keys {', '.join(allowed)}.")
+        return None
+    clean: dict[str, Any] = {}
+    for key, value in node.items():
+        if key not in allowed:
+            hint = difflib.get_close_matches(str(key), allowed, n=1)
+            more = f" Did you mean {hint[0]!r}?" if hint else ""
+            problems.add(
+                (*path, key),
+                f"unknown key {key!r}. Allowed keys: {', '.join(allowed)}.{more}",
+            )
+        else:
+            clean[key] = value
+    return clean
+
+
+def _text_list(node: Any, path: Path, problems: _Problems) -> list[str] | None:
+    if not isinstance(node, list) or not all(isinstance(x, str) and x for x in node):
+        problems.add(path, "must be a list of field names, for example [Region, Quarter].")
+        return None
+    return list(node)
+
+
+def _values(node: Any, path: Path, problems: _Problems) -> list[tuple[Any, ...]] | None:
+    """Value fields as a list of (field, function[, format]) tuples."""
+    out: list[tuple[Any, ...]] = []
+    shape = (
+        "must map each field to a function, such as {Cost: sum} or {Cost: [sum, currency]}, "
+        "or be a list of [field, function, format] lists."
+    )
+    if isinstance(node, Mapping):
+        for key, spec in node.items():
+            if not isinstance(key, str) or not key:
+                problems.add(path, shape)
+                return None
+            if isinstance(spec, str):
+                out.append((key, spec))
+            elif isinstance(spec, list) and 1 <= len(spec) <= 2 and isinstance(spec[0], str):
+                out.append((key, *spec))
+            else:
+                problems.add((*path, key), "give a function (sum) or [function, format].")
+                return None
+    elif isinstance(node, list) and node:
+        for i, item in enumerate(node):
+            ok = isinstance(item, list) and 2 <= len(item) <= 3
+            if not ok or not isinstance(item[0], str) or not isinstance(item[1], str):
+                problems.add((*path, i), "give [field, function] or [field, function, format].")
+                return None
+            out.append(tuple(item))
+    else:
+        problems.add(path, shape)
+        return None
+    if not out:
+        problems.add(path, shape)
+        return None
+    return out
+
+
+def _pivot(node: Any, path: Path, sources: set[str], problems: _Problems) -> dict[str, Any] | None:
+    clean = _keys(node, path, PIVOT_KEYS, problems, "a pivot")
+    if clean is None:
+        return None
+    ok = True
+    src = clean.get("source")
+    if src not in sources:
+        found = ", ".join(sorted(sources)) or "none"
+        problems.add((*path, "source"), f"the source {src!r} is not defined. Sources: {found}.")
+        ok = False
+    at = clean.setdefault("at", "A3")
+    if not isinstance(at, str) or not _CELL.fullmatch(at):
+        problems.add((*path, "at"), f"must be a cell such as A3, found {at!r}.")
+        ok = False
+    for key in FIELD_LISTS:
+        if key in clean and _text_list(clean[key], (*path, key), problems) is None:
+            ok = False
+    if "values" not in clean:
+        problems.add(path, "needs values, for example values: {Revenue: sum}.")
+        ok = False
+    else:
+        values = _values(clean["values"], (*path, "values"), problems)
+        if values is None:
+            ok = False
+        else:
+            clean["values"] = values
+    if "name" in clean and not (isinstance(clean["name"], str) and clean["name"]):
+        problems.add((*path, "name"), "must be text.")
+        ok = False
+    for key in FLAGS:
+        if key in clean and not isinstance(clean[key], bool):
+            problems.add((*path, key), f"must be true or false, found {clean[key]!r}.")
+            ok = False
+    for key in TEXTS:
+        if key in clean and not isinstance(clean[key], str):
+            problems.add((*path, key), f"must be text, found {clean[key]!r}.")
+            ok = False
+    for key in MAPPINGS:
+        if key in clean and not isinstance(clean[key], Mapping):
+            problems.add((*path, key), "must be a mapping, for example {Region: descending}.")
+            ok = False
+    sub = clean.get("subtotals")
+    if "subtotals" in clean and not isinstance(sub, bool | Mapping):
+        problems.add((*path, "subtotals"), "must be false or a mapping such as {Quarter: false}.")
+        ok = False
+    return clean if ok else None
+
+
+def _spec(data: Any, problems: _Problems) -> dict[str, Any] | None:
+    top = _keys(data, (), TOP_KEYS, problems, "the spec")
+    if top is None:
+        return None
+    for key in TOP_KEYS:
+        if key not in top:
+            problems.add((), f"needs {key}.")
+    sources: dict[str, dict[str, Any]] = {}
+    raw = top.get("sources")
+    if "sources" in top and (not isinstance(raw, Mapping) or not raw):
+        problems.add(
+            ("sources",), "must name at least one source, such as usage: {path: usage.csv}."
+        )
+    elif isinstance(raw, Mapping):
+        for name, body in raw.items():
+            path: Path = ("sources", name)
+            bad = _sheet_name_problem(name)
+            if not isinstance(name, str) or bad:
+                problems.add(
+                    path,
+                    f"the source name {name!r} {bad or 'must be text'}. It names the data sheet.",
+                )
+                continue
+            clean = _keys(body, path, SOURCE_KEYS, problems, "a source")
+            if clean is None:
+                continue
+            if ("path" in clean) == ("table" in clean):
+                problems.add(path, "needs exactly one of path (a file) or table (a Spark table).")
+                continue
+            for key in ("path", "table", "sheet"):
+                if key in clean and not (isinstance(clean[key], str) and clean[key]):
+                    problems.add((*path, key), "must be text.")
+            if (
+                "parse_dates" in clean
+                and _text_list(clean["parse_dates"], (*path, "parse_dates"), problems) is None
+            ):
+                continue
+            if "table" in clean and ("sheet" in clean or "parse_dates" in clean):
+                problems.add(path, "sheet and parse_dates apply to files, not to a table.")
+                continue
+            sources[name] = clean
+    if len({n.casefold() for n in sources}) != len(sources):
+        problems.add(("sources",), "two sources have the same name, ignoring case.")
+    sheets = top.get("sheets")
+    names: set[str] = set()
+    taken = {n.casefold() for n in sources}
+    if "sheets" in top and (not isinstance(sheets, list) or not sheets):
+        problems.add(("sheets",), "must be a list with at least one sheet.")
+    elif isinstance(sheets, list):
+        for i, sheet in enumerate(sheets):
+            path = ("sheets", i)
+            clean = _keys(sheet, path, SHEET_KEYS, problems, "a sheet")
+            if clean is None:
+                continue
+            sheet_name: Any = clean.get("name")
+            bad = _sheet_name_problem(sheet_name) if "name" in clean else "is missing"
+            if bad:
+                problems.add((*path, "name"), f"the sheet name {sheet_name!r} {bad}.")
+            elif sheet_name.casefold() in names:
+                problems.add((*path, "name"), f"the sheet name {sheet_name!r} is used twice.")
+            elif sheet_name.casefold() in taken:
+                problems.add(
+                    (*path, "name"),
+                    f"the sheet name {sheet_name!r} is also a source name. Every source gets "
+                    "a data sheet of its own name.",
+                )
+            else:
+                names.add(sheet_name.casefold())
+            if "title" in clean and not isinstance(clean["title"], str):
+                problems.add((*path, "title"), "must be text.")
+            plist = clean.get("pivots")
+            if not isinstance(plist, list) or not plist:
+                problems.add((*path, "pivots"), "must be a list with at least one pivot.")
+                continue
+            for j, item in enumerate(plist):
+                made = _pivot(item, (*path, "pivots", j), set(sources), problems)
+                if made is not None:
+                    plist[j] = made
+    if "output" in top and not (
+        isinstance(top["output"], str) and top["output"].lower().endswith(".xlsx")
+    ):
+        problems.add(("output",), "must be a file name ending in .xlsx.")
+    return {**top, "sources": sources}
+
+
+# ---------------------------------------------------------------- building
+
+
+def _field_problems(
+    pivot: dict[str, Any], path: Path, heads: list[str], source: str, problems: _Problems
+) -> None:
+    lowered = {h.casefold(): h for h in heads}
+
+    def check(name: Any, where: Path) -> None:
+        if isinstance(name, tuple):
+            name = name[0]
+        if not isinstance(name, str) or name in heads:
+            return
+        hint = difflib.get_close_matches(name, heads, n=1, cutoff=0.6)
+        more = f" Did you mean {hint[0]!r}?" if hint else ""
+        if name.casefold() in lowered:
+            more = f" Did you mean {lowered[name.casefold()]!r}? Field names are case sensitive."
+        problems.add(
+            where,
+            f"the source {source!r} has no field {name!r}. Fields found: {', '.join(heads)}.{more}",
+        )
+
+    for key in FIELD_LISTS:
+        for name in pivot.get(key, []):
+            check(name, (*path, key))
+    for item in pivot["values"]:
+        check(item[0], (*path, "values"))
+    for key in ("sort", "sort_by_value", "group_dates"):
+        for name in pivot.get(key, {}):
+            check(name, (*path, key))
+    for name in pivot.get("show_values_as", {}):
+        if isinstance(name, str) and name not in heads and ":" in name:
+            continue  # "Field:function" names a field used twice
+        check(name, (*path, "show_values_as"))
+    if isinstance(pivot.get("subtotals"), Mapping):
+        for name in pivot["subtotals"]:
+            check(name, (*path, "subtotals"))
+
+
+def _read_table(table: str) -> tuple[list[str], list[list[Any]], list[int]]:
+    try:
+        from pyspark.sql import SparkSession
+    except ImportError as why:
+        raise PivotValidationError(
+            f"The table {table!r} needs Spark. Run the spec on Databricks, or point the source "
+            "at a file with path:."
+        ) from why
+    session = SparkSession.getActiveSession()
+    if session is None:
+        raise PivotValidationError(f"There is no active Spark session to read {table!r}.")
+    return read_any_frame(session.table(table))
+
+
+def _load_source(
+    name: str, body: dict[str, Any], base: str, path: Path
+) -> tuple[list[str], list[list[Any]], list[int]]:
+    if "table" in body:
+        return _read_table(body["table"])
+    file = body["path"]
+    full = file if os.path.isabs(file) else os.path.join(base, file)
+    ext = os.path.splitext(full)[1].lower()
+    if ext != ".xlsx" and "sheet" in body:
+        raise PivotValidationError("sheet applies to .xlsx files only.")
+    if ext != ".csv" and body.get("parse_dates"):
+        raise PivotValidationError("parse_dates applies to .csv files only.")
+    return read_file(full, sheet=body.get("sheet"), parse_dates=body.get("parse_dates", ()))
+
+
+def _box(info: PivotInfo, n_filters: int) -> tuple[int, int, int, int]:
+    c0, r0, c1, r1 = range_boundaries(info.location)
+    return c0, max(1, r0 - (n_filters + 1 if n_filters else 0)), c1, r1
+
+
+def build_report(
+    spec: str | os.PathLike[str] | Mapping[str, Any],
+    *,
+    out: str | os.PathLike[str] | None = None,
+    base_dir: str | os.PathLike[str] | None = None,
+) -> ReportInfo:
+    """Build a workbook with several pivot tables from a spec file or a dict.
+
+    The spec lists the data ``sources`` (a CSV, parquet or Excel file, or a Spark ``table`` on
+    Databricks), the ``sheets`` and the ``pivots`` on each sheet. Every source becomes a data
+    sheet named after it. The whole spec is validated before the workbook is written, and each
+    error names its place in the spec, with the line number for a YAML file.
+
+    Parameters
+    ----------
+    spec : str, path or dict
+        A ``.yml``, ``.yaml`` or ``.json`` file (YAML needs ``xlpivot[yaml]``), or a dict with
+        the same keys. Relative paths in the spec are read from the spec file's folder, or from
+        ``base_dir``, or from the current folder for a dict.
+    out : str or path, optional
+        Where to write the workbook, instead of ``output`` in the spec.
+    base_dir : str or path, optional
+        The folder that relative source paths and ``output`` are relative to.
+
+    Returns
+    -------
+    ReportInfo
+        ``out``, the report ``sheets``, the ``pivots`` and the row count of each source.
+
+    Raises
+    ------
+    ReportSpecError
+        The spec has problems. The message lists each one with its path and line.
+    PivotValidationError
+        A source could not be read, or a pivot request was refused.
+
+    Examples
+    --------
+    >>> xlpivot.build_report("report.yml")  # doctest: +SKIP
+    ReportInfo(out='cost-report.xlsx', sheets=['Summary', 'By month'], ...)
+    """
+    lines: dict[Path, int] = {}
+    if isinstance(spec, Mapping):
+        data: Any = _plain(spec)
+        base = os.fspath(base_dir) if base_dir is not None else os.getcwd()
+    else:
+        file = os.fspath(spec)
+        try:
+            with open(file, encoding="utf-8-sig") as handle:
+                text = handle.read()
+        except OSError as why:
+            raise PivotValidationError(f"The spec file {file!r} could not be read: {why}.") from why
+        data, lines = _load_yaml(text)
+        base = (
+            os.fspath(base_dir) if base_dir is not None else os.path.dirname(os.path.abspath(file))
+        )
+    problems = _Problems(lines)
+    top = _spec(data, problems)
+    problems.raise_if_any()
+    assert top is not None
+
+    heads: dict[str, list[str]] = {}
+    tables: dict[str, tuple[list[list[Any]], list[int]]] = {}
+    for name, body in top["sources"].items():
+        try:
+            h, table, date_only = _load_source(name, body, base, ("sources", name))
+        except PivotError as why:
+            problems.add(("sources", name), str(why))
+            continue
+        heads[name], tables[name] = h, (table, date_only)
+    for i, sheet in enumerate(top["sheets"]):
+        for j, pivot in enumerate(sheet["pivots"]):
+            if pivot["source"] in heads:
+                _field_problems(
+                    pivot,
+                    ("sheets", i, "pivots", j),
+                    heads[pivot["source"]],
+                    pivot["source"],
+                    problems,
+                )
+    problems.raise_if_any()
+
+    wb = openpyxl.Workbook()
+    first = wb.active
+    assert first is not None
+    wb.remove(first)
+    sheets = {s["name"]: wb.create_sheet(s["name"]) for s in top["sheets"]}
+    data_sheets = {n: wb.create_sheet(n) for n in top["sources"]}
+    for n, ws in data_sheets.items():
+        fill_data_sheet(ws, heads[n], *tables[n])
+    infos: list[PivotInfo] = []
+    boxes: dict[str, list[tuple[tuple[int, int, int, int], str]]] = {}
+    counter = 0
+    for i, sheet in enumerate(top["sheets"]):
+        ws = sheets[sheet["name"]]
+        if sheet.get("title"):
+            ws["A1"] = sheet["title"]
+            ws["A1"].data_type = "s"
+            boxes.setdefault(ws.title, []).append(((1, 1, 1, 1), "the sheet title in A1"))
+        for j, pivot in enumerate(sheet["pivots"]):
+            path: Path = ("sheets", i, "pivots", j)
+            counter += 1
+            options = {
+                k: v
+                for k, v in pivot.items()
+                if k not in ("source", "at", "name", "values", *FIELD_LISTS)
+            }
+            for key in ("sort", "sort_by_value", "group_dates"):
+                if key in options:
+                    options[key] = dict(options[key])
+            if "show_values_as" in options:
+                options["show_values_as"] = _show_as(options["show_values_as"], pivot["values"])
+            if isinstance(options.get("subtotals"), Mapping):
+                options["subtotals"] = dict(options["subtotals"])
+            try:
+                info = add(
+                    data_sheets[pivot["source"]],
+                    target=ws[pivot["at"].upper()],
+                    name=pivot.get("name", f"Pivot{counter}"),
+                    rows=pivot.get("rows", []),
+                    columns=pivot.get("columns", []),
+                    filters=pivot.get("filters", []),
+                    values=pivot["values"],
+                    **options,
+                )
+            except PivotError as why:
+                problems.add(path, str(why))
+                problems.raise_if_any()
+                raise
+            box = _box(info, len(pivot.get("filters", [])))
+            for other, label in boxes.get(ws.title, []):
+                if not (
+                    box[2] < other[0] or other[2] < box[0] or box[3] < other[1] or other[3] < box[1]
+                ):
+                    problems.add(
+                        path, f"the pivot {info.name!r} at {info.location} overlaps {label}."
+                    )
+            boxes.setdefault(ws.title, []).append(
+                (box, f"the pivot {info.name!r} at {info.location}")
+            )
+            infos.append(info)
+    problems.raise_if_any()
+
+    target = os.fspath(out) if out is not None else top["output"]
+    target = target if os.path.isabs(target) else os.path.join(base, target)
+    folder = os.path.dirname(target) or "."
+    if not os.path.isdir(folder):
+        raise PivotValidationError(f"The output folder {folder!r} does not exist.")
+    save_to(wb, target)
+    return ReportInfo(
+        out=target,
+        sheets=list(sheets),
+        pivots=infos,
+        rows={n: len(tables[n][0]) for n in tables},
+    )
+
+
+def _show_as(mapping: Mapping[Any, Any], values: list[tuple[Any, ...]]) -> dict[Any, Any]:
+    """Keys like "Revenue:sum" become the pair ("Revenue", "sum") that add takes."""
+    out: dict[Any, Any] = {}
+    pairs = {(v[0], v[1]) for v in values}
+    for key, kind in mapping.items():
+        field_, sep, func = str(key).rpartition(":")
+        out[(field_, func) if sep and (field_, func) in pairs else key] = kind
+    return out
+
+
+def _plain(node: Any) -> Any:
+    if isinstance(node, Mapping):
+        return {k: _plain(v) for k, v in node.items()}
+    if isinstance(node, list | tuple):
+        return [_plain(v) for v in node]
+    return node
+
+
+__all__ = ["ReportInfo", "ReportSpecError", "build_report", "is_spec_file"]

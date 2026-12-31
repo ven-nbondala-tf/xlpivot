@@ -18,6 +18,7 @@ from xlpivot.check import CheckReport, check
 from xlpivot.errors import PivotError, PivotValidationError
 from xlpivot.frame import write_pivot_workbook
 from xlpivot.refresh import RefreshReport, refresh
+from xlpivot.report import build_report, is_spec_file
 from xlpivot.sources import read_file
 
 OK, NOT_OK, ERROR = 0, 1, 2
@@ -75,6 +76,7 @@ BUILD_EXAMPLE = """examples:
       --values Revenue:sum -o by-month.xlsx
   xlpivot build sales.csv --rows Region --values Revenue:sum --sort Region:desc \\
       --show-as Revenue:percent_of_total -o share.xlsx
+  xlpivot build report.yml          # a whole report from a spec file (needs xlpivot[yaml])
 
 --values takes FIELD:FUNCTION[:FORMAT] items separated by commas. FUNCTION is sum, count, average,
 min or max. FORMAT is a shortcut (currency, number, number2, percent, integer) or an Excel number
@@ -96,9 +98,18 @@ def _add_build(sub: Any) -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     b.add_argument(
-        "source", metavar="SOURCE", help=".csv, .parquet (needs xlpivot[parquet]) or .xlsx"
+        "source",
+        metavar="SOURCE",
+        help=".csv, .parquet (needs xlpivot[parquet]) or .xlsx; or a .yml spec file for a whole "
+        "report (needs xlpivot[yaml])",
     )
-    b.add_argument("-o", "--out", metavar="OUT", required=True, help=".xlsx file to write")
+    b.add_argument(
+        "-o",
+        "--out",
+        metavar="OUT",
+        help=".xlsx file to write (required for a data file; with a spec file it replaces "
+        "output in the spec)",
+    )
     b.add_argument("--sheet", help="sheet to read from an .xlsx source (default: the first)")
     b.add_argument("--rows", default="", metavar="FIELDS", help="row fields, comma separated")
     b.add_argument("--columns", default="", metavar="FIELDS", help="column fields, comma separated")
@@ -248,7 +259,45 @@ def _build_options(args: argparse.Namespace) -> dict[str, Any]:
     return kw
 
 
+def _run_report(args: argparse.Namespace) -> int:
+    base = _parser().parse_args(["build", "x", "-o", "y"])
+    given = [
+        "--" + key.replace("_", "-")
+        for key, value in vars(args).items()
+        if key not in ("command", "source", "out", "json") and value != getattr(base, key)
+    ]
+    try:
+        if given:
+            raise PivotValidationError(
+                f"With a spec file only -o and --json apply, not {', '.join(given)}. "
+                "Put the pivot options in the spec."
+            )
+        info = build_report(args.source, out=args.out)
+        report = check(info.out)
+    except Exception as why:  # noqa: BLE001 - any failure is exit code 2, never 1
+        if args.json:
+            print(json.dumps({"ok": False, "error": _reason(why)}, indent=2))
+        else:
+            print(f"{args.source}: error: {_reason(why)}", file=sys.stderr)
+        return ERROR
+    if args.json:
+        print(json.dumps({"out": info.out, "sheets": info.sheets, "rows": info.rows,
+                          "pivots": [vars(p) for p in info.pivots],
+                          **_check_json(report, report.ok)}, indent=2))  # fmt: skip
+    else:
+        count = len(info.pivots)
+        print(f"Wrote {info.out}: {count} pivot{'s' if count != 1 else ''} on {len(info.sheets)} "
+              f"sheet{'s' if len(info.sheets) != 1 else ''}.")  # fmt: skip
+        print(report)
+    return OK if report.ok else NOT_OK
+
+
 def _run_build(args: argparse.Namespace) -> int:
+    if is_spec_file(args.source):
+        return _run_report(args)
+    if not args.out:
+        print("xlpivot build: error: -o/--out is required for a data file", file=sys.stderr)
+        return ERROR
     try:
         heads, table, date_only = read_file(
             args.source, sheet=args.sheet, parse_dates=_fields(args.parse_dates)

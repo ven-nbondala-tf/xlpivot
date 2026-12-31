@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 - unreleased
+
+Added
+
+- `xlpivot build report.yml` and `xlpivot.build_report("report.yml")` build a workbook with several pivots on several sheets from a spec file (or a dict). The spec lists sources (a CSV, parquet or Excel file, or a Spark table), sheets with an optional title, and pivots that take every option of `add`. The whole spec is checked before anything is written, and each error names its path and line, for example `sheets[0].pivots[1].values (line 14): the source 'usage' has no field 'Costs'`. Needs `xlpivot[yaml]`.
+- `examples/reports` has a cost report and a sales report, with their data and the workbooks they produce.
+- The Windows Excel check also builds and checks the two example reports.
+
 ## 0.14.0 - 2026-12-31
 
 Added
