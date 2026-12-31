@@ -37,6 +37,7 @@ FLAGS = (
     "classic",
     "repeat_item_labels",
     "refresh_on_open",
+    "autofit",
 )
 TEXTS = (
     "layout",

@@ -87,8 +87,10 @@ class TablePart:
         location_ref: str,
         box: tuple[int, int, int, int],
         format_ids: tuple[int | None, ...] = (),
+        autofit: bool = True,
     ) -> None:
         self.format_ids = format_ids
+        self.autofit = autofit
         self.spec = spec
         self.layout = layout
         self.cache = cache
@@ -119,6 +121,7 @@ class TablePart:
             self.cacheId,
             self.location.ref,
             self.format_ids,
+            self.autofit,
         )
         archive.writestr(self.path[1:], xml)
         manifest.append(self)

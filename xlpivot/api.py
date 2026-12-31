@@ -18,6 +18,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter, range_bo
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
+from xlpivot import autofit as fit
 from xlpivot.compute import DIV_ZERO, Layout, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.grouping import apply_group
@@ -137,6 +138,7 @@ def add(
     sort_by_value: Mapping[str, str] | None = None,
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
+    autofit: bool = True,
 ) -> PivotInfo:
     """Add a native Excel pivot table to a workbook.
 
@@ -206,6 +208,10 @@ def add(
     refresh_on_open : bool, default False
         Ask Excel to refresh the pivot when the file opens. Without it, Excel shows the stored
         values until someone refreshes.
+    autofit : bool, default True
+        Widen the columns of the pivot so every value and label fits. Only widens: a column that
+        is already wider keeps its width. Excel itself refits the columns when the pivot is
+        refreshed. Pass ``False`` to leave the column widths alone.
     sort : dict or None, default None
         Sort a row or column field by name: ``{"Region": "descending"}``. Values are
         ``"ascending"`` or ``"descending"``.
@@ -248,6 +254,7 @@ def add(
     PivotInfo(name='RevenueByRegion', sheet='Summary', location='A3:D8')
     """
     refresh_on_open = check_flag("refresh_on_open", refresh_on_open)
+    autofit = check_flag("autofit", autofit)
     spec = build_spec(
         name=name,
         rows=rows,
@@ -275,7 +282,7 @@ def add(
     ws, row0, col0, created = _resolve_target(target, source)
     wb = ws.parent
     try:
-        return _add_pivot(ws, row0, col0, source, spec, refresh_on_open)
+        return _add_pivot(ws, row0, col0, source, spec, refresh_on_open, autofit)
     except BaseException:
         if created:  # a refused request leaves the workbook as it was
             wb.remove(ws)
@@ -283,7 +290,13 @@ def add(
 
 
 def _add_pivot(
-    ws: Worksheet, row0: int, col0: int, source: Any, spec: PivotSpec, refresh_on_open: bool
+    ws: Worksheet,
+    row0: int,
+    col0: int,
+    source: Any,
+    spec: PivotSpec,
+    refresh_on_open: bool,
+    autofit: bool = True,
 ) -> PivotInfo:
     wb = ws.parent
     source_sheet = source[0] if isinstance(source, tuple) and source else source
@@ -373,8 +386,11 @@ def _add_pivot(
         if fmt is not None:
             ws.cell(row0 + i, col0 + j).number_format = fmt
 
+    if autofit:
+        fit.widen(ws, fit.fit_pivot(ws, spec, laid, (top, row0, col0)))
+
     ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
-    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids))
+    ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids, autofit))
     return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
 
 

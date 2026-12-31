@@ -287,6 +287,7 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
         "formats": formats,
         "style": style.get("name") if style is not None else None,
         "on_open": cache.get("refreshOnLoad") == "1",
+        "autofit": root.get("useAutoFormatting") == "1",
         "table": ws_src.get("name"),
         "sheet": ws_src.get("sheet"),
         "ref": ws_src.get("ref"),
@@ -411,6 +412,7 @@ def _rebuild(
             sort={f: o for f, o, by in spec.sorts if not by} or None,
             sort_by_value={f: o for f, o, by in spec.sorts if by} or None,
             refresh_on_open=plan["on_open"],
+            autofit=plan["autofit"],
             **({"style": plan["style"]} if plan["style"] else {}),
         )
     except PivotError:

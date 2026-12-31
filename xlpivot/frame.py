@@ -11,6 +11,7 @@ from typing import Any
 
 import openpyxl
 
+from xlpivot import autofit as fit
 from xlpivot.api import PivotInfo, add, save_to
 from xlpivot.errors import PivotValidationError
 
@@ -213,7 +214,11 @@ def from_spark(
 
 
 def fill_data_sheet(
-    data: Any, heads: list[str], table: list[list[Any]], date_only: list[int]
+    data: Any,
+    heads: list[str],
+    table: list[list[Any]],
+    date_only: list[int],
+    autofit: bool = True,
 ) -> None:
     """Write the header and rows to a worksheet. Text stays text and date-only columns say so."""
     data.append(heads)
@@ -226,6 +231,11 @@ def fill_data_sheet(
     for j in date_only:
         for i in range(2, len(table) + 2):
             data.cell(i, j + 1).number_format = _DATE_ONLY
+    if autofit:
+        data.freeze_panes = "A2"
+        formats = {j: _DATE_ONLY for j in date_only}
+        widths = fit.fit_data_columns(heads, table, formats)
+        fit.widen(data, {j + 1: w for j, w in enumerate(widths)})
 
 
 def write_pivot_workbook(
@@ -264,7 +274,8 @@ def write_pivot_workbook(
     assert data is not None
     data.title = data_sheet
     summary = wb.create_sheet(pivot_sheet)
-    fill_data_sheet(data, heads, table, date_only)
+    autofit = bool(options.get("autofit", True))
+    fill_data_sheet(data, heads, table, date_only, autofit)
     info = add(
         data,
         target=summary[target or f"A{3 + max(0, len(filters) - 1)}"],
