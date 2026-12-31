@@ -254,3 +254,13 @@ def test_cli_allow_outside_base(folder, tmp_path_factory, capsys):
     assert main(["build", str(path)]) == 2
     assert "outside the folder" in capsys.readouterr().err
     assert main(["build", str(path), "--allow-outside-base"]) == 0
+
+
+@pytest.mark.parametrize(
+    "table",
+    ["parquet.`/Volumes/x/y`", "csv.`/etc/passwd`", "a/b", "main.sales.orders.extra", "a..b"],
+)
+def test_a_table_source_must_be_a_plain_name(folder, table):
+    text = GOOD.replace("{path: sales.csv}", "{table: '" + table + "'}")
+    msg = problems(folder, text)
+    assert "sources.sales" in msg and ("plain table name" in msg or "file format" in msg)

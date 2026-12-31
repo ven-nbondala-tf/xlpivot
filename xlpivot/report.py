@@ -436,10 +436,31 @@ def _inside(base: str, file: str) -> str:
     return full
 
 
+_FILE_FORMATS = {"avro", "binaryfile", "csv", "delta", "json", "orc", "parquet", "text", "xml"}
+_TABLE_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_\-]*")
+
+
+def _plain_table_name(table: str) -> None:
+    """Accept catalog.schema.table only, so a table source cannot name a file (csv.`/path`)."""
+    parts = table.split(".")
+    if not 1 <= len(parts) <= 3 or not all(_TABLE_PART.fullmatch(p) for p in parts):
+        raise PivotValidationError(
+            f"{table!r} is not a plain table name such as catalog.schema.table. Names with "
+            "quotes, paths or other characters need allow_outside_base=True "
+            "(--allow-outside-base on the command line)."
+        )
+    if len(parts) == 2 and parts[0].casefold() in _FILE_FORMATS:
+        raise PivotValidationError(
+            f"{table!r} names a file format, not a table. Use a catalog.schema.table name."
+        )
+
+
 def _load_source(
     name: str, body: dict[str, Any], base: str, allow_outside: bool
 ) -> tuple[list[str], list[list[Any]], list[int]]:
     if "table" in body:
+        if not allow_outside:
+            _plain_table_name(body["table"])
         return _read_table(body["table"])
     file = body["path"]
     full = os.path.join(base, file) if allow_outside else _inside(base, file)
