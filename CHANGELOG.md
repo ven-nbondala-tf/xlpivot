@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.0 - 2027-01-03
+
+Added
+
+- Choose filter values and hide items. `filter_values={"Entity": "US"}` or `{"Entity": ["US", "UK"]}` picks the items a filter shows, and `hide_items={"Account": [7400]}` hides items of a row or column field. Totals, subtotals, percent options and grouped dates count only the items that stay, as Excel shows them. The same options exist as `--filter-value FIELD=ITEM[,ITEM]` and `--hide FIELD=ITEM[,ITEM]`, as spec keys and in `xlpivot-mcp`.
+- An unknown item is refused with the items found: "Entity has no item 'USA'. Items found: US, UK." Hiding every item of a field, or a choice that leaves no records, is refused.
+- `check` models the choice, and `refresh` keeps it. When a chosen or hidden value has left the data, `refresh` drops it and adds a note, as Excel does.
+- Any number of filter fields. Excel references with 3, 5 and 8 filters match.
+- Up to 6 row fields and 10 value fields in every layout, with grouped dates counting as their levels. Column fields stay at 2: Excel adds a subtotal column per outer field and xlpivot models only the outermost.
+- The Windows check builds files at the new maximums and with chosen values and hidden items (group `max`).
+
+Changed
+
+- `hide_items` on a grouped date field, and `filter_values` or `hide_items` with `sort_by_value`, are refused. See docs/LIMITS.md.
+
 ## 0.16.0 - 2026-12-31
 
 Added

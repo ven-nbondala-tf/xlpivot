@@ -37,7 +37,7 @@ Open `report.xlsx` in Excel. The pivot is on the Summary sheet, and the command 
 
 In a CSV file, columns of whole or decimal numbers become numbers, `true` and `false` become booleans, and everything else stays text, so a code such as `007` keeps its zeros. Dates stay text unless you name the column in `--parse-dates` (format `2026-01-31` or `2026-01-31 14:30:00`). A source with more than 1,048,575 rows is refused before anything is written.
 
-The options mirror `xlpivot.add`: `--columns`, `--filters`, `--layout` (compact, outline, tabular or classic), `--sort`, `--sort-by-value`, `--group-dates`, `--show-as`, `--no-subtotals`, `--no-grand-total-row`, `--no-grand-total-column`, `--values-on-rows`, `--repeat-item-labels`, `--subtotal-position`, `--refresh-on-open`, `--name`, `--data-sheet`, `--pivot-sheet`, `--target`, `--style`, `--currency-symbol` and the two header captions. `xlpivot build --help` lists them with examples. The exit code is 0 when the pivot is current, 1 when it is not, and 2 for an error.
+The options mirror `xlpivot.add`: `--columns`, `--filters`, `--layout` (compact, outline, tabular or classic), `--sort`, `--sort-by-value`, `--group-dates`, `--show-as`, `--filter-value`, `--hide`, `--no-subtotals`, `--no-grand-total-row`, `--no-grand-total-column`, `--values-on-rows`, `--repeat-item-labels`, `--subtotal-position`, `--refresh-on-open`, `--name`, `--data-sheet`, `--pivot-sheet`, `--target`, `--style`, `--currency-symbol` and the two header captions. `xlpivot build --help` lists them with examples. The exit code is 0 when the pivot is current, 1 when it is not, and 2 for an error.
 
 ## Reports from a spec file
 
@@ -284,9 +284,9 @@ The shortcuts are `"currency"` (`"$"#,##0.00`), `"number"` (`#,##0`), `"number2"
 
 Every combination of these works, with each combination checked as described in [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md):
 
-- 0 to 3 row fields, and 0 to 2 column fields. With no row field you need one column field and one value field.
-- 1 to 4 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (two or more values and at least one row field in the compact layout, exactly two values in the other layouts).
-- Up to two filter fields, with any of the above.
+- 0 to 6 row fields, and 0 to 2 column fields. With no row field you need one column field and one value field.
+- 1 to 10 value fields, laid out across the columns, or down the rows with `values_on_rows=True` (two or more values and at least one row field in the compact layout, exactly two values in the other layouts).
+- Any number of filter fields, with any of the above.
 
 Anything else raises `UnsupportedPivotFeature` and names the combination.
 
@@ -412,6 +412,19 @@ A file written by xlpivot read by pandas shows the real totals, because the cell
     3        West             800
     4 Grand Total            1770
 
+## Choose filter values and hide items
+
+Pick the items a filter shows, and hide items of a row or column field. The numbers follow the choice: totals, subtotals, percents and grouped dates count only the items that stay, as Excel shows them.
+
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A5"], rows=["Product"], columns=["Quarter"],
+        filters=["Region", "Channel"], values={"Revenue": "sum"}, name="Chosen",
+        filter_values={"Region": ["West", "East"], "Channel": "Online"},  # several, or one
+        hide_items={"Product": ["Gadget"]},
+    )
+
+An unknown item is refused and the items found are listed: `Region has no item 'Wes'. Items found: East, North, West.` Hiding every item of a field is refused. On the command line use `--filter-value Region=West,East` and `--hide Product=Gadget` (both can repeat), in a spec `filter_values:` and `hide_items:`, and in `xlpivot-mcp` the same two names. `xlpivot check` models the choice, and `xlpivot refresh` keeps it: an item that left the data is dropped from the choice with a note.
+
 ## Recipes
 
 Two pivots on one sheet, side by side. Each pivot needs its own columns, so leave a gap:
@@ -422,7 +435,7 @@ Two pivots on one sheet, side by side. Each pivot needs its own columns, so leav
                 values={"Revenue": "sum"}, name="ByQuarter")
     wb.save("two-pivots.xlsx")
 
-A pivot with two filters. The filters sit above the pivot, one row each, and one empty row separates them from it, so the target is in row 4 or lower:
+A pivot with two filters (it works the same with five or eight). The filters sit above the pivot, one row each, and one empty row separates them from it, so the target is in row 4 or lower:
 
     xlpivot.add(wb["Data"], target=wb["Summary"]["A5"], rows=["Region"], columns=["Quarter"],
                 filters=["Channel", "Product"], values={"Revenue": "sum"}, name="Filtered")

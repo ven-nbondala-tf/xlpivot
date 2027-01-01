@@ -62,9 +62,7 @@ def build(case):
 
 
 def cells_of(wb, sheet="Summary"):
-    return {
-        c.coordinate: c.value for r in wb[sheet].iter_rows() for c in r if c.value is not None
-    }
+    return {c.coordinate: c.value for r in wb[sheet].iter_rows() for c in r if c.value is not None}
 
 
 def xml_of(wb):
@@ -264,3 +262,42 @@ def test_a_spec_takes_filter_values_and_hide_items(tmp_path):
     spec["sheets"][0]["pivots"][0]["hide_items"] = {"Acount": 1}
     with pytest.raises(xlpivot.ReportSpecError, match="no field 'Acount'"):
         xlpivot.build_report(spec, base_dir=tmp_path)
+
+
+# ---- Excel references for many filters (3, 5 and 8), made by Excel for Mac
+FILTERS = json.loads((pathlib.Path(__file__).parent / "golden" / "filters.json").read_text())
+
+
+@pytest.mark.parametrize("n", ["3", "5", "8"])
+def test_many_filters_match_excel(n, tmp_path):
+    count = int(n)
+    want = FILTERS[n]
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    names = [f"F{i}" for i in range(1, 11)]
+    data.append([*names, "Amount"])
+    import random
+
+    rnd = random.Random(5)
+    for _ in range(60):
+        data.append([f"{c[1:]}{rnd.choice('xyz')}" for c in names] + [rnd.randint(1, 100)])
+    # Excel's page area lists the last field moved first
+    filters = [f"F{i}" for i in range(count + 1, 1, -1)]
+    xlpivot.add(
+        data, target=wb.create_sheet("Summary")[f"A{count + 2}"], name="P", rows=["F1"],
+        filters=filters, values={"Amount": "sum"}, autofit=False,
+    )  # fmt: skip
+    path = tmp_path / "m.xlsx"
+    wb.save(path)
+    sheet = openpyxl.load_workbook(path)["Summary"]
+    got = {c.coordinate: c.value for r in sheet.iter_rows() for c in r if c.value is not None}
+    assert got == want["cells"]
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("xl/pivotTables/pivotTable1.xml").decode()
+    assert re.findall(r'<pageField fld="(\d+)"', xml) == re.findall(
+        r'<pageField fld="(\d+)"', want["pageFields"]
+    )
+    assert f'rowPageCount="{n}"' in xml
+    ref = re.search(r"ref=.(\w+:\w+)", want["location"]).group(1)
+    assert 'ref="' + ref + '"' in xml

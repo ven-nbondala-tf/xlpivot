@@ -145,8 +145,11 @@ def test_two_pivots(tmp_path):
         (
             "xl/pivotTables/pivotTable1.xml",
             '<rowFields count="1"><field x="0"/>',
-            '<rowFields count="4"><field x="0"/><field x="3"/><field x="1"/><field x="2"/>',
-            "more than three row",
+            (
+                '<rowFields count="7"><field x="0"/><field x="3"/><field x="1"/>'
+                '<field x="2"/><field x="4"/><field x="5"/><field x="6"/>'
+            ),
+            "more than 6 row",
         ),
         (
             "xl/pivotTables/pivotTable1.xml",

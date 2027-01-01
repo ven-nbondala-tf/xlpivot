@@ -1,7 +1,7 @@
 """Compute a pivot in pure Python, laid out the way Excel lays it out after a refresh.
 
-The layouts here match pivots written by Excel itself: one or two row fields, up to two column
-fields, one or several value fields, and up to two filter fields above the pivot.
+The layouts here match pivots written by Excel itself: one to six row fields, up to two column
+fields, one to ten value fields, and any number of filter fields above the pivot.
 """
 
 from __future__ import annotations

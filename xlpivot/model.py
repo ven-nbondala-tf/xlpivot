@@ -235,12 +235,12 @@ def _expand_group(
 
     new_rows, new_columns = swap(rows), swap(columns)
     for axis, before, after, limit in (
-        ("row", rows, new_rows, 3),
+        ("row", rows, new_rows, MAX_ROW_FIELDS),
         ("column", columns, new_columns, 2),
     ):
         if len(after) > limit:
             others = [f for f in before if f != field] or ["another field"]
-            words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+            words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
             shown = [lv.capitalize() for lv in outer_first(chosen)]
             made = ", ".join(shown)
             flat = ", ".join(

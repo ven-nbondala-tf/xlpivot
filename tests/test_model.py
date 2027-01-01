@@ -65,22 +65,20 @@ def test_unsupported_aggregation_names_the_feature():
     ("kw", "feature"),
     [
         (
-            {"rows": ["Region", "Product", "Channel", "Quarter"]},
-            "more than three row fields",
+            {"rows": ["Region", "Product", "Channel", "Quarter", "Units", "Date", "Extra"]},
+            "more than 6 row fields",
         ),
-        ({"columns": ["Quarter", "Channel", "Product"]}, "more than two column fields"),
-        ({"filters": ["Quarter", "Channel", "Product"]}, "more than two filter fields"),
+        ({"columns": ["Quarter", "Channel", "Product"]}, "more than 2 column fields"),
         (
             {
-                "values": {
-                    "Revenue": "sum",
-                    "Units": "sum",
-                    "Product": "count",
-                    "Channel": "count",
-                    "Quarter": "count",
-                }
+                "values": [
+                    (f, a)
+                    for f in ("Revenue", "Units")
+                    for a in ("sum", "count", "average", "min", "max")
+                ]
+                + [("Product", "count")]
             },
-            "more than four value fields",
+            "more than 10 value fields",
         ),
         ({"values_on_rows": True}, "values_on_rows with no row field or with one value"),
         (

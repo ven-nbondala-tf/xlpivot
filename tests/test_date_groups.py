@@ -186,14 +186,14 @@ def test_too_many_fields_after_grouping_names_the_fields_the_grouping_made():
     wb = source(SPREAD)
     with pytest.raises(UnsupportedPivotFeature) as raised:
         xlpivot.add(
-            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region", "Date"], values=V1,
+            wb["Data"], target=wb["Summary"]["A3"], name="P",
+            rows=["Region", "Quarter", "Channel", "Product", "Date"], values=V1,
             group_dates={"Date": ["years", "quarters", "months"]},
         )  # fmt: skip
     text = str(raised.value)
     assert "turns 'Date' into three fields (Years, Quarters, Months)" in text
-    assert "so the rows have four fields: Region, Years, Quarters, Months" in text
-    assert "at most three row fields" in text
-    assert "move 'Region' to the columns" in text
+    assert "so the rows have seven fields" in text
+    assert "at most six row fields" in text
     with pytest.raises(
         UnsupportedPivotFeature, match="the columns have three fields: Channel, Years, Months"
     ):

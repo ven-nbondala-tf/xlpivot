@@ -126,11 +126,16 @@ def _max_cases() -> dict[str, dict[str, object]]:
         cases[f"{layout}_r4c2v10"] = dict(
             rows=cat[:4], columns=cat[4:6], values=every, layout=layout
         )
-        cases[f"{layout}_r1c2v10"] = dict(rows=cat[:1], columns=cat[1:3], values=every, layout=layout)
-        cases[f"{layout}_r6c1v10"] = dict(rows=cat[:6], columns=cat[6:7], values=every, layout=layout)
+        cases[f"{layout}_r1c2v10"] = dict(
+            rows=cat[:1], columns=cat[1:3], values=every, layout=layout
+        )
+        cases[f"{layout}_r6c1v10"] = dict(
+            rows=cat[:6], columns=cat[6:7], values=every, layout=layout
+        )
         cases[f"{layout}_sel"] = dict(
             rows=cat[:3], columns=cat[3:4], filters=cat[4:6], values=every[:2], layout=layout,
-            filter_values={"C5": "C5x", "C6": ["C6a", "C6b"]}, hide_items={"C2": "C2a", "C4": "C4b"},
+            filter_values={"C5": "C5x", "C6": ["C6a", "C6b"]},
+            hide_items={"C2": "C2a", "C4": "C4b"},
         )  # fmt: skip
         cases[f"{layout}_sel_pct"] = dict(
             rows=cat[:2], columns=cat[2:3], filters=cat[3:4], values=[("N1", "sum")],
@@ -146,6 +151,16 @@ def _max_cases() -> dict[str, dict[str, object]]:
     cases["sel_single_row_hidden"] = dict(
         rows=["C1"], values=[("N1", "sum")], hide_items={"C1": ["C1x"]}
     )
+    cases["dates_r6"] = dict(
+        rows=["C1", "C2", "C3", "Day"],
+        values=[("N1", "sum")],
+        group_dates={"Day": ["years", "quarters", "months"]},
+    )
+    cases["dates_r6_sel"] = dict(
+        rows=["C1", "C2", "C3", "Day"], filters=["C4"], values=[("N1", "sum")],
+        group_dates={"Day": ["years", "quarters", "months"]},
+        filter_values={"C4": ["C4a", "C4b"]}, hide_items={"C2": "C2c"},
+    )  # fmt: skip
     cases["sel_dates"] = dict(
         rows=["Day"], filters=["C1"], values=[("N1", "sum")], filter_values={"C1": "C1y"},
         group_dates={"Day": ["years", "months"]},
