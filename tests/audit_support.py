@@ -8,6 +8,7 @@ number a subtotal or grand total could hold from the source rows alone.
 
 from __future__ import annotations
 
+import bisect
 import datetime
 import datetime as dt
 import itertools
@@ -285,6 +286,23 @@ def _close(a: float, b: float) -> bool:
     return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
 
 
+def _near(sorted_values: list[float], g: float) -> bool:
+    """Whether a value in the sorted list equals ``g`` within the tolerance of ``_close``."""
+    i = bisect.bisect_left(sorted_values, g - 1e-9 * max(1.0, abs(g)) * 2)
+    while i < len(sorted_values) and sorted_values[i] <= g + 1e-9 * max(1.0, abs(g)) * 2:
+        if _close(sorted_values[i], g):
+            return True
+        i += 1
+    return False
+
+
+def _ratio(pool: list[float], g: float) -> bool:
+    """Whether ``g`` is one aggregate of the pool divided by another."""
+    if g == 0:
+        return True
+    return any(_near(pool, a / g) for a in pool)
+
+
 def oracle(ok: list[dict[str, Any]]) -> list[str]:
     """Pivots whose numbers differ from a calculation made from the source rows."""
     ix = {h: i for i, h in enumerate(HEADERS)}
@@ -298,36 +316,34 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
             drop = {str(v).casefold() for v in ([gone] if isinstance(gone, str) else gone)}
             data = [r for r in data if str(r[ix[field]]).casefold() not in drop]
         axes = _axes(kw)
+        keys = [{x: _axis_value(ix, r, x) for x in axes} for r in data]
         leaf: list[float] = []
         allowed: list[float] = []
+        ratio_pools: list[list[float]] = []
         shown = kw.get("show_values_as", {})
         for field, how, *_ in kw["values"]:
-            if (field, how) in shown:
-                aggregates: list[float] = []
-                for take in range(len(axes) + 1):
-                    for sub in itertools.combinations(axes, take):
-                        groups_: dict[Any, list[Any]] = {}
-                        for r in data:
-                            groups_.setdefault(
-                                tuple(_axis_value(ix, r, x) for x in sub), []
-                            ).append(r[ix[field]])
-                        aggregates += [v for v in (_agg(how, xs) for xs in groups_.values()) if v]
-                allowed.append(0.0)
-                allowed += [a / b for a in aggregates for b in aggregates]
-                continue
+            pct = (field, how) in shown
+            aggregates: list[float] = []
             for take in range(len(axes) + 1):
                 for sub in itertools.combinations(axes, take):
                     groups: dict[Any, list[Any]] = {}
-                    for r in data:
-                        groups.setdefault(tuple(_axis_value(ix, r, x) for x in sub), []).append(
-                            r[ix[field]]
-                        )
+                    for r, k in zip(data, keys, strict=True):
+                        groups.setdefault(tuple(k[x] for x in sub), []).append(r[ix[field]])
                     for xs in groups.values():
                         v = _agg(how, xs)
-                        if v is not None:
+                        if v is None:
+                            continue
+                        if pct:
+                            if v:
+                                aggregates.append(v)
+                        else:
                             allowed.append(v)
                             if sub == tuple(axes):
                                 leaf.append(v)
+            if pct:
+                allowed.append(0.0)
+                ratio_pools.append(sorted(set(aggregates)))
+        allowed.sort()
         got: list[float] = []
         for row in openpyxl.load_workbook(entry["path"])["S"].iter_rows():
             for c in row:
@@ -346,7 +362,13 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
             else:
                 pool.pop(hit)
         label_values = (101.0, 205.0) if "Code" in axes or "Code" in kw["filters"] else ()
-        extra = {g for g in got if g not in label_values and not any(_close(g, v) for v in allowed)}
+        extra = {
+            g
+            for g in got
+            if g not in label_values
+            and not _near(allowed, g)
+            and not any(_ratio(pool, g) for pool in ratio_pools)
+        }
         if missing or extra:
             differ.append(f"{entry['path'].name}: missing {missing} unexplained {extra} {kw}")
     return differ
