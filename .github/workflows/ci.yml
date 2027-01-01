@@ -21,6 +21,8 @@ jobs:
       - run: ruff format --check xlpivot tests tools examples
       - run: mypy xlpivot
       - run: pytest --cov --cov-report=term
+      - name: Coverage is at least 97 percent
+        run: coverage report --fail-under=97
       - name: Build the Windows check files, so the release tools cannot rot
         run: python tools/windows/build_files.py "$RUNNER_TEMP/windows-files" --seed 1 --random 20
 

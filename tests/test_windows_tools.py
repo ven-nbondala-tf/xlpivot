@@ -184,3 +184,37 @@ def test_hash_cells_counts_numbers_that_show_as_hashes(check):
     book = types.SimpleNamespace(Worksheets=[Sheet()])
     assert check.hash_cells(book) == 2
     assert check.hash_cells(book, limit=1) == 1
+
+
+# ---- tools/check_release.py: the tag, the version and the CHANGELOG agree
+
+
+def _release_tool():
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parent.parent / "tools" / "check_release.py"
+    spec = importlib.util.spec_from_file_location("check_release", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_a_release_with_matching_tag_version_and_date_has_no_problems():
+    tool = _release_tool()
+    log = "# Changelog\n\n## 0.9.1 - 2027-02-03\n\nFixed\n\n## 0.9.0 - 2027-01-01\n"
+    assert tool.problems("v0.9.1", "0.9.1", log, "2027-02-03") == []
+
+
+def test_a_changelog_date_that_is_not_the_tag_date_is_named():
+    tool = _release_tool()
+    log = "## 0.9.1 - 2027-02-05\n"
+    (found,) = tool.problems("v0.9.1", "0.9.1", log, "2027-02-03")
+    assert "2027-02-05" in found and "2027-02-03" in found and "Change the heading" in found
+
+
+def test_a_tag_that_is_not_the_version_and_a_missing_heading_are_named():
+    tool = _release_tool()
+    found = tool.problems("v0.9.2", "0.9.1", "## 0.9.0 - 2027-01-01\n", "2027-02-03")
+    assert len(found) == 2
+    assert "v0.9.2" in found[0] and "no heading" in found[1]

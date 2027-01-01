@@ -441,6 +441,8 @@ def _write_cells(
         for j, value in enumerate(line):
             page_cell = ws.cell(top + i, col0 + j)
             page_cell.value = value
+            if isinstance(value, dt.datetime):
+                page_cell.number_format = _date_format(spec, snapshot, value)
             if isinstance(value, str):
                 page_cell.data_type = "s"
 
