@@ -62,3 +62,30 @@ def test_show_values_as_builds_checks_and_refreshes_quickly(tmp_path):
     assert xlpivot.refresh(path).ok
     refreshed = time.perf_counter() - start
     assert refreshed < 60 * SLOWDOWN, f"refresh took {refreshed:.1f} s"
+
+
+def test_six_row_fields_over_100000_rows_build_check_and_refresh_quickly(tmp_path):
+    rng = random.Random(4)
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    names = [f"C{i}" for i in range(1, 8)]
+    data.append([*names, "Revenue"])
+    for _ in range(ROWS):
+        data.append([f"{n}{rng.randint(0, 2)}" for n in names] + [rng.random() * 100])
+    wb.create_sheet("Summary")
+    start = time.perf_counter()
+    xlpivot.add(
+        data, target=wb["Summary"]["A3"], name="P", rows=names[:6], values={"Revenue": "sum"},
+        hide_items={"C1": "C10"}, filters=["C7"], filter_values={"C7": ["C70", "C71"]},
+    )  # fmt: skip
+    built = time.perf_counter() - start
+    path = tmp_path / "six.xlsx"
+    wb.save(path)
+    assert built < 20 * SLOWDOWN, f"add took {built:.1f} s"
+    start = time.perf_counter()
+    assert xlpivot.check(path).ok
+    assert time.perf_counter() - start < 40 * SLOWDOWN
+    start = time.perf_counter()
+    assert xlpivot.refresh(path).ok
+    assert time.perf_counter() - start < 80 * SLOWDOWN

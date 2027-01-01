@@ -6,7 +6,8 @@ xlpivot writes a pivot only when it is sure the pivot is correct. Anything else 
 ## What is supported
 
 - Source: a worksheet's used range with a header row, an explicit range, or an Excel table by name.
-- Fields: 0 to 3 row fields, 0 to 2 column fields, 1 to 4 value fields and up to two filter fields. See the combinations below.
+- Fields: 0 to 6 row fields, 0 to 2 column fields, 1 to 10 value fields and any number of filter fields (Excel stacks them one to a row and has no practical limit). See the combinations below.
+- Chosen filter values (`filter_values`) and hidden items (`hide_items`). The numbers, totals, percents and item lists are worked out from the items that stay, as Excel does.
 - Aggregations: sum, count, average, min and max.
 - Grand totals: on by default, each one can be turned off, in every layout.
 - Subtotals: on or off for each row field and each column field. The last row field and the last column field have nothing to subtotal.
@@ -61,7 +62,8 @@ Spec files (`xlpivot build report.yml`, `xlpivot.build_report`) do not write cha
 
 These raise `UnsupportedPivotFeature`.
 
-- More than three row fields, more than two column fields, more than two filter fields, more than four value fields.
+- More than six row fields, more than two column fields, more than ten value fields. Three or more column fields are not supported because Excel adds a subtotal column for every outer column field and xlpivot only models the outermost.
+- `hide_items` on a grouped date field, and `hide_items` or `filter_values` together with `sort_by_value`.
 - No row field with several value fields.
 - `values_on_rows` with one value field, with no row field, or in the outline, tabular and classic layouts with other than two values, two column fields, a filter field, sorting or `show_values_as`.
 - The classic layout with no row field.
@@ -108,6 +110,8 @@ These raise `UnsupportedPivotFeature`.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
 - A group with no numbers (every value blank) shows an empty cell for `sum`, `count`, `average`, `min` and `max`, as Excel does after a refresh. Subtotals and grand totals come from the other groups. Checked against Excel for Mac. Sorting by value still needs a number for every item.
 - Column widths are estimates. xlpivot measures the text in the default font (Calibri 11), so another default font can be a character off. It only widens, and it fits the pivot area plus the filter cells. After Refresh in Excel, "Autofit column widths on update" (on unless you pass `autofit=False`) refits the pivot's columns by Excel's own rules, which can also narrow them. With `autofit=False`, xlpivot turns that Excel setting off so your widths stay.
+- `filter_values` and `hide_items` keep the records whose value is shown, so every total counts only those records. A selection that leaves no records is refused. Several chosen values are written as Excel's "Select Multiple Items": the unchosen items are marked hidden and the page cell shows "(Multiple Items)", even when one item is left. One chosen value shows that value. Choosing every item is the same as (All).
+- `check` and `refresh` read the chosen values and hidden items back from a file. When a chosen or hidden value is no longer in the data, `refresh` drops it and adds a note, as Excel does; when none of a choice is left, the field goes back to showing all items. A chosen or hidden item that is blank or a date is reported as not checked.
 - A pivot is not resized after it is written. Excel grows it when the source grows.
 - The cache is written as Excel writes it, with the records included. The file does not refresh when it opens unless you pass `refresh_on_open=True`.
 

@@ -1,0 +1,82 @@
+{
+ "3": {
+  "cells": {
+   "A1": "F4",
+   "A2": "F3",
+   "A3": "F2",
+   "A5": "Row Labels",
+   "A6": "1x",
+   "A7": "1y",
+   "A8": "1z",
+   "A9": "Grand Total",
+   "B1": "(All)",
+   "B2": "(All)",
+   "B3": "(All)",
+   "B5": "Sum of Amount",
+   "B6": 687,
+   "B7": 971,
+   "B8": 1070,
+   "B9": 2728
+  },
+  "location": "<location ref=\"A5:B9\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"3\" colPageCount=\"1\"/>",
+  "pageFields": "<pageFields count=\"3\"><pageField fld=\"3\" hier=\"-1\"/><pageField fld=\"2\" hier=\"-1\"/><pageField fld=\"1\" hier=\"-1\"/></pageFields>"
+ },
+ "5": {
+  "cells": {
+   "A1": "F6",
+   "A10": "1z",
+   "A11": "Grand Total",
+   "A2": "F5",
+   "A3": "F4",
+   "A4": "F3",
+   "A5": "F2",
+   "A7": "Row Labels",
+   "A8": "1x",
+   "A9": "1y",
+   "B1": "(All)",
+   "B10": 1070,
+   "B11": 2728,
+   "B2": "(All)",
+   "B3": "(All)",
+   "B4": "(All)",
+   "B5": "(All)",
+   "B7": "Sum of Amount",
+   "B8": 687,
+   "B9": 971
+  },
+  "location": "<location ref=\"A7:B11\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"5\" colPageCount=\"1\"/>",
+  "pageFields": "<pageFields count=\"5\"><pageField fld=\"5\" hier=\"-1\"/><pageField fld=\"4\" hier=\"-1\"/><pageField fld=\"3\" hier=\"-1\"/><pageField fld=\"2\" hier=\"-1\"/><pageField fld=\"1\" hier=\"-1\"/></pageFields>"
+ },
+ "8": {
+  "cells": {
+   "A1": "F9",
+   "A10": "Row Labels",
+   "A11": "1x",
+   "A12": "1y",
+   "A13": "1z",
+   "A14": "Grand Total",
+   "A2": "F8",
+   "A3": "F7",
+   "A4": "F6",
+   "A5": "F5",
+   "A6": "F4",
+   "A7": "F3",
+   "A8": "F2",
+   "B1": "(All)",
+   "B10": "Sum of Amount",
+   "B11": 687,
+   "B12": 971,
+   "B13": 1070,
+   "B14": 2728,
+   "B2": "(All)",
+   "B3": "(All)",
+   "B4": "(All)",
+   "B5": "(All)",
+   "B6": "(All)",
+   "B7": "(All)",
+   "B8": "(All)"
+  },
+  "location": "<location ref=\"A10:B14\" firstHeaderRow=\"1\" firstDataRow=\"1\" firstDataCol=\"1\" rowPageCount=\"8\" colPageCount=\"1\"/>",
+  "pageFields": "<pageFields count=\"8\"><pageField fld=\"8\" hier=\"-1\"/><pageField fld=\"7\" hier=\"-1\"/><pageField fld=\"6\" hier=\"-1\"/><pageField fld=\"5\" hier=\"-1\"/><pageField fld=\"4\" hier=\"-1\"/><pageField fld=\"3\" hier=\"-1\"/><pageField fld=\"2\" hier=\"-1\"/><pageField fld=\"1\" hier=\"-1\"/></pageFields>"
+ }
+}

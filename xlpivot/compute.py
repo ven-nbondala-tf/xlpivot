@@ -1,14 +1,14 @@
 """Compute a pivot in pure Python, laid out the way Excel lays it out after a refresh.
 
-The layouts here match pivots written by Excel itself: one or two row fields, up to two column
-fields, one or several value fields, and up to two filter fields above the pivot.
+The layouts here match pivots written by Excel itself: one to six row fields, up to two column
+fields, one to ten value fields, and any number of filter fields above the pivot.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,6 +17,7 @@ from openpyxl.utils import get_column_letter
 from xlpivot.dates import format_date
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 from xlpivot.model import PivotSpec
+from xlpivot.selection import resolve
 from xlpivot.source import Source
 
 BLANK_LABEL = "(blank)"
@@ -139,9 +140,11 @@ def _tree(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
     return out
 
 
-def _col_paths(columns: list[list[Any]], rank: Callable[[int, Any], int]) -> list[tuple[Any, ...]]:
+def _col_paths(
+    columns: list[list[Any]], rank: Callable[[int, Any], int], records: Sequence[int]
+) -> list[tuple[Any, ...]]:
     """Distinct column items in display order, outer item first."""
-    keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
+    keys = {tuple(c[i] for c in columns) for i in records}
     return sorted(keys, key=lambda t: tuple(rank(d, v) for d, v in enumerate(t)))
 
 
@@ -164,6 +167,8 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             )
 
     n = source.n_records
+    sel = resolve(spec, source)
+    records: Sequence[int] = range(n) if sel.keep is None else sel.keep
     n_rows, n_cols, n_vals = len(spec.rows), len(spec.columns), len(spec.values)
     row_cols = [source.columns[source.index(f)] for f in spec.rows]
     col_cols = [source.columns[source.index(f)] for f in spec.columns]
@@ -171,7 +176,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
 
     # Records for every row prefix and column prefix. A prefix of length 0 is a grand total.
     groups: dict[tuple[tuple[Any, ...], tuple[Any, ...]], list[int]] = {}
-    for i in range(n):
+    for i in records:
         rk = tuple(c[i] for c in row_cols)
         ck = tuple(c[i] for c in col_cols)
         for a in range(n_rows + 1):
@@ -283,7 +288,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         rows.append(RowEntry("none", (), True, labels=labels_at(0, spec.caption(0))))
     else:
         leaf_keys = sorted(
-            {tuple(c[i] for c in row_cols) for i in range(n)},
+            {tuple(c[i] for c in row_cols) for i in records},
             key=lambda t: tuple(row_rank(d, v) for d, v in enumerate(t)),
         )
         last_leaf: list[tuple[Any, ...] | None] = [None]
@@ -381,7 +386,7 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             [((), 0, "item")] if spec.values_on_rows else [((), k, "item") for k in range(n_vals)]
         )
     else:
-        paths = _col_paths(col_cols, col_rank)
+        paths = _col_paths(col_cols, col_rank, records)
         outers = list(dict.fromkeys(p[0] for p in paths))
         for o in outers:
             for p in paths:
@@ -480,7 +485,15 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             value_cells[(r, j)] = kk
         grid.append(line)
 
-    page: list[list[Any]] = [[f, "(All)"] for f in spec.filters]
+    def page_text(f: str) -> Any:
+        picked = sel.picked.get(f)
+        if picked is None:
+            return "(All)"
+        if len(picked) > 1:
+            return "(Multiple Items)"
+        return title(f, distinct(source.columns[source.index(f)])[picked[0]])
+
+    page: list[list[Any]] = [[f, page_text(f)] for f in spec.filters]
     if page and target_row < len(page) + 2:
         n = len(page)
         raise PivotValidationError(

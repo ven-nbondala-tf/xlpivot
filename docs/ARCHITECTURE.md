@@ -57,7 +57,7 @@ The cells are written so that Excel's own Refresh changes nothing. The rules, ea
 - Without a column field, row 3 holds `Row Labels` and the value captions, then one row per item, then `Grand Total`.
 - With a column field, row 3 holds the value caption and `Column Labels`, row 4 holds `Row Labels` and the column items, and the data starts in row 5.
 - A value caption is `Sum of Revenue`, `Count of Revenue`, `Average of Revenue`, `Min of Revenue` or `Max of Revenue`.
-- A filter field sits two rows above the pivot, with its name and `(All)`. With two filter fields, they sit in the two rows above a blank row, in the order given.
+- A filter field sits two rows above the pivot, with its name and `(All)`. With several filter fields, they sit one to a row above a blank row, in the order given, so a pivot with n filters starts at row n + 2 or lower. A chosen value shows in place of `(All)`, and several show `(Multiple Items)`.
 - Two row fields show each outer item on its own row with its subtotal, then the inner items below it. Turning subtotals off leaves the outer row empty.
 - Two column fields use three header rows: the value caption and `Column Labels`, the outer items with `Q1 Total` style columns, then the inner items.
 - A column field with two value fields also uses three header rows, and ends with one `Total <caption>` column per value.

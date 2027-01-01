@@ -24,7 +24,7 @@ import openpyxl
 import xlpivot
 from xlpivot import PivotError
 
-HEADERS = ["Region", "Quarter", "Flag", "Day", "Revenue", "Units", "Code"]
+HEADERS = ["Region", "Quarter", "Flag", "Day", "Revenue", "Units", "Code", "Team", "Site", "Tier"]
 AGGS = ["sum", "count", "average", "min", "max"]
 
 
@@ -72,24 +72,56 @@ def _source(rng: random.Random) -> tuple[list[str], list[list[Any]]]:
                 ),
                 rng.randint(0, 20),
                 rng.choice([101, 205, "A7", "B2"]),
+                rng.choice(["red", "Blue", "green"]),
+                rng.choice(["n", "s", None]),
+                rng.choice(["t1", "t2"]),
             ]
         )
     return HEADERS, rows
 
 
-def _options(rng: random.Random, k: int, formats: bool) -> dict[str, Any]:
-    axis = ["Region", "Quarter", "Flag", "Code"] + (["Day"] if rng.random() < 0.3 else [])
+def _options(
+    rng: random.Random, k: int, formats: bool, data: list[list[Any]] | None = None
+) -> dict[str, Any]:
+    axis = ["Region", "Quarter", "Flag", "Code", "Team", "Site", "Tier"] + (
+        ["Day"] if rng.random() < 0.3 else []
+    )
     rng.shuffle(axis)
-    nr, nc, nf = rng.randint(1, 3), rng.randint(0, 2), rng.randint(0, 2)
+    nr = rng.choice([1, 2, 3, 3, 4, 5, 6])  # up to the limit; grouped dates add levels
+    nc, nf = rng.randint(0, 2), rng.choice([0, 1, 2, 3, 4])
     rows, cols, filt = axis[:nr], axis[nr : nr + nc], axis[nr + nc : nr + nc + nf]
     vals: list[tuple[str, ...]] = []
-    for _ in range(rng.randint(1, 4)):
+    for _ in range(rng.choice([1, 2, 3, 4, 6, 10])):
         field, agg = rng.choice(["Revenue", "Units"]), rng.choice(AGGS)
         if any(v[0] == field and v[1] == agg for v in vals):
             continue
         fmt = rng.choice([None, None, "currency", "number", "number2", "percent", '#,##0.0 "u"'])
         vals.append((field, agg, fmt) if fmt and formats else (field, agg))
     kw: dict[str, Any] = dict(rows=rows, columns=cols, filters=filt, values=vals, name=f"P{k}")
+    if data and rng.random() < 0.4:
+        col = {h: i for i, h in enumerate(HEADERS)}
+        seen = {f: sorted({str(r[col[f]]) for r in data if r[col[f]] is not None}) for f in axis}
+        chosen = {
+            f: rng.sample(seen[f], rng.randint(1, min(2, len(seen[f]))))
+            for f in filt
+            if f not in ("Day", "Flag") and seen[f]
+        }
+        hidden = {
+            f: rng.sample(seen[f], 1)
+            for f in rows + cols
+            if f not in ("Day", "Flag") and len(seen[f]) > 1 and rng.random() < 0.5
+        }
+        if chosen and rng.random() < 0.7:
+            kw_sel: dict[str, Any] = {"filter_values": chosen}
+            if hidden:
+                kw_sel["hide_items"] = hidden
+        elif hidden:
+            kw_sel = {"hide_items": hidden}
+        else:
+            kw_sel = {}
+    else:
+        kw_sel = {}
+    kw.update(kw_sel)
     if rng.random() < 0.2:
         pick = rng.choice(vals)
         kw["show_values_as"] = {
@@ -148,7 +180,7 @@ def fuzz(n: int, seed: int, folder: Path, *, formats: bool = True) -> dict[str, 
         for r in range(2, len(data) + 2):
             d.cell(r, 4).number_format = "yyyy-mm-dd"
         s = wb.create_sheet("S", 0)
-        kw = _options(rng, k, formats)
+        kw = _options(rng, k, formats, data)
         target = f"{rng.choice('ABC')}{rng.randint(4, 8)}"
         path = folder / f"f{seed}_{k}.xlsx"
         try:
@@ -259,6 +291,12 @@ def oracle(ok: list[dict[str, Any]]) -> list[str]:
     differ: list[str] = []
     for entry in ok:
         kw, data = entry["kw"], entry["data"]
+        for field, picked in (kw.get("filter_values") or {}).items():
+            want = {str(v).casefold() for v in ([picked] if isinstance(picked, str) else picked)}
+            data = [r for r in data if str(r[ix[field]]).casefold() in want]
+        for field, gone in (kw.get("hide_items") or {}).items():
+            drop = {str(v).casefold() for v in ([gone] if isinstance(gone, str) else gone)}
+            data = [r for r in data if str(r[ix[field]]).casefold() not in drop]
         axes = _axes(kw)
         leaf: list[float] = []
         allowed: list[float] = []

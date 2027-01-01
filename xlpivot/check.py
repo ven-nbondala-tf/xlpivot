@@ -486,6 +486,54 @@ def _plain_value_scope(scope: ET.Element) -> bool:
     )
 
 
+def _read_selection(
+    root: ET.Element, names: list[str], shared: list[list[Any]]
+) -> tuple[tuple[tuple[str, tuple[Any, ...]], ...], tuple[tuple[str, tuple[Any, ...]], ...]]:
+    """The chosen filter values and the hidden items, as the file stores them."""
+    selected: list[tuple[str, tuple[Any, ...]]] = []
+    hidden: list[tuple[str, tuple[Any, ...]]] = []
+    page_items = {
+        int(pg.get("fld", "0")): pg.get("item") for pg in _kids(root.find(_M + "pageFields"))
+    }
+    for index, pf in enumerate(_kids(root.find(_M + "pivotFields"))):
+        listed = [i for i in pf.iter(_M + "item") if i.get("t") in (None, "data")]
+        hides = [int(i.get("x", "0")) for i in listed if i.get("h") == "1"]
+        values = shared[index] if index < len(shared) else []
+        axis = pf.get("axis")
+
+        def named(
+            positions: list[int], index: int = index, values: list[Any] = values
+        ) -> tuple[Any, ...]:
+            found = []
+            for x in positions:
+                if (
+                    x >= len(values)
+                    or values[x] is None
+                    or isinstance(values[x], str)
+                    and len(values[x]) >= 10
+                    and values[x][4:5] == "-"
+                    and values[x][10:11] == "T"
+                ):
+                    raise _NotChecked(
+                        f"a chosen or hidden item of {names[index]!r} is a blank or a date"
+                    )
+                found.append(values[x])
+            return tuple(found)
+
+        if axis == "axisPage":
+            item = page_items.get(index)
+            if item is not None:
+                selected.append((names[index], named([int(listed[int(item)].get("x", "0"))])))
+            elif hides:
+                keep = [int(i.get("x", "0")) for i in listed if i.get("h") != "1"]
+                selected.append((names[index], named(keep)))
+        elif hides:
+            if axis not in ("axisRow", "axisCol"):
+                raise _NotChecked("the pivot hides items of a field that is not on an axis")
+            hidden.append((names[index], named(hides)))
+    return tuple(selected), tuple(hidden)
+
+
 def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
     names = [f.get("name", "") for f in cache.iter(_M + "cacheField")]
 
@@ -493,14 +541,11 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         box = root.find(_M + tag)
         return [] if box is None else [int(f.get("x", f.get("fld", "0"))) for f in box]
 
-    for pf in root.iter(_M + "item"):
-        if pf.get("h") == "1":
-            raise _NotChecked("the pivot hides some items")
-    page = root.find(_M + "pageFields")
-    if page is not None:
-        for pg in page:
-            if pg.get("item") is not None:
-                raise _NotChecked("a filter field has one item selected")
+    cache_fields_early = list(cache.iter(_M + "cacheField"))
+    shared_early = [
+        [_shared_value(v) for v in _kids(f.find(_M + "sharedItems"))] for f in cache_fields_early
+    ]
+    selected, hidden = _read_selection(root, names, shared_early)
     if any(f.get("formula") for f in cache.iter(_M + "cacheField")):
         raise _NotChecked("the pivot uses calculated fields")
     for attr in (
@@ -612,4 +657,6 @@ def _read_spec(root: ET.Element, cache: ET.Element) -> PivotSpec:
         row_header=root.get("rowHeaderCaption") or "Row Labels",
         column_header=root.get("colHeaderCaption") or "Column Labels",
         sorts=tuple(sorts),
+        selected=selected,
+        hidden=hidden,
     )

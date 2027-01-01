@@ -139,6 +139,8 @@ def add(
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
     autofit: bool = True,
+    filter_values: Mapping[str, Any] | None = None,
+    hide_items: Mapping[str, Any] | None = None,
 ) -> PivotInfo:
     """Add a native Excel pivot table to a workbook.
 
@@ -159,19 +161,20 @@ def add(
         create the sheet first with ``wb.create_sheet("Summary")``. Leave one row above the pivot
         for each filter field, plus one empty row.
     rows : sequence of str
-        Row fields, outermost first. At most three. Empty only with one column field and one
+        Row fields, outermost first. At most six. Empty only with one column field and one
         value field.
     columns : sequence of str, default ()
         Column fields, outermost first. At most two.
     values : dict or sequence
-        The value fields, at most four. A dict maps a field to an aggregation
+        The value fields, at most ten. A dict maps a field to an aggregation
         (``{"Revenue": "sum"}``), or to ``(aggregation, format)``. A list of
         ``(field, aggregation)`` or ``(field, aggregation, format)`` tuples lets one field appear
         twice. Aggregations are ``"sum"``, ``"count"``, ``"average"``, ``"min"`` and ``"max"``.
         A format is ``"currency"``, ``"number"``, ``"number2"``, ``"percent"``, an Excel format
         string, or a dict ``{"number_format": "0.000"}``.
     filters : sequence of str, default ()
-        Filter (page) fields, shown above the pivot with "(All)" selected. At most two.
+        Filter (page) fields, shown above the pivot with "(All)" selected, or with the items you
+        choose in ``filter_values``. Any number: Excel stacks them one to a row.
     name : str
         The pivot table's name. Text without control characters. It must be unique in the
         workbook.
@@ -212,6 +215,13 @@ def add(
         Widen the columns of the pivot so every value and label fits. Only widens: a column that
         is already wider keeps its width. Excel itself refits the columns when the pivot is
         refreshed. Pass ``False`` to leave the column widths alone.
+    filter_values : dict or None, default None
+        Choose the shown items of filter fields: ``{"Entity": "US"}`` for one value, or
+        ``{"Entity": ["US", "UK"]}`` for several (Excel's "Select Multiple Items"). The totals
+        count only the chosen items. An unknown value is refused and the items found are listed.
+    hide_items : dict or None, default None
+        Hide items of row or column fields: ``{"Account": [7400]}``. The totals count only the
+        items that stay. Hiding every item of a field is refused.
     sort : dict or None, default None
         Sort a row or column field by name: ``{"Region": "descending"}``. Values are
         ``"ascending"`` or ``"descending"``.
@@ -238,7 +248,7 @@ def add(
         The request is wrong: an unknown field, a bad option value, a target that overlaps the
         source or does not fit on the sheet.
     UnsupportedPivotFeature
-        The request is valid Excel but xlpivot does not write it yet, such as a fifth value
+        The request is valid Excel but xlpivot does not write it yet, such as an eleventh value
         field or the Product aggregation.
 
     Examples
@@ -278,6 +288,8 @@ def add(
         sort_by_value=sort_by_value,
         show_values_as=show_values_as,
         group_dates=group_dates,
+        filter_values=filter_values,
+        hide_items=hide_items,
     )
     ws, row0, col0, created = _resolve_target(target, source)
     wb = ws.parent
