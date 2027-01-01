@@ -113,6 +113,74 @@ def build_random(out: pathlib.Path, count: int, seed: int) -> int:
     return len(made)
 
 
+def _max_cases() -> dict[str, dict[str, object]]:
+    """Pivots at the largest sizes, and with chosen filter values and hidden items."""
+    cat = [f"C{i}" for i in range(1, 11)]
+    every = [(f, a) for f in ("N1", "N2") for a in ("sum", "count", "average", "min", "max")]
+    cases: dict[str, dict[str, object]] = {}
+    for layout in ("compact", "outline", "tabular"):
+        cases[f"{layout}_r6"] = dict(rows=cat[:6], values=[("N1", "sum")], layout=layout)
+        cases[f"{layout}_r6c2v3"] = dict(
+            rows=cat[:6], columns=cat[6:8], values=every[:3], layout=layout
+        )
+        cases[f"{layout}_r4c2v10"] = dict(
+            rows=cat[:4], columns=cat[4:6], values=every, layout=layout
+        )
+        cases[f"{layout}_r1c2v10"] = dict(rows=cat[:1], columns=cat[1:3], values=every, layout=layout)
+        cases[f"{layout}_r6c1v10"] = dict(rows=cat[:6], columns=cat[6:7], values=every, layout=layout)
+        cases[f"{layout}_sel"] = dict(
+            rows=cat[:3], columns=cat[3:4], filters=cat[4:6], values=every[:2], layout=layout,
+            filter_values={"C5": "C5x", "C6": ["C6a", "C6b"]}, hide_items={"C2": "C2a", "C4": "C4b"},
+        )  # fmt: skip
+        cases[f"{layout}_sel_pct"] = dict(
+            rows=cat[:2], columns=cat[2:3], filters=cat[3:4], values=[("N1", "sum")],
+            layout=layout, filter_values={"C4": "C4a"}, hide_items={"C1": "C1y"},
+            show_values_as={("N1", "sum"): "percent_of_total"},
+        )  # fmt: skip
+    for n in (3, 5, 8):
+        cases[f"filters{n}"] = dict(rows=cat[:2], filters=cat[2 : 2 + n], values=[("N1", "sum")])
+        cases[f"filters{n}_sel"] = dict(
+            rows=cat[:1], filters=cat[1 : 1 + n], values=[("N1", "sum")],
+            filter_values={cat[1]: ["C2a", "C2b"], cat[2]: "C3x"},
+        )  # fmt: skip
+    cases["sel_single_row_hidden"] = dict(
+        rows=["C1"], values=[("N1", "sum")], hide_items={"C1": ["C1x"]}
+    )
+    cases["sel_dates"] = dict(
+        rows=["Day"], filters=["C1"], values=[("N1", "sum")], filter_values={"C1": "C1y"},
+        group_dates={"Day": ["years", "months"]},
+    )  # fmt: skip
+    return cases
+
+
+def build_max(out: pathlib.Path) -> int:
+    cases = _max_cases()
+    for name, kw in cases.items():
+        rnd = random.Random(7)
+        wb = openpyxl.Workbook()
+        data = wb.active
+        assert data is not None
+        data.title = "Data"
+        cats = [f"C{i}" for i in range(1, 11)]
+        data.append([*cats, "Day", "N1", "N2"])
+        for _ in range(90):
+            data.append(
+                [f"{c}{rnd.choice('abc' if k % 2 else 'xy')}" for k, c in enumerate(cats)]
+                + [
+                    dt.datetime(2024, 1, 1) + dt.timedelta(days=rnd.randint(0, 700)),
+                    rnd.randint(1, 500),
+                    round(rnd.uniform(1, 90), 2),
+                ]
+            )
+        for r in range(2, 92):
+            data.cell(r, 11).number_format = "yyyy-mm-dd"
+        summary = wb.create_sheet("Summary")
+        n = len(kw.get("filters", []))  # type: ignore[arg-type]
+        xlpivot.add(data, target=summary[f"A{n + 2 if n else 3}"], name="P", **kw)  # type: ignore[arg-type]
+        xlpivot.save(wb, out / f"max__{name}.xlsx")
+    return len(cases)
+
+
 def build_legacy(out: pathlib.Path) -> int:
     files = sorted((ROOT / "tests/golden/legacy").glob("*.xlsx"))
     for f in files:
@@ -408,6 +476,7 @@ def main() -> None:
         "cases": build_cases(out),
         "random": build_random(out, args.random, seed),
         "legacy": build_legacy(out),
+        "max": build_max(out),
         "cli": build_cli(out),
         "report": build_reports(out),
     }

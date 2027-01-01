@@ -160,7 +160,6 @@ def test_two_pivots(tmp_path):
             'baseField="0" baseItem="0" showDataAs="runTotal"/>',
             "running total",
         ),
-        ("xl/pivotTables/pivotTable1.xml", '<item x="0"/>', '<item h="1" x="0"/>', "hides"),
         (
             "xl/pivotCache/pivotCacheDefinition1.xml",
             '<cacheField name="Revenue"',
@@ -244,7 +243,7 @@ def test_layouts_it_cannot_calculate_are_not_checked(tmp_path, part, old, new, r
     assert not xlpivot.check(path).ok
 
 
-def test_filter_with_one_item_selected_is_not_checked(tmp_path):
+def test_a_filter_with_one_item_selected_is_checked_against_the_data(tmp_path):
     def build(wb):
         xlpivot.add(
             wb["Data"],
@@ -253,16 +252,18 @@ def test_filter_with_one_item_selected_is_not_checked(tmp_path):
             filters=["Channel"],
             values={"Revenue": "sum"},
             name="P",
+            filter_values={"Channel": "Online"},
         )
 
     path = make(tmp_path, build)
+    assert xlpivot.check(path).ok
     rewrite(
         path,
         "xl/pivotTables/pivotTable1.xml",
-        '<pageField fld="2" hier="-1"/>',
+        '<pageField fld="2" item="0" hier="-1"/>',
         '<pageField fld="2" item="1" hier="-1"/>',
     )
-    assert "one item selected" in xlpivot.check(path).pivots[0].notes[0]
+    assert xlpivot.check(path).pivots[0].status == "stale"
 
 
 def test_source_with_formula_and_no_saved_result_is_not_checked(tmp_path):
@@ -362,3 +363,10 @@ def test_resaving_with_openpyxl_loses_repeated_labels_and_check_says_so(tmp_path
     only = report.pivots[0]
     assert only.status == "not checked"
     assert "repeated item labels were removed" in " ".join(only.notes)
+
+
+def test_a_file_that_hides_an_item_but_still_shows_it_is_out_of_date(tmp_path):
+    path = make(tmp_path)
+    rewrite(path, "xl/pivotTables/pivotTable1.xml", '<item x="0"/>', '<item h="1" x="0"/>')
+    (p,) = xlpivot.check(path).pivots
+    assert p.status == "stale"

@@ -32,6 +32,7 @@ from xlpivot.compute import compute
 from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.grouping import apply_group, level_name
 from xlpivot.model import PivotSpec
+from xlpivot.selection import reconcile
 from xlpivot.source import read_source, rows_with_data
 
 _UNSAFE = (
@@ -353,6 +354,9 @@ def _rebuild(
     snapshot = read_source(source, wb)
     if spec.group is not None:
         apply_group(snapshot, spec.group[0], spec.group[1])
+    selected, hidden, notes = reconcile(spec, snapshot)
+    item.notes.extend(notes)
+    spec = dataclasses.replace(spec, selected=selected, hidden=hidden)
     laid = compute(spec, snapshot, r0)
     n_top, n_left, n_bottom, n_right = _box(spec, laid, r0, c0)
     saved: dict[tuple[int, int], tuple[Any, str, str]] = {}
@@ -397,6 +401,8 @@ def _rebuild(
             }
             or None,
             filters=list(spec.filters),
+            filter_values=dict(spec.selected) or None,
+            hide_items=dict(spec.hidden) or None,
             grand_total_row=spec.grand_total_row,
             grand_total_column=spec.grand_total_column,
             subtotals={f: False for f in spec.no_subtotals} or True,

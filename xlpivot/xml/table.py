@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from xlpivot.compute import Layout, distinct, sort_key
 from xlpivot.model import SHOW_XML, PivotSpec
+from xlpivot.selection import resolve
 from xlpivot.source import Source
 from xlpivot.xml import (
     CREATED_VERSION,
@@ -20,15 +22,23 @@ from xlpivot.xml import (
 _SUBTOTAL = {"count": "count", "average": "average", "min": "min", "max": "max"}
 
 
-def _items(column: list[Any], subtotal: bool = True, shown: list[Any] | None = None) -> str:
-    """Pivot items in display order. Each points at a shared item by its position."""
+def _items(
+    column: list[Any],
+    subtotal: bool = True,
+    shown: list[Any] | None = None,
+    hidden: Collection[int] = (),
+) -> str:
+    """Pivot items in display order. Each points at a shared item by its position.
+
+    A hidden item keeps its place in the list and is marked ``h="1"``.
+    """
     shared = distinct(column)
     if shown is None:
         order = sorted(range(len(shared)), key=lambda j: sort_key(shared[j]))
     else:
         at = {v: j for j, v in enumerate(shared)}
         order = [at[v] for v in shown]
-    inner = "".join(f'<item x="{j}"/>' for j in order)
+    inner = "".join(f'<item h="1" x="{j}"/>' if j in hidden else f'<item x="{j}"/>' for j in order)
     count = len(order)
     if subtotal:
         inner += '<item t="default"/>'
@@ -61,6 +71,7 @@ def table_xml(
     auto_formatting: bool = True,
 ) -> bytes:
     """``pivotTableN.xml`` for the supported layouts."""
+    selection = resolve(spec, source)
     axis: dict[str, str] = {}
     for names, kind in (
         (spec.rows, "axisRow"),
@@ -131,7 +142,14 @@ def table_xml(
                     n_items += 1
                 items = f'<items count="{n_items}">{inner}</items>'
             else:
-                items = _items(column, name not in off, listed.get(name))
+                picked = selection.picked.get(name)
+                unpicked: Collection[int] = selection.hidden.get(name, ())
+                if picked is not None and len(picked) > 1:
+                    unpicked = set(range(len(distinct(column)))) - set(picked)
+                    attrs = attrs.replace(
+                        ' showAll="0"', ' multipleItemSelectionAllowed="1" showAll="0"'
+                    )
+                items = _items(column, name not in off, listed.get(name), unpicked)
             fields.append(f"<pivotField{attrs}>{items}{scope}{fill}</pivotField>")
         elif source.group is not None and name == source.group.field:
             date_fmt = source.numfmt_ids[i] if source.numfmt_ids else 14
@@ -229,9 +247,19 @@ def table_xml(
     loc_page = ""
     if spec.filters:
         n = len(spec.filters)
-        page_fields = "".join(
-            f'<pageField fld="{source.index(f)}" hier="-1"/>' for f in spec.filters
-        )
+
+        def page_field(f: str) -> str:
+            only = selection.single(f)
+            at = ""
+            if only is not None:
+                order = sorted(
+                    range(len(distinct(source.columns[source.index(f)]))),
+                    key=lambda j: sort_key(distinct(source.columns[source.index(f)])[j]),
+                )
+                at = f' item="{order.index(only)}"'
+            return f'<pageField fld="{source.index(f)}"{at} hier="-1"/>'
+
+        page_fields = "".join(page_field(f) for f in spec.filters)
         page = f'<pageFields count="{n}">{page_fields}</pageFields>'
         loc_page = f' rowPageCount="{n}" colPageCount="1"'
 

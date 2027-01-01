@@ -139,6 +139,8 @@ def add(
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
     autofit: bool = True,
+    filter_values: Mapping[str, Any] | None = None,
+    hide_items: Mapping[str, Any] | None = None,
 ) -> PivotInfo:
     """Add a native Excel pivot table to a workbook.
 
@@ -212,6 +214,13 @@ def add(
         Widen the columns of the pivot so every value and label fits. Only widens: a column that
         is already wider keeps its width. Excel itself refits the columns when the pivot is
         refreshed. Pass ``False`` to leave the column widths alone.
+    filter_values : dict or None, default None
+        Choose the shown items of filter fields: ``{"Entity": "US"}`` for one value, or
+        ``{"Entity": ["US", "UK"]}`` for several (Excel's "Select Multiple Items"). The totals
+        count only the chosen items. An unknown value is refused and the items found are listed.
+    hide_items : dict or None, default None
+        Hide items of row or column fields: ``{"Account": [7400]}``. The totals count only the
+        items that stay. Hiding every item of a field is refused.
     sort : dict or None, default None
         Sort a row or column field by name: ``{"Region": "descending"}``. Values are
         ``"ascending"`` or ``"descending"``.
@@ -278,6 +287,8 @@ def add(
         sort_by_value=sort_by_value,
         show_values_as=show_values_as,
         group_dates=group_dates,
+        filter_values=filter_values,
+        hide_items=hide_items,
     )
     ws, row0, col0, created = _resolve_target(target, source)
     wb = ws.parent

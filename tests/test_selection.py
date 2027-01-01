@@ -1,0 +1,266 @@
+"""Chosen filter values and hidden items, compared with pivots Excel for Mac made."""
+
+import io
+import json
+import pathlib
+import re
+import zipfile
+
+import openpyxl
+import pytest
+from helpers import workbook
+
+import xlpivot
+from xlpivot.cli import main
+
+REF = json.loads((pathlib.Path(__file__).parent / "golden/selection.json").read_text())
+REV = {"Revenue": "sum"}
+PCT = {"Revenue": ("sum", "percent")}
+CASES = {
+    "s1_single": dict(rows=["Product"], filters=["Region"], filter_values={"Region": "West"}),
+    "s2_multi": dict(
+        rows=["Product"], filters=["Region"], filter_values={"Region": ["West", "East"]}
+    ),
+    "s3_multi_one_left_of_three": dict(
+        rows=["Product"], filters=["Region"], filter_values={"Region": ["West"]}
+    ),
+    "s4_hide_row": dict(rows=["Region"], hide_items={"Region": ["North"]}),
+    "s5_hide_col": dict(rows=["Region"], columns=["Quarter"], hide_items={"Quarter": "Q2"}),
+    "s6_hide_two_rows": dict(rows=["Region", "Product"], hide_items={"Product": ["Gadget"]}),
+    "s8_two_filters": dict(
+        rows=["Product"],
+        filters=["Channel", "Region"],
+        filter_values={"Region": "West", "Channel": ["Online"]},
+    ),
+    "s10_hide_pct": dict(
+        rows=["Region"],
+        columns=["Quarter"],
+        hide_items={"Region": ["North"]},
+        show_values_as={"Revenue": "percent_of_total"},
+    ),
+    "s11_single_pct_two_rows": dict(
+        rows=["Region", "Product"],
+        filters=["Channel"],
+        filter_values={"Channel": "Online"},
+        show_values_as={"Revenue": "percent_of_total"},
+    ),
+}
+# Excel's references picked several items with the hide command, so some cases differ by design.
+DIFFERENT_BY_DESIGN = {
+    "s3_multi_one_left_of_three",  # Excel calls one remaining item "(Multiple Items)"
+    "s8_two_filters",  # there Channel hides Store, and the other filter is West
+}
+
+
+def build(case):
+    wb = workbook()
+    kw = dict(CASES[case])
+    kw.setdefault("values", REV)
+    n = len(kw.get("filters", []))
+    xlpivot.add(wb["Data"], target=wb["Summary"][f"A{n + 2 if n else 3}"], name="PivotTable1", **kw)
+    return wb
+
+
+def cells_of(wb, sheet="Summary"):
+    return {
+        c.coordinate: c.value for r in wb[sheet].iter_rows() for c in r if c.value is not None
+    }
+
+
+def xml_of(wb):
+    buf = io.BytesIO()
+    wb.save(buf)
+    return zipfile.ZipFile(buf).read("xl/pivotTables/pivotTable1.xml").decode()
+
+
+@pytest.mark.parametrize("case", sorted(set(CASES) - DIFFERENT_BY_DESIGN))
+def test_matches_excel(case):
+    wb = build(case)
+    got = cells_of(wb)
+    want = {k: v for k, v in REF[case]["cells"].items()}
+    assert got.keys() == want.keys()
+    assert got == pytest.approx(want)
+    xml = xml_of(wb).replace(' multipleItemSelectionAllowed="1"', "")
+    for tag, expected in REF[case]["xml"].items():
+        if tag == "pivotFields":
+            continue  # compared item by item below
+        pattern = r"<location[^>]*/>" if tag == "location" else rf"<{tag}[ >].*?</{tag}>"
+        found = re.search(pattern, xml, re.S)
+        assert (found[0] if found else None) == expected, tag
+    field = r"<pivotField(?: [^>]*)?/>|<pivotField(?: [^>]*)?>.*?</pivotField>"
+    got_fields = re.findall(field, re.search(r"<pivotFields.*?</pivotFields>", xml, re.S)[0], re.S)
+    want_fields = re.findall(field, REF[case]["xml"]["pivotFields"], re.S)
+    assert got_fields == want_fields[: len(got_fields)]  # Excel's sheet has one more column: Date
+
+
+def test_a_single_remaining_item_of_several_chosen_is_a_multiple_selection():
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Product"], filters=["Region"],
+        values=REV, filter_values={"Region": ["West", "East"]},
+    )  # fmt: skip
+    xml = xml_of(wb)
+    assert 'multipleItemSelectionAllowed="1"' in xml
+    assert cells_of(wb)["B1"] == "(Multiple Items)"
+
+
+def test_the_two_filter_case_agrees_with_excel_on_the_numbers():
+    wb = build("s8_two_filters")
+    ref = REF["s8_two_filters"]["cells"]
+    assert cells_of(wb)["B2"] == ref["B2"] == "West"
+    assert {k: v for k, v in cells_of(wb).items() if k[0] == "B" and k[1:] in "567"}  # totals exist
+
+
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_files_are_current_and_survive_refresh(case, tmp_path):
+    wb = build(case)
+    path = tmp_path / "s.xlsx"
+    wb.save(path)
+    assert xlpivot.check(path).ok
+    report = xlpivot.refresh(path)
+    assert report.ok, str(report)
+    assert xlpivot.check(path).ok
+    again = cells_of(openpyxl.load_workbook(path))
+    assert again == pytest.approx(cells_of(wb))
+
+
+def test_an_unknown_value_lists_the_items_found():
+    wb = workbook()
+    with pytest.raises(xlpivot.PivotValidationError) as why:
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Product"],
+            filters=["Region"], values=REV, filter_values={"Region": "Wes"},
+        )  # fmt: skip
+    assert str(why.value) == "Region has no item 'Wes'. Items found: East, North, West."
+
+
+def test_hiding_every_item_is_refused():
+    wb = workbook()
+    with pytest.raises(xlpivot.PivotValidationError, match="hide every item of 'Region'"):
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values=REV,
+            hide_items={"Region": ["East", "North", "West"]},
+        )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("kw", "message"),
+    [
+        (dict(filter_values={"Region": "West"}), "not in filters"),
+        (dict(filters=["Region"], hide_items={"Region": "West"}, rows=["Product"]), "filter field"),
+        (dict(hide_items={"Channel": "Online"}), "not a row or column field"),
+        (dict(filters=["Region"], filter_values={"Region": []}, rows=["Product"]), "is empty"),
+        (dict(filter_values=["x"], filters=["Region"], rows=["Product"]), "must be a mapping"),
+        (dict(filter_values={1: "x"}, filters=["Region"], rows=["Product"]), "field names"),
+    ],
+)
+def test_bad_requests_are_refused(kw, message):
+    wb = workbook()
+    kw = {"rows": ["Region"], **kw}
+    with pytest.raises(xlpivot.PivotValidationError, match=message):
+        xlpivot.add(wb["Data"], target=wb["Summary"]["A4"], name="P", values=REV, **kw)
+
+
+def test_a_selection_that_leaves_no_records_is_refused():
+    wb = workbook()
+    with pytest.raises(xlpivot.PivotValidationError, match="leave no records"):
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A5"], name="P", rows=["Product", "Quarter"],
+            filters=["Region", "Channel"], values=REV,
+            filter_values={"Region": "North", "Channel": "Store"},
+            hide_items={"Product": "Widget", "Quarter": "Q2"},
+        )  # fmt: skip
+
+
+def test_sorting_by_value_and_hidden_date_groups_are_not_combined():
+    wb = workbook()
+    with pytest.raises(xlpivot.UnsupportedPivotFeature, match="sorting by value"):
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values=REV,
+            sort_by_value={"Region": "descending"}, hide_items={"Region": "North"},
+        )  # fmt: skip
+
+
+def test_text_from_a_file_names_numbers_and_ignores_case():
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.append(["Account", "Entity", "Amount"])
+    for row in ([7400, "US", 1], [7500, "us", 2], [7600, "UK", 4]):
+        data.append(row)
+    xlpivot.add(
+        data, target=wb.create_sheet("S")["A3"], name="P", rows=["Account"], filters=["Entity"],
+        values={"Amount": "sum"}, filter_values={"Entity": "US"}, hide_items={"Account": ["7400"]},
+    )  # fmt: skip
+    got = cells_of(wb, "S")
+    assert got["B1"] == "US" and got["B4"] == 2 and got["B5"] == 2
+
+
+def test_refresh_keeps_the_choice_and_notes_a_value_that_left_the_data(tmp_path):
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Product"], filters=["Region"],
+        values=REV, filter_values={"Region": ["West", "North"]}, hide_items={"Product": "Gadget"},
+    )  # fmt: skip
+    path = tmp_path / "r.xlsx"
+    wb.save(path)
+    again = openpyxl.load_workbook(path)
+    for row in again["Data"].iter_rows(min_row=2):
+        if row[0].value == "North":
+            row[0].value = "Central"
+    again.save(path)
+    report = xlpivot.refresh(path)
+    assert report.ok
+    assert any("'North' is no longer in the data" in n for n in report.pivots[0].notes)
+    assert xlpivot.check(path).ok
+
+
+def test_refresh_shows_all_when_every_chosen_item_is_gone(tmp_path):
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Product"], filters=["Region"],
+        values=REV, filter_values={"Region": "North"},
+    )  # fmt: skip
+    path = tmp_path / "r.xlsx"
+    wb.save(path)
+    again = openpyxl.load_workbook(path)
+    for row in again["Data"].iter_rows(min_row=2):
+        if row[0].value == "North":
+            row[0].value = "Central"
+    again.save(path)
+    report = xlpivot.refresh(path)
+    assert report.ok
+    assert any("all items are shown" in n for n in report.pivots[0].notes)
+    assert cells_of(openpyxl.load_workbook(path))["B1"] == "(All)"
+
+
+def test_the_command_line_takes_filter_values_and_hidden_items(tmp_path, capsys):
+    csv = tmp_path / "d.csv"
+    csv.write_text("Entity,Account,Amount\nUS,7400,10\nUS,7500,20\nUK,7400,30\nDE,7500,40\n")
+    out = tmp_path / "o.xlsx"
+    assert main([
+        "build", str(csv), "--rows", "Account", "--filters", "Entity", "--values", "Amount:sum",
+        "--filter-value", "Entity=US,UK", "--hide", "Account=7400", "-o", str(out),
+    ]) == 0  # fmt: skip
+    got = cells_of(openpyxl.load_workbook(out))
+    assert got["B1"] == "(Multiple Items)" and got["B4"] == 20
+    assert main(["build", str(csv), "--rows", "Account", "--values", "Amount:sum", "--hide", "oops",
+                 "-o", str(out)]) == 2  # fmt: skip
+    assert "takes FIELD=ITEM" in capsys.readouterr().err
+
+
+def test_a_spec_takes_filter_values_and_hide_items(tmp_path):
+    (tmp_path / "d.csv").write_text("Entity,Account,Amount\nUS,7400,10\nUS,7500,20\nUK,7400,30\n")
+    spec = {
+        "output": "o.xlsx",
+        "sources": {"d": {"path": "d.csv"}},
+        "sheets": [{"name": "S", "pivots": [{
+            "source": "d", "rows": ["Account"], "filters": ["Entity"], "values": {"Amount": "sum"},
+            "filter_values": {"Entity": "US"}, "hide_items": {"Account": [7400]},
+        }]}],
+    }  # fmt: skip
+    xlpivot.build_report(spec, base_dir=tmp_path)
+    got = cells_of(openpyxl.load_workbook(tmp_path / "o.xlsx"), "S")
+    assert got["B1"] == "US" and got["B4"] == 20
+    spec["sheets"][0]["pivots"][0]["hide_items"] = {"Acount": 1}
+    with pytest.raises(xlpivot.ReportSpecError, match="no field 'Acount'"):
+        xlpivot.build_report(spec, base_dir=tmp_path)

@@ -61,6 +61,14 @@ DOC = {
         "Group a date field: 'Date:years,quarters,months'. The field must hold dates, "
         "so name it in parse_dates for a CSV."
     ),
+    "filter_values": (
+        "Show only these items of a filter field, as a mapping of field to an item or a list of "
+        "items, such as {'Entity': ['US', 'UK']}. The field must also be in filters."
+    ),
+    "hide_items": (
+        "Hide items of a row or column field, as a mapping of field to an item or a list of "
+        "items, such as {'Account': [7400]}. The totals count only the items that stay."
+    ),
     "show_as": (
         "Show a value as a share: 'Revenue:percent_of_total', percent_of_column or percent_of_row."
     ),
@@ -194,6 +202,8 @@ class Workspace:
         sort_by_value: Annotated[str | None, _d(DOC["sort_by_value"])] = None,
         group_dates: Annotated[str | None, _d(DOC["group_dates"])] = None,
         show_as: Annotated[str | None, _d(DOC["show_as"])] = None,
+        filter_values: Annotated[dict[str, Any] | None, _d(DOC["filter_values"])] = None,
+        hide_items: Annotated[dict[str, Any] | None, _d(DOC["hide_items"])] = None,
         parse_dates: Annotated[list[str] | None, _d(DOC["parse_dates"])] = None,
         sheet: Annotated[str | None, _d(DOC["sheet"])] = None,
         overwrite: Annotated[bool, _d(DOC["overwrite"])] = False,
@@ -224,7 +234,12 @@ class Workspace:
         args.show_as = show_as
         args.parse_dates = ",".join(parse_dates or [])
         heads, table, date_only = read_file(source, sheet=sheet, parse_dates=parse_dates or [])
-        info = write_pivot_workbook(heads, table, date_only, target, **_build_options(args))
+        options = _build_options(args)
+        if filter_values:
+            options["filter_values"] = filter_values
+        if hide_items:
+            options["hide_items"] = hide_items
+        info = write_pivot_workbook(heads, table, date_only, target, **options)
         report = check_file(target)
         checked = _check_json(report, report.ok)
         checked["path"] = self._relative(target)

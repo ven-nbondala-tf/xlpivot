@@ -48,7 +48,14 @@ TEXTS = (
     "row_header_caption",
     "column_header_caption",
 )
-MAPPINGS = ("sort", "sort_by_value", "show_values_as", "group_dates")
+MAPPINGS = (
+    "sort",
+    "sort_by_value",
+    "show_values_as",
+    "group_dates",
+    "filter_values",
+    "hide_items",
+)
 PIVOT_KEYS = (
     "source",
     "at",
@@ -418,7 +425,7 @@ def _field_problems(
             check(name, (*path, key))
     for item in pivot["values"]:
         check(item[0], (*path, "values"))
-    for key in ("sort", "sort_by_value", "group_dates"):
+    for key in ("sort", "sort_by_value", "group_dates", "filter_values", "hide_items"):
         for name in pivot.get(key, {}):
             check(name, (*path, key))
     for name in pivot.get("show_values_as", {}):
@@ -613,7 +620,7 @@ def build_report(
                 for k, v in pivot.items()
                 if k not in ("source", "at", "name", "values", *FIELD_LISTS)
             }
-            for key in ("sort", "sort_by_value", "group_dates"):
+            for key in ("sort", "sort_by_value", "group_dates", "filter_values", "hide_items"):
                 if key in options:
                     options[key] = dict(options[key])
             if "show_values_as" in options:

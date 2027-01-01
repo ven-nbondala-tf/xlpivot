@@ -153,6 +153,14 @@ def _add_build(sub: Any) -> None:
         help="show values as percent_of_total, percent_of_column or percent_of_row",
     )  # fmt: skip
     b.add_argument(
+        "--filter-value", action="append", default=[], metavar="FIELD=ITEM[,ITEM]",
+        help="show only these items of a filter field, for example Entity=US,UK (repeatable)",
+    )  # fmt: skip
+    b.add_argument(
+        "--hide", action="append", default=[], metavar="FIELD=ITEM[,ITEM]",
+        help="hide these items of a row or column field, for example Account=7400 (repeatable)",
+    )  # fmt: skip
+    b.add_argument(
         "--no-subtotals", nargs="?", const="*", default=None, metavar="FIELDS",
         help="turn subtotals off for the fields given (comma separated), or for all",
     )  # fmt: skip
@@ -202,6 +210,18 @@ def _pairs(option: str, text: str, allowed: dict[str, str]) -> dict[str, str]:
     return out
 
 
+def _items_of(option: str, given: list[str]) -> dict[str, list[str]]:
+    """``FIELD=ITEM,ITEM`` arguments as a mapping of field to items."""
+    out: dict[str, list[str]] = {}
+    for text in given:
+        name, sep, items = text.partition("=")
+        chosen = _fields(items)
+        if not sep or not name.strip() or not chosen:
+            raise PivotValidationError(f"{option} takes FIELD=ITEM[,ITEM], found {text!r}.")
+        out.setdefault(name.strip(), []).extend(chosen)
+    return out
+
+
 def _build_options(args: argparse.Namespace) -> dict[str, Any]:
     items = [*_fields(args.values), *args.value]
     values: list[tuple[Any, ...]] = []
@@ -245,6 +265,12 @@ def _build_options(args: argparse.Namespace) -> dict[str, Any]:
     if args.show_as:
         kinds = {k: k for k in ("percent_of_total", "percent_of_column", "percent_of_row")}
         kw["show_values_as"] = _pairs("--show-as", args.show_as, kinds)
+    for option, key, given in (
+        ("--filter-value", "filter_values", args.filter_value),
+        ("--hide", "hide_items", args.hide),
+    ):
+        if given:
+            kw[key] = _items_of(option, given)
     if args.group_dates:
         field, sep, levels = args.group_dates.rpartition(":")
         if not sep or not field or not _fields(levels):

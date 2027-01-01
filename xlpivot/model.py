@@ -10,9 +10,13 @@ from typing import Any
 
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 from xlpivot.grouping import check_levels, level_name, outer_first
+from xlpivot.selection import clean_mapping
 
 SUPPORTED_AGGREGATIONS = ("sum", "count", "average", "min", "max")
 DEFAULT_STYLE = "PivotStyleLight16"
+MAX_ROW_FIELDS = 6
+MAX_COLUMN_FIELDS = 2
+MAX_VALUE_FIELDS = 10
 
 # Excel names these data fields "Sum of Revenue", "Count of Revenue", and so on.
 CAPTIONS = {
@@ -63,6 +67,8 @@ class PivotSpec:
     row_header: str = "Row Labels"
     column_header: str = "Column Labels"
     sorts: tuple[tuple[str, str, bool], ...] = ()  # (field, "ascending"/"descending", by value)
+    selected: tuple[tuple[str, tuple[Any, ...]], ...] = ()  # filter field -> chosen items
+    hidden: tuple[tuple[str, tuple[Any, ...]], ...] = ()  # row/column field -> hidden items
 
     def sort_of(self, field: str) -> tuple[str, bool] | None:
         for f, order, by_value in self.sorts:
@@ -290,18 +296,20 @@ def check_layout(
     classic: bool = False,
 ) -> None:
     """Refuse a shape of pivot that has not been compared with a pivot made by Excel."""
-    if len(rows) > 3:
-        raise UnsupportedPivotFeature("more than three row fields", "Use at most three row fields.")
-    if len(columns) > 2:
+    if len(rows) > MAX_ROW_FIELDS:
         raise UnsupportedPivotFeature(
-            "more than two column fields", "Use at most two column fields."
+            f"more than {MAX_ROW_FIELDS} row fields", f"Use at most {MAX_ROW_FIELDS} row fields."
         )
-    if len(filters) > 2:
+    if len(columns) > MAX_COLUMN_FIELDS:
         raise UnsupportedPivotFeature(
-            "more than two filter fields", "Use at most two filter fields."
+            f"more than {MAX_COLUMN_FIELDS} column fields",
+            f"Use at most {MAX_COLUMN_FIELDS} column fields.",
         )
-    if n_values > 4:
-        raise UnsupportedPivotFeature("more than four value fields", "Use at most four values.")
+    if n_values > MAX_VALUE_FIELDS:
+        raise UnsupportedPivotFeature(
+            f"more than {MAX_VALUE_FIELDS} value fields",
+            f"Use at most {MAX_VALUE_FIELDS} values.",
+        )
     if values_on_rows and (not rows or n_values < 2):
         raise UnsupportedPivotFeature(
             "values_on_rows with no row field or with one value field",
@@ -428,6 +436,8 @@ def build_spec(
     sort_by_value: Mapping[str, str] | None = None,
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
+    filter_values: Mapping[str, Any] | None = None,
+    hide_items: Mapping[str, Any] | None = None,
 ) -> PivotSpec:
     """Check the request and return it as a ``PivotSpec``.
 
@@ -588,6 +598,35 @@ def build_spec(
     formats = [
         f if f is not None or s is None else "0.00%" for f, s in zip(formats, shows, strict=True)
     ]
+    selected = clean_mapping("filter_values", filter_values)
+    hidden = clean_mapping("hide_items", hide_items)
+    for name, _ in selected:
+        if name not in filters:
+            raise PivotValidationError(
+                f"filter_values names {name!r}, which is not in filters. Add it to filters, or "
+                "use hide_items for a row or column field."
+            )
+    for name, _ in hidden:
+        if name in filters:
+            raise PivotValidationError(
+                f"hide_items names {name!r}, a filter field. Choose its values with filter_values."
+            )
+        if name not in (*rows, *columns):
+            raise PivotValidationError(
+                f"hide_items names {name!r}, which is not a row or column field."
+            )
+        if date_group is not None and (
+            name == date_group[0] or name in {level_name(lv, date_group[0]) for lv in date_group[1]}
+        ):
+            raise UnsupportedPivotFeature(
+                "hiding items of a grouped date field",
+                "Hide items of another field, or filter the dates in the source.",
+            )
+    if (selected or hidden) and any(by_value for _, _, by_value in sorts):
+        raise UnsupportedPivotFeature(
+            "sorting by value together with filter_values or hide_items",
+            "Sort by name, or leave the filter values and hidden items out.",
+        )
 
     return PivotSpec(
         name=name,
@@ -610,4 +649,6 @@ def build_spec(
         column_header=column_header_caption or "Column Labels",
         sorts=sorts,
         group=date_group,
+        selected=selected,
+        hidden=hidden,
     )
