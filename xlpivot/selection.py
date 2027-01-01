@@ -48,8 +48,12 @@ def item_text(value: Any) -> str:
 
 def _same(item: Any, given: Any) -> bool:
     if item is None or given is None:
+        if item is None and isinstance(given, str):
+            return given.strip().casefold() == "(blank)"  # the text item_text shows for a blank
         return item is None and given is None
     if isinstance(item, bool) or isinstance(given, bool):
+        if isinstance(item, bool) and isinstance(given, str):  # "TRUE" and "false" from text
+            return item_text(item).casefold() == given.strip().casefold()
         return isinstance(item, bool) and isinstance(given, bool) and item == given
     if isinstance(item, str) and isinstance(given, str):
         return item.casefold() == given.casefold()

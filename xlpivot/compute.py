@@ -12,8 +12,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from openpyxl.utils import get_column_letter
-
 from xlpivot.dates import format_date
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 from xlpivot.model import PivotSpec
@@ -74,10 +72,6 @@ class Layout:
     value_cells: dict[tuple[int, int], int] = field(default_factory=dict)  # (row, col) -> value k
     n_label_cols: int = 1
 
-    @property
-    def row_page_count(self) -> int:
-        return len(self.page)
-
 
 def _number(value: float | int) -> float | int:
     if isinstance(value, float) and value.is_integer():
@@ -124,20 +118,6 @@ def check_value_field(source: Source, field_name: str, how: str) -> None:
         raise PivotValidationError(
             f"{field_name!r} holds text, so {how!r} does not work on it. Use 'count' instead."
         )
-
-
-def _tree(columns: list[list[Any]]) -> list[tuple[Any, ...]]:
-    """Every distinct row prefix in display order: each item, then what sits under it."""
-    keys = {tuple(c[i] for c in columns) for i in range(len(columns[0]))}
-    ordered = sorted(keys, key=lambda t: tuple(sort_key(v) for v in t))
-    out: list[tuple[Any, ...]] = []
-    seen: set[tuple[Any, ...]] = set()
-    for key in ordered:
-        for depth in range(1, len(key) + 1):
-            if key[:depth] not in seen:
-                seen.add(key[:depth])
-                out.append(key[:depth])
-    return out
 
 
 def _col_paths(
@@ -516,13 +496,3 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
         n_label_cols=n_lab,
         order=shown,
     )
-
-
-def cell_ref(row: int, col: int) -> str:
-    return f"{get_column_letter(col)}{row}"
-
-
-def excel_serial(value: dt.datetime) -> float:
-    """Days since 1899-12-30, the number Excel stores for a date."""
-    delta = value - dt.datetime(1899, 12, 30)
-    return delta.days + delta.seconds / 86400

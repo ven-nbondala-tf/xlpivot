@@ -301,3 +301,111 @@ def test_many_filters_match_excel(n, tmp_path):
     assert f'rowPageCount="{n}"' in xml
     ref = re.search(r"ref=.(\w+:\w+)", want["location"]).group(1)
     assert 'ref="' + ref + '"' in xml
+
+
+# ---- 0.17.1: blank, true/false and date choices are modelled by check and refresh, and text
+# from the command line, a spec or an assistant can name them
+
+import datetime as dt  # noqa: E402
+
+
+def _flags_workbook():
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    data.append(["Entity", "Paid", "Day", "Amt"])
+    day = dt.datetime
+    for row in [
+        ("US", True, day(2026, 1, 1), 10),
+        ("UK", False, day(2026, 1, 2), 20),
+        ("DE", None, None, 30),
+        ("US", None, day(2026, 1, 1), 5),
+        ("UK", True, day(2026, 1, 2), 7),
+    ]:
+        data.append(list(row))
+    return wb, data
+
+
+@pytest.mark.parametrize(
+    ("options", "total"),
+    [
+        (dict(filters=["Paid"], filter_values={"Paid": None}), 35),
+        (dict(filters=["Paid"], filter_values={"Paid": True}), 17),
+        (dict(filters=["Paid"], filter_values={"Paid": [False, None]}), 55),
+        (dict(filters=["Day"], filter_values={"Day": dt.datetime(2026, 1, 1)}), 15),
+        (dict(filters=["Day"], filter_values={"Day": [dt.datetime(2026, 1, 1), None]}), 45),
+        (dict(filters=["Paid"], filter_values={"Paid": "true"}), 17),
+        (dict(filters=["Paid"], filter_values={"Paid": ["(blank)", "FALSE"]}), 55),
+        (dict(filters=["Day"], filter_values={"Day": "2026-01-01"}), 15),
+        (dict(filters=["Day"], filter_values={"Day": "(Blank)"}), 30),
+    ],
+)
+def test_blank_boolean_and_date_choices_are_checked_and_refreshed(options, total, tmp_path):
+    wb, data = _flags_workbook()
+    xlpivot.add(
+        data, target=wb.create_sheet("S")["A5"], name="P", rows=["Entity"],
+        values={"Amt": "sum"}, **options,
+    )  # fmt: skip
+    path = tmp_path / "f.xlsx"
+    wb.save(path)
+    checked = xlpivot.check(path)
+    assert checked.pivots[0].status == "current", checked.pivots[0].differences
+    refreshed = xlpivot.refresh(path)
+    assert refreshed.ok and not refreshed.pivots[0].notes
+    sheet = openpyxl.load_workbook(path)["S"]
+    assert [c.value for r in sheet.iter_rows() for c in r if c.value == "Grand Total"]
+    grand = next(r for r in sheet.iter_rows() if r[0].value == "Grand Total")
+    assert grand[1].value == total
+
+
+def test_hiding_a_blank_item(tmp_path):
+    wb, data = _flags_workbook()
+    xlpivot.add(
+        data, target=wb.create_sheet("S")["A5"], name="P", rows=["Paid"],
+        values={"Amt": "sum"}, hide_items={"Paid": "(blank)"},
+    )  # fmt: skip
+    path = tmp_path / "h.xlsx"
+    wb.save(path)
+    assert xlpivot.check(path).pivots[0].status == "current"
+    assert xlpivot.refresh(path).ok
+    labels = [r[0].value for r in openpyxl.load_workbook(path)["S"].iter_rows()]
+    assert "(blank)" not in labels and "Grand Total" in labels
+
+
+def test_the_items_named_in_the_error_can_be_typed():
+    from xlpivot.selection import find_item, item_text
+
+    items = [True, False, None]
+    for item in items:
+        assert find_item("Paid", items, item_text(item)) is item
+    with pytest.raises(xlpivot.PivotValidationError, match="Items found: FALSE, TRUE, .blank."):
+        find_item("Paid", items, "maybe")
+
+
+def test_the_command_line_chooses_true_false_and_blank_items(tmp_path):
+    csv = tmp_path / "d.csv"
+    csv.write_text("Entity,Paid,Amt\nUS,true,10\nUK,false,20\nDE,,30\nUS,,5\n")
+    out = tmp_path / "o.xlsx"
+    assert main([
+        "build", str(csv), "--rows", "Entity", "--filters", "Paid", "--values", "Amt:sum",
+        "--filter-value", "Paid=TRUE,(blank)", "-o", str(out),
+    ]) == 0  # fmt: skip
+    rows = {r[0].value: r[1].value for r in openpyxl.load_workbook(out)["Summary"].iter_rows()}
+    assert rows["Grand Total"] == 45
+    assert xlpivot.check(out).pivots[0].status == "current"
+
+
+def test_the_assistant_tool_chooses_true_false_and_blank_items(tmp_path):
+    from xlpivot.mcp_server import Workspace
+
+    (tmp_path / "d.csv").write_text("Entity,Paid,Amt\nUS,true,10\nUK,false,20\nDE,,30\nUS,,5\n")
+    out = Workspace(tmp_path).build_pivot(
+        "d.csv", "o.xlsx", rows=["Entity"], values=["Amt:sum"], filters=["Paid"],
+        filter_values={"Paid": ["false", "(blank)"]},
+    )  # fmt: skip
+    assert out["status"] == "current"
+    rows = {
+        r[0].value: r[1].value
+        for r in openpyxl.load_workbook(tmp_path / "o.xlsx")["Summary"].iter_rows()
+    }
+    assert rows["Grand Total"] == 55

@@ -458,6 +458,11 @@ def _kids(node: ET.Element | None) -> list[ET.Element]:
     return [] if node is None else list(node)
 
 
+class _DateItem(str):
+    """A date item of the cache. It orders as text, and ``_read_selection`` turns it back into
+    a date."""
+
+
 def _shared_value(node: ET.Element) -> Any:
     """A shared item as a Python value, for ordering."""
     tag = node.tag.removeprefix(_M)
@@ -465,7 +470,7 @@ def _shared_value(node: ET.Element) -> Any:
     if tag == "n" and raw is not None:
         return float(raw)
     if tag == "d" and raw is not None:
-        return raw
+        return _DateItem(raw)
     if tag == "s" and raw is not None:
         return raw
     if tag == "b" and raw is not None:
@@ -504,20 +509,14 @@ def _read_selection(
         def named(
             positions: list[int], index: int = index, values: list[Any] = values
         ) -> tuple[Any, ...]:
-            found = []
+            found: list[Any] = []
             for x in positions:
-                if (
-                    x >= len(values)
-                    or values[x] is None
-                    or isinstance(values[x], str)
-                    and len(values[x]) >= 10
-                    and values[x][4:5] == "-"
-                    and values[x][10:11] == "T"
-                ):
-                    raise _NotChecked(
-                        f"a chosen or hidden item of {names[index]!r} is a blank or a date"
-                    )
-                found.append(values[x])
+                if x >= len(values):
+                    raise _NotChecked(f"a chosen or hidden item of {names[index]!r} is unknown")
+                item = values[x]
+                found.append(
+                    dt.datetime.fromisoformat(item) if isinstance(item, _DateItem) else item
+                )
             return tuple(found)
 
         if axis == "axisPage":

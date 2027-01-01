@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.17.0 - 2027-01-03
+## 0.17.1 - 2027-01-01
+
+Fixed
+
+- A chosen or hidden blank, true/false or date item is now checked and refreshed like any other item. Before, `check` reported such a pivot as "not checked", so `xlpivot check --strict` failed on a valid pivot.
+- `TRUE`, `FALSE` (any case) and `(blank)` now name true, false and blank items in text, so the command line, spec files and `xlpivot-mcp` can choose them. The message for an unknown item lists these spellings.
+- CHANGELOG date of 0.17.0: 2026-12-31, the date of its tag.
+
+Changed
+
+- `tools/check_release.py` runs first in the release workflow. It stops a release whose tag is not the package version, or whose CHANGELOG heading date is not the tag's date.
+- CI runs `coverage report --fail-under=97` as its own step, so the gate fails the job. Every module is at 97 percent or more (98.6 percent in total). New tests cover number and date formats in the width calculation, file-reading errors, refusals when refreshing odd files, and the MCP start-up. Unused helper code in `compute.py` is removed.
+- The Windows check builds 13 more files at the largest sizes: chosen and hidden blank, true/false and date items, typed as values and as text.
+
+## 0.17.0 - 2026-12-31
 
 Added
 

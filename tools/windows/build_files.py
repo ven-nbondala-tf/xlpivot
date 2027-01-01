@@ -113,6 +113,9 @@ def build_random(out: pathlib.Path, count: int, seed: int) -> int:
     return len(made)
 
 
+_DUE = [dt.datetime(2024, 3, 1), dt.datetime(2024, 6, 15), dt.datetime(2024, 9, 30)]
+
+
 def _max_cases() -> dict[str, dict[str, object]]:
     """Pivots at the largest sizes, and with chosen filter values and hidden items."""
     cat = [f"C{i}" for i in range(1, 11)]
@@ -161,6 +164,42 @@ def _max_cases() -> dict[str, dict[str, object]]:
         group_dates={"Day": ["years", "quarters", "months"]},
         filter_values={"C4": ["C4a", "C4b"]}, hide_items={"C2": "C2c"},
     )  # fmt: skip
+    due = _DUE
+    cases["blank_filter"] = dict(
+        rows=["C1"], filters=["Paid"], values=[("N1", "sum")], filter_values={"Paid": None}
+    )
+    cases["bool_filter"] = dict(
+        rows=["C1"], filters=["Paid"], values=[("N1", "sum")], filter_values={"Paid": True}
+    )
+    cases["bool_and_blank_filter"] = dict(
+        rows=["C1"], filters=["Paid"], values=[("N1", "sum")], filter_values={"Paid": [False, None]}
+    )
+    cases["bool_text_filter"] = dict(
+        rows=["C1"], filters=["Paid"], values=[("N1", "sum")], filter_values={"Paid": "true"}
+    )
+    cases["blank_text_filter"] = dict(
+        rows=["C1"], filters=["Paid"], values=[("N1", "sum")], filter_values={"Paid": "(blank)"}
+    )
+    cases["date_filter"] = dict(
+        rows=["C1"], filters=["Due"], values=[("N1", "sum")], filter_values={"Due": due[1]}
+    )
+    cases["date_and_blank_filter"] = dict(
+        rows=["C1"], filters=["Due"], values=[("N1", "sum")], filter_values={"Due": [due[0], None]}
+    )
+    cases["date_text_filter"] = dict(
+        rows=["C1"], filters=["Due"], values=[("N1", "sum")], filter_values={"Due": "2024-06-15"}
+    )
+    cases["hide_blank_row"] = dict(rows=["Paid"], values=[("N1", "sum")], hide_items={"Paid": None})
+    cases["hide_bool_column"] = dict(
+        rows=["C1"], columns=["Paid"], values=[("N1", "sum")], hide_items={"Paid": False}
+    )
+    cases["hide_date_row"] = dict(
+        rows=["Due"], values=[("N1", "sum")], hide_items={"Due": [due[0], None]}
+    )
+    cases["blank_filter_percent"] = dict(
+        rows=["C1"], columns=["Paid"], filters=["Due"], values=[("N1", "sum")],
+        filter_values={"Due": None}, show_values_as={("N1", "sum"): "percent_of_total"},
+    )  # fmt: skip
     cases["sel_dates"] = dict(
         rows=["Day"], filters=["C1"], values=[("N1", "sum")], filter_values={"C1": "C1y"},
         group_dates={"Day": ["years", "months"]},
@@ -177,7 +216,7 @@ def build_max(out: pathlib.Path) -> int:
         assert data is not None
         data.title = "Data"
         cats = [f"C{i}" for i in range(1, 11)]
-        data.append([*cats, "Day", "N1", "N2"])
+        data.append([*cats, "Day", "N1", "N2", "Paid", "Due"])
         for _ in range(90):
             data.append(
                 [f"{c}{rnd.choice('abc' if k % 2 else 'xy')}" for k, c in enumerate(cats)]
@@ -185,10 +224,13 @@ def build_max(out: pathlib.Path) -> int:
                     dt.datetime(2024, 1, 1) + dt.timedelta(days=rnd.randint(0, 700)),
                     rnd.randint(1, 500),
                     round(rnd.uniform(1, 90), 2),
+                    rnd.choice([True, False, None]),
+                    rnd.choice([*_DUE, None]),
                 ]
             )
         for r in range(2, 92):
             data.cell(r, 11).number_format = "yyyy-mm-dd"
+            data.cell(r, 15).number_format = "yyyy-mm-dd"
         summary = wb.create_sheet("Summary")
         n = len(kw.get("filters", []))  # type: ignore[arg-type]
         xlpivot.add(data, target=summary[f"A{n + 2 if n else 3}"], name="P", **kw)  # type: ignore[arg-type]
