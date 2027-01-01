@@ -409,3 +409,98 @@ def test_the_assistant_tool_chooses_true_false_and_blank_items(tmp_path):
         for r in openpyxl.load_workbook(tmp_path / "o.xlsx")["Summary"].iter_rows()
     }
     assert rows["Grand Total"] == 55
+
+
+# ---- 0.17.2: a pivot with choices keeps the name it was given
+
+CHOICES = {
+    "filter_values": dict(filters=["Region"], filter_values={"Region": "West"}),
+    "hide_items": dict(hide_items={"Product": ["Widget"]}),
+    "both": dict(
+        filters=["Region"], filter_values={"Region": "West"}, hide_items={"Product": ["Widget"]}
+    ),
+}
+
+
+def _names_in(path):
+    return [p.name for p in xlpivot.check(path).pivots]
+
+
+@pytest.mark.parametrize("choice", sorted(CHOICES))
+def test_add_keeps_the_given_name_with_choices(choice, tmp_path):
+    wb = workbook()
+    info = xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A5"], name="Revenue by product", rows=["Product"],
+        values=REV, **CHOICES[choice],
+    )  # fmt: skip
+    path = tmp_path / "n.xlsx"
+    wb.save(path)
+    assert info.name == "Revenue by product"
+    assert _names_in(path) == ["Revenue by product"]
+
+
+def test_two_pivots_with_choices_on_the_same_field_can_share_a_sheet(tmp_path):
+    wb = workbook()
+    for i, where in enumerate(("A5", "H5")):
+        xlpivot.add(
+            wb["Data"], target=wb["Summary"][where], name=f"Pivot {i}", rows=["Product"],
+            values=REV, filters=["Region"], filter_values={"Region": "West"},
+            hide_items={"Product": ["Widget"]},
+        )  # fmt: skip
+    path = tmp_path / "two.xlsx"
+    wb.save(path)
+    assert _names_in(path) == ["Pivot 0", "Pivot 1"]
+
+
+def test_from_dataframe_keeps_the_given_name_with_choices(tmp_path):
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(
+        {"Region": ["East", "West", "West"], "Product": list("abc"), "N": [1, 2, 3]}
+    )
+    path = tmp_path / "f.xlsx"
+    info = xlpivot.from_dataframe(
+        frame, path, rows=["Product"], values={"N": "sum"}, filters=["Region"],
+        name="By product", filter_values={"Region": "West"}, hide_items={"Product": "c"},
+    )  # fmt: skip
+    assert info.name == "By product" and _names_in(path) == ["By product"]
+
+
+def test_the_command_line_keeps_the_given_name_with_choices(tmp_path):
+    csv = tmp_path / "d.csv"
+    csv.write_text("Entity,Account,Amount\nUS,7400,10\nUS,7500,20\nUK,7400,30\n")
+    out = tmp_path / "o.xlsx"
+    assert main([
+        "build", str(csv), "--rows", "Account", "--filters", "Entity", "--values", "Amount:sum",
+        "--filter-value", "Entity=US", "--hide", "Account=7500", "--name", "MyPivot",
+        "-o", str(out),
+    ]) == 0  # fmt: skip
+    assert _names_in(out) == ["MyPivot"]
+
+
+def test_a_spec_keeps_the_given_names_with_choices(tmp_path):
+    (tmp_path / "d.csv").write_text("Entity,Account,Amount\nUS,7400,10\nUS,7500,20\nUK,7400,30\n")
+    spec = {
+        "output": "o.xlsx",
+        "sources": {"d": {"path": "d.csv"}},
+        "sheets": [{"name": "Summary", "pivots": [
+            {"name": "First", "source": "d", "rows": ["Account"], "values": {"Amount": "sum"},
+             "filters": ["Entity"], "filter_values": {"Entity": "US"},
+             "hide_items": {"Account": [7500]}},
+            {"name": "Second", "source": "d", "rows": ["Account"], "values": {"Amount": "sum"},
+             "filters": ["Entity"], "filter_values": {"Entity": "UK"},
+             "hide_items": {"Account": [7500]}},
+        ]}],
+    }  # fmt: skip
+    xlpivot.build_report(spec, base_dir=tmp_path)
+    assert _names_in(tmp_path / "o.xlsx") == ["First", "Second"]
+
+
+def test_the_assistant_tool_keeps_the_default_name_with_choices(tmp_path):
+    from xlpivot.mcp_server import Workspace
+
+    (tmp_path / "d.csv").write_text("Entity,Account,Amount\nUS,7400,10\nUS,7500,20\nUK,7400,30\n")
+    out = Workspace(tmp_path).build_pivot(
+        "d.csv", "o.xlsx", rows=["Account"], values=["Amount:sum"], filters=["Entity"],
+        filter_values={"Entity": "US"}, hide_items={"Account": [7500]},
+    )  # fmt: skip
+    assert out["pivot"] == "Pivot" and _names_in(tmp_path / "o.xlsx") == ["Pivot"]
