@@ -167,7 +167,7 @@ def test_the_builder_writes_files_expected_values_and_the_controls(tmp_path):
 
 
 def test_hash_cells_counts_numbers_that_show_as_hashes(check):
-    texts = {(1, 1): "Total", (1, 2): "########", (2, 1): "12", (2, 2): "#####"}
+    texts = {(1, 1): "Total", (1, 2): "########", (2, 1): "#DIV/0!", (2, 2): "#####"}
 
     class Body:
         Value2 = (("Total", 5.0), (3, 7))

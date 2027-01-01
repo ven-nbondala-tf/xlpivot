@@ -129,7 +129,7 @@ def hash_cells(wb: Any, limit: int = 400) -> int:
                         seen += 1
                         if seen > limit:
                             break
-                        if str(rng.Cells(r, c).Text).startswith("#"):
+                        if set(str(rng.Cells(r, c).Text)) == {"#"}:  # not #DIV/0!
                             shown += 1
     return shown
 
