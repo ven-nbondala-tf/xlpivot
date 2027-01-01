@@ -471,7 +471,8 @@ def compute(spec: PivotSpec, source: Source, target_row: int) -> Layout:
             return "(All)"
         if len(picked) > 1:
             return "(Multiple Items)"
-        return title(f, distinct(source.columns[source.index(f)])[picked[0]])
+        item = distinct(source.columns[source.index(f)])[picked[0]]
+        return item if isinstance(item, dt.datetime) else title(f, item)  # a date stays a date
 
     page: list[list[Any]] = [[f, page_text(f)] for f in spec.filters]
     if page and target_row < len(page) + 2:

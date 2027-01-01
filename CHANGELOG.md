@@ -6,6 +6,7 @@ Fixed
 
 - A chosen or hidden blank, true/false or date item is now checked and refreshed like any other item. Before, `check` reported such a pivot as "not checked", so `xlpivot check --strict` failed on a valid pivot.
 - `TRUE`, `FALSE` (any case) and `(blank)` now name true, false and blank items in text, so the command line, spec files and `xlpivot-mcp` can choose them. The message for an unknown item lists these spellings.
+- A single chosen date is written in the filter cell as a date with the column's date format, as Excel shows it after a refresh. It was written as text, which the Windows check caught as a changed cell.
 - CHANGELOG date of 0.17.0: 2026-12-31, the date of its tag.
 
 Changed

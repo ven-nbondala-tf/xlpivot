@@ -239,3 +239,23 @@ def test_the_server_needs_the_mcp_package(tmp_path, monkeypatch):
     monkeypatch.setattr(mcp_server.importlib, "import_module", missing)
     with pytest.raises(PivotValidationError, match="needs the MCP package"):
         mcp_server.create_server(str(tmp_path))
+
+
+def test_a_single_chosen_date_is_a_date_in_the_filter_cell(tmp_path):
+    """Excel shows the chosen date as a date, and after its refresh the cell holds the serial."""
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    data.append(["Due", "N", "Who"])
+    for day, n in ((dt.datetime(2026, 1, 1), 1), (dt.datetime(2026, 1, 2), 2)):
+        data.append([day, n, "a"])
+        data.cell(data.max_row, 1).number_format = "yyyy-mm-dd"
+    xlpivot.add(
+        data, target=wb.create_sheet("S")["A4"], name="P", rows=["Who"], filters=["Due"],
+        values={"N": "sum"}, filter_values={"Due": dt.datetime(2026, 1, 2)},
+    )  # fmt: skip
+    cell = wb["S"]["B2"]
+    assert cell.value == dt.datetime(2026, 1, 2) and cell.number_format == "yyyy-mm-dd"
+    path = tmp_path / "d.xlsx"
+    wb.save(path)
+    assert xlpivot.check(path).pivots[0].status == "current"
