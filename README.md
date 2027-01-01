@@ -67,7 +67,9 @@ Build it, and check it, with:
 Or from Python, with a file or a dict: `xlpivot.build_report("report.yml")`.
 
 - **sources** name the data. Each is a `path:` to a `.csv`, `.parquet` or `.xlsx` file (with `sheet:` for Excel and `parse_dates:` for CSV), or a `table:` name that Spark reads when the spec runs on Databricks. Every source becomes a data sheet named after it.
-- **sheets** hold the pivots. `title:` writes text in A1. Each pivot has a `source`, an `at` cell (default `A3`), `rows`, `columns`, `filters` and `values`, and every other option of `xlpivot.add` under the same name: `layout`, `sort`, `sort_by_value`, `group_dates`, `show_values_as`, `subtotals`, `refresh_on_open` and the rest. A value is `{Revenue: sum}` or `{Revenue: [sum, currency]}`.
+- **sheets** hold the pivots. `title:` writes text in A1. Each pivot has a `source`, an optional `at` cell, `rows`, `columns`, `filters` and `values`, and every other option of `xlpivot.add` under the same name: `layout`, `sort`, `sort_by_value`, `group_dates`, `show_values_as`, `subtotals`, `refresh_on_open`, `autofit` and the rest. A value is `{Revenue: sum}` or `{Revenue: [sum, currency]}`.
+- Without `at`, the first pivot of a sheet goes in column A at row 3 (lower when it has filters, one row for each plus one empty row), and each next pivot goes below the one before, two rows apart. Give `at` to place a pivot yourself.
+- In a Python dict spec a source can also be `{frame: df}`, a pandas, Polars or Spark DataFrame, as `xlpivot.build_report({"output": ..., "sources": {"sales": {"frame": df}}, ...})`.
 - Paths are relative to the spec file. Without `output`, `-o` names the workbook.
 - The whole spec is checked before anything is written. Every error names its place and line, for example `sheets[0].pivots[1].values (line 14): the source 'sales' has no field 'Revenu'. Fields found: Region, Quarter, Revenue. Did you mean 'Revenue'?`. Overlapping pivots, an unknown source and unknown keys are refused the same way.
 - Pivots that share a source must group dates the same way. Give a pivot with `group_dates` its own source that points at the same file.
@@ -141,6 +143,18 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 `xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
 Keyword options such as `layout`, `subtotal_position`, `style`, aggregations and sort directions accept any case. On/off options such as `grand_total_row` accept only `True` or `False`.
+
+## Column widths
+
+Excel keeps every column at its default width unless something sets another one, so a currency total shows `########` and a long label is cut. xlpivot fits the columns of each pivot to what they show: numbers as their number format prints them (currency symbol, thousands separators, percent, dates), the filter cells, the indent of the compact layout, the expand buttons and the bold of totals. The minimum is 8 and the maximum is 60 characters.
+
+It only widens. A column that is already wider keeps its width, because it may hold other content. `from_dataframe`, `from_spark`, `xlpivot build` and spec files also fit the `Data` sheet and freeze its header row. `xlpivot.refresh` fits the columns again, because a refresh can bring wider numbers or new items.
+
+![A pivot of two years by month with Department and Account rows and two filters, as Excel for Mac shows it: every total and label fits its column](https://raw.githubusercontent.com/ven-nbondala-tf/xlpivot/main/docs/images/autofit-after.png)
+
+The same pivot as Excel for Mac shows it, with the widths xlpivot sets. Without them, every value in this pivot shows as `#########` and the labels are cut.
+
+Pass `autofit=False` (`--no-autofit` on the command line, `autofit: false` on a pivot in a spec) to leave the widths alone. xlpivot then also leaves Excel's own "Autofit column widths on update" off, so Excel keeps your widths when someone refreshes. With the default, that Excel setting is on, as in a pivot Excel makes.
 
 ## From a DataFrame
 
@@ -397,6 +411,57 @@ A file written by xlpivot read by pandas shows the real totals, because the cell
     2       North             400
     3        West             800
     4 Grand Total            1770
+
+## Recipes
+
+Two pivots on one sheet, side by side. Each pivot needs its own columns, so leave a gap:
+
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], rows=["Region"],
+                values={"Revenue": ("sum", "currency")}, name="ByRegion")
+    xlpivot.add(wb["Data"], target=wb["Summary"]["F3"], rows=["Quarter"],
+                values={"Revenue": "sum"}, name="ByQuarter")
+    wb.save("two-pivots.xlsx")
+
+A pivot with two filters. The filters sit above the pivot, one row each, and one empty row separates them from it, so the target is in row 4 or lower:
+
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A5"], rows=["Region"], columns=["Quarter"],
+                filters=["Channel", "Product"], values={"Revenue": "sum"}, name="Filtered")
+    wb.save("filtered.xlsx")
+
+A report with several pivots from DataFrames you already have, with no files and no `at`:
+
+    xlpivot.build_report(
+        {
+            "output": "frames.xlsx",
+            "sources": {"sales": {"frame": df}},
+            "sheets": [
+                {
+                    "name": "Summary",
+                    "title": "Sales",
+                    "pivots": [
+                        {"source": "sales", "rows": ["Region"], "values": {"Revenue": "sum"}},
+                        {"source": "sales", "rows": ["Quarter"], "values": {"Revenue": "sum"}},
+                    ],
+                }
+            ],
+        },
+        base_dir=".",
+    )
+
+A pivot that keeps the column widths you set, for a template with its own layout:
+
+    wb["Summary"].column_dimensions["A"].width = 30
+    xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], rows=["Region"],
+                values={"Revenue": "sum"}, name="Template", autofit=False)
+    wb.save("template.xlsx")
+
+A CI step that fails when a committed report no longer matches its data:
+
+    xlpivot check --strict report.xlsx
+
+## Public API
+
+The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.autofit` and `xlpivot.xml`, is internal and can change in any release.
 
 ## What is supported
 

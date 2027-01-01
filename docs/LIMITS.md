@@ -107,6 +107,7 @@ These raise `UnsupportedPivotFeature`.
 - `sort` works on row and column fields, and `sort_by_value` on a pivot with one row field, no column fields and one value field. Manual item order, sorting by a value inside a nested field or under a column field, and sorting a filter field are not written. `check` reports a pivot with those as not checked, and `refresh` leaves it alone.
 - Item order follows a simple rule: numbers first, then text without regard to case, then blank last. Excel sorts with the language rules of your computer, so some accented text may sort differently after a refresh.
 - A group with no numbers (every value blank) shows an empty cell for `sum`, `count`, `average`, `min` and `max`, as Excel does after a refresh. Subtotals and grand totals come from the other groups. Checked against Excel for Mac. Sorting by value still needs a number for every item.
+- Column widths are estimates. xlpivot measures the text in the default font (Calibri 11), so another default font can be a character off. It only widens, and it fits the pivot area plus the filter cells. After Refresh in Excel, "Autofit column widths on update" (on unless you pass `autofit=False`) refits the pivot's columns by Excel's own rules, which can also narrow them. With `autofit=False`, xlpivot turns that Excel setting off so your widths stay.
 - A pivot is not resized after it is written. Excel grows it when the source grows.
 - The cache is written as Excel writes it, with the records included. The file does not refresh when it opens unless you pass `refresh_on_open=True`.
 

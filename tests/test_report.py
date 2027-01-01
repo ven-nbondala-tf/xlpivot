@@ -428,3 +428,136 @@ def test_table_sources_with_a_stubbed_spark(folder, monkeypatch):
         FakeSparkFrame(["Region", "Quarter", "Revenue", "Units"], [("East", "Q1", 5, 2)])
     )
     assert xlpivot.build_report(spec(folder, text)).rows == {"sales": 1}
+
+
+# ---- 0.16.0: frames as sources, pivots placed without "at", exact placement messages
+
+
+def frame_spec(df, pivots, title=None):
+    sheet = {"name": "Summary", "pivots": pivots}
+    if title:
+        sheet["title"] = title
+    return {"output": "frames.xlsx", "sources": {"sales": {"frame": df}}, "sheets": [sheet]}
+
+
+def test_a_dict_spec_takes_a_dataframe_as_a_source(tmp_path):
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"Region": ["East", "West", "East"], "Revenue": [1.5, 2.0, 3.0]})
+    spec = frame_spec(df, [{"source": "sales", "rows": ["Region"], "values": {"Revenue": "sum"}}])
+    info = xlpivot.build_report(spec, base_dir=tmp_path)
+    assert info.rows == {"sales": 3}
+    ws = openpyxl.load_workbook(tmp_path / "frames.xlsx")
+    assert [c.value for c in ws["sales"][1]] == ["Region", "Revenue"]
+    assert xlpivot.check(info.out).ok
+
+
+def test_a_dataframe_source_is_checked_like_a_file(tmp_path):
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"Region": ["East"], "Revenue": [1.5]})
+    spec = frame_spec(df, [{"source": "sales", "rows": ["Regon"], "values": {"Revenue": "sum"}}])
+    with pytest.raises(xlpivot.ReportSpecError, match="no field 'Regon'.*Did you mean 'Region'"):
+        xlpivot.build_report(spec, base_dir=tmp_path)
+    spec["sources"]["sales"] = {"frame": df, "parse_dates": ["Region"]}
+    with pytest.raises(xlpivot.ReportSpecError, match="apply to files"):
+        xlpivot.build_report(spec, base_dir=tmp_path)
+    spec["sources"]["sales"] = {"frame": df, "path": "x.csv"}
+    with pytest.raises(xlpivot.ReportSpecError, match="exactly one of path"):
+        xlpivot.build_report(spec, base_dir=tmp_path)
+
+
+def test_a_dataframe_that_is_not_one_is_refused_with_the_reason(tmp_path):
+    spec = frame_spec("not a frame", [])
+    with pytest.raises(xlpivot.ReportSpecError, match="must be a DataFrame.*not in a spec file"):
+        xlpivot.build_report(spec, base_dir=tmp_path)
+    spec["sources"]["sales"]["frame"] = {"a": 1}
+    with pytest.raises(xlpivot.PivotError):
+        xlpivot.build_report(spec, base_dir=tmp_path)
+
+
+def test_pivots_without_at_stack_below_each_other(folder):
+    pd = pytest.importorskip("pandas")
+    df = pd.read_csv(folder / "sales.csv")
+    pivots = [
+        {"source": "sales", "rows": ["Region"], "values": {"Revenue": "sum"}},
+        {
+            "source": "sales",
+            "rows": ["Quarter"],
+            "filters": ["Region"],
+            "values": {"Revenue": "sum"},
+        },
+        {
+            "source": "sales",
+            "rows": ["Region"],
+            "filters": ["Quarter", "Units"],
+            "values": {"Revenue": "sum"},
+        },
+    ]
+    info = xlpivot.build_report(frame_spec(df, pivots, title="Sales"), base_dir=folder)
+    locations = [p.location for p in info.pivots]
+    assert locations[0].startswith("A3")
+    rows = [int("".join(c for c in loc.split(":")[0] if c.isdigit())) for loc in locations]
+    ends = [int("".join(c for c in loc.split(":")[1] if c.isdigit())) for loc in locations]
+    assert rows[1] >= ends[0] + 3 + 2  # two empty rows, then one filter row and one empty row
+    assert rows[2] >= ends[1] + 3 + 3
+    assert xlpivot.check(info.out).ok
+
+
+def test_a_first_pivot_with_filters_and_no_at_fits_below_the_title(folder):
+    pd = pytest.importorskip("pandas")
+    df = pd.read_csv(folder / "sales.csv")
+    pivots = [
+        {
+            "source": "sales",
+            "rows": ["Region"],
+            "filters": ["Quarter"],
+            "values": {"Revenue": "sum"},
+        }
+    ]
+    info = xlpivot.build_report(frame_spec(df, pivots, title="Sales"), base_dir=folder)
+    assert info.pivots[0].location.startswith("A5")
+    ws = openpyxl.load_workbook(folder / "frames.xlsx")["Summary"]
+    assert ws["A1"].value == "Sales" and ws["A3"].value == "Quarter"
+
+
+def test_a_pivot_at_a_row_that_leaves_no_room_for_the_filters_says_which_row(folder):
+    pd = pytest.importorskip("pandas")
+    df = pd.read_csv(folder / "sales.csv")
+    pivots = [
+        {
+            "source": "sales",
+            "at": "A2",
+            "rows": ["Region"],
+            "filters": ["Quarter", "Units"],
+            "values": {"Revenue": "sum"},
+        }
+    ]
+    with pytest.raises(xlpivot.ReportSpecError) as why:
+        xlpivot.build_report(frame_spec(df, pivots), base_dir=folder)
+    assert "2 filter fields need 2 rows above the pivot, plus one empty row" in str(why.value)
+    assert "row 4 or lower, for example A4. It is in row 2." in str(why.value)
+
+
+def test_one_filter_message_is_singular():
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.append(["a", "b", "c"])
+    data.append(["x", 1, "y"])
+    with pytest.raises(xlpivot.PivotValidationError) as why:
+        xlpivot.add(
+            data,
+            target=wb.create_sheet("S")["A2"],
+            rows=["a"],
+            filters=["c"],
+            values={"b": "sum"},
+            name="P",
+        )
+    assert str(why.value).startswith("1 filter field needs 1 row above the pivot")
+    assert "row 3 or lower, for example A3" in str(why.value)
+
+
+def test_the_public_api_is_the_names_in_all():
+    for name in xlpivot.__all__:
+        assert hasattr(xlpivot, name), name
+    public = {n for n in vars(xlpivot) if not n.startswith("_")}
+    modules = {n for n in public if type(vars(xlpivot)[n]).__name__ == "module"}
+    assert public - modules <= set(xlpivot.__all__)

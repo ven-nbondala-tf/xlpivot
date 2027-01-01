@@ -166,6 +166,7 @@ def _add_build(sub: Any) -> None:
     b.add_argument(
         "--refresh-on-open", action="store_true", help="refresh the pivot when Excel opens it"
     )
+    b.add_argument("--no-autofit", action="store_true", help="leave the column widths alone")
     b.add_argument(
         "--parse-dates",
         default="",
@@ -235,6 +236,7 @@ def _build_options(args: argparse.Namespace) -> dict[str, Any]:
         "values_on_rows": args.values_on_rows,
         "repeat_item_labels": args.repeat_item_labels,
         "refresh_on_open": args.refresh_on_open,
+        "autofit": not args.no_autofit,
     }
     if args.sort:
         kw["sort"] = _pairs("--sort", args.sort, ways)

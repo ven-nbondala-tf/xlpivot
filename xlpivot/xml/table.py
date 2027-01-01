@@ -58,6 +58,7 @@ def table_xml(
     cache_id: int,
     location_ref: str,
     format_ids: tuple[int | None, ...] = (),
+    auto_formatting: bool = True,
 ) -> bytes:
     """``pivotTableN.xml`` for the supported layouts."""
     axis: dict[str, str] = {}
@@ -278,13 +279,14 @@ def table_xml(
         form = ' indent="0" compact="0" compactData="0"'
     if spec.classic:
         form += ' gridDropZones="1"'
+    auto = ' useAutoFormatting="1"' if auto_formatting else ""
     xml = (
         f'{HEADER}<pivotTableDefinition xmlns="{MAIN_NS}" name="{esc(spec.name)}"'
         f' cacheId="{cache_id}"{on_rows} applyNumberFormats="0" applyBorderFormats="0"'
         ' applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0"'
         ' applyWidthHeightFormats="1" dataCaption="Values"'
         f' updatedVersion="{REFRESHED_VERSION}" minRefreshableVersion="{MIN_REFRESHABLE_VERSION}"'
-        f' useAutoFormatting="1" itemPrintTitles="1" createdVersion="{CREATED_VERSION}"'
+        f'{auto} itemPrintTitles="1" createdVersion="{CREATED_VERSION}"'
         f'{form} multipleFieldFilters="0"{totals}{captions}>'
         f'<location ref="{location_ref}" firstHeaderRow="{layout.first_header_row}"'
         f' firstDataRow="{layout.first_data_row}" firstDataCol="{layout.n_label_cols}"{loc_page}/>'

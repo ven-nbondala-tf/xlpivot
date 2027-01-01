@@ -115,6 +115,25 @@ def grid_of(rng: Any) -> list[list[Any]]:
     return [list(row) for row in value]
 
 
+def hash_cells(wb: Any, limit: int = 400) -> int:
+    """Numbers that show as #### because their column is too narrow, in the pivots as opened."""
+    shown = 0
+    for ws in wb.Worksheets:
+        for i in range(1, ws.PivotTables().Count + 1):
+            rng = ws.PivotTables(i).TableRange1
+            grid = grid_of(rng)
+            seen = 0
+            for r, line in enumerate(grid, start=1):
+                for c, value in enumerate(line, start=1):
+                    if isinstance(value, int | float) and not isinstance(value, bool):
+                        seen += 1
+                        if seen > limit:
+                            break
+                        if str(rng.Cells(r, c).Text).startswith("#"):
+                            shown += 1
+    return shown
+
+
 def read_pivots(wb: Any) -> list[dict[str, Any]]:
     """Every pivot with its whole range (TableRange2, with filters) and its body (TableRange1)."""
     found = []
@@ -235,9 +254,16 @@ def check_one(
                 details=f"Excel loaded {len(before)} pivots, the file holds {len(in_package)}",
             )
             return result
+        name = os.path.basename(path)
+        hashes = 0
+        if not name.startswith(("legacy__", "control__")):  # older files have no widths set
+            hashes = patient(lambda: hash_cells(wb))
+        result["hashes"] = hashes
         patient(lambda: refresh_all(wb))
         after = patient(lambda: read_pivots(wb))
         problems = compare(before, after)
+        if hashes:
+            problems.append(f"{hashes} numbers show as #### when the file opens")
         if expected is not None:  # also what the file stores, which a refresh-on-open hides
             problems += compare_expected(expected, after)
         if problems:
