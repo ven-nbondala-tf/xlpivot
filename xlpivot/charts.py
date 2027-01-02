@@ -386,7 +386,19 @@ def add_chart(
             )
         else:
             chart.y_axis.majorGridlines = None
+        if y_format is None and grouping != "percent":
+            # the axis reads the cell format without its decimals: $45,000 rather than $45,000.00
+            first = next((ref for refs in info.value_fields.values() for ref in refs), "")
+            if first:
+                c0, r0 = range_boundaries(first)[:2]
+                code: str = str(source.cell(r0, c0).number_format)
+                if ".00" in code:
+                    y_format = code.replace(".00", "")
         chart.y_axis.numFmt = NumFmt(formatCode=y_format or "General", sourceLinked=not y_format)
+        if kind == "bar":
+            # the first item on top, as in the pivot; the value axis stays at the bottom
+            chart.x_axis.scaling.orientation = "maxMin"
+            chart.y_axis.crosses = "max"
         if y_min is None and kind in ("column", "bar") and grouping != "percent":
             # bars are read by their length, so they start at zero unless a value is negative
             shown = [
