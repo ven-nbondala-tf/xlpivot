@@ -44,3 +44,15 @@ def test_dashboard_example_builds_and_every_pivot_is_current(spec, pivots, slice
     assert report.ok, str(report)
     with zipfile.ZipFile(info.out) as z:
         assert sum(n.startswith("xl/slicerCaches/") for n in z.namelist()) == slicers
+
+
+@pytest.mark.parametrize("name", ["finance-dashboard.xlsx", "cost-dashboard.xlsx"])
+def test_committed_dashboards_are_current_builds(name):
+    """The files people download first must pass check and carry the chart and slicer counts."""
+    import zipfile
+
+    path = EXAMPLES / "dashboards" / name
+    report = xlpivot.check(path)
+    assert report.ok and not report.warnings, str(report)
+    with zipfile.ZipFile(path) as z:
+        assert b"charts=4;slicers=2" in z.read("docProps/custom.xml")

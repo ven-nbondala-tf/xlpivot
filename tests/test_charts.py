@@ -249,3 +249,62 @@ def test_the_axis_leaves_room_for_labels_past_the_longest_bars(tmp_path):
     xlpivot.save(wb, path)
     xml = chart_xml(path)
     assert "<max val=" in xml and "<majorUnit val=" in xml
+
+
+def test_chart_errors_read_as_sentences(tmp_path):
+    """No refusal may glue a whole sentence into 'xlpivot does not support ... yet.'"""
+    wb, ws, one, two, cols = built(tmp_path)
+    many = xlpivot.add(
+        wb["Data"],
+        target=ws["A40"],
+        name="Many",
+        rows=["Region", "Product"],
+        values={"Revenue": "sum"},
+    )
+    values_on_rows = xlpivot.add(
+        wb["Data"],
+        target=ws["A55"],
+        name="OnRows",
+        rows=["Region"],
+        values={"Revenue": "sum", "Units": "sum"},
+        values_on_rows=True,
+    )
+    cases = [
+        (many, "column", "exactly one row field"),
+        (values_on_rows, "column", "values_on_rows"),
+        (two, "pie", "one series"),
+    ]
+    for pivot, kind, words in cases:
+        with pytest.raises(xlpivot.UnsupportedPivotFeature) as caught:
+            xlpivot.add_chart(ws, pivot, kind=kind, anchor="H3")
+        text = str(caught.value)
+        assert words in text
+        assert not re.search(r"does not support [A-Z]", text)
+        assert not text.endswith(". yet.")
+
+
+def test_no_refusal_passes_a_sentence_as_the_feature():
+    import ast
+    import pathlib
+
+    root = pathlib.Path(xlpivot.__file__).parent
+    for path in root.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            name = (
+                getattr(node.func, "id", getattr(node.func, "attr", ""))
+                if isinstance(node, ast.Call)
+                else ""
+            )
+            if name != "UnsupportedPivotFeature" or not node.args:
+                continue
+            first = node.args[0]
+            if isinstance(first, ast.JoinedStr) and first.values:
+                first = first.values[0]
+            text = (
+                first.value
+                if isinstance(first, ast.Constant) and isinstance(first.value, str)
+                else ""
+            )
+            assert not text[:1].isupper(), (
+                f"{path.name}:{node.lineno} passes a sentence as the feature"
+            )

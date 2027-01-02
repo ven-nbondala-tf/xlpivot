@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.5 - 2027-01-02
+
+Fixed
+
+- The committed example dashboards are rebuilt with this version, so they carry the chart and slicer counts that let `check` warn after an openpyxl re-save. A test keeps them current.
+- Four refusals in `add_chart` (a pivot without values, `values_on_rows`, several row fields, a pie chart with several series) no longer read as "xlpivot does not support A chart is drawn from ... yet." They say what is wrong. A test refuses any refusal that passes a sentence as the feature name.
+
+Added
+
+- `docs/MAC_OPEN_CHECK.md` and a release step for the Excel for Mac open check. `tools/check_release.py vX.Y.Z --notes FILE` refuses release notes that leave out the Excel for Mac and Windows results.
+
 ## 0.18.4 - 2027-01-02
 
 Version 0.18.3 was tagged but never published, because this bug was found first. Its changes are in 0.18.4.

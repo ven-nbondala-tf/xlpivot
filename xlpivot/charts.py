@@ -290,17 +290,22 @@ def add_chart(
         (x_title, y_title),
     )
     if info.values is None or info.row_labels is None or not info.value_fields:
-        raise UnsupportedPivotFeature("The pivot has no value cells to draw a chart from.")
+        raise UnsupportedPivotFeature(
+            "a chart of a pivot with no value cells",
+            message="The pivot has no value cells to draw a chart from.",
+        )
     if info.values_on_rows:
         raise UnsupportedPivotFeature(
-            "A chart needs the value captions in columns, so it cannot be drawn from a pivot "
-            "with values_on_rows."
+            "a chart of a pivot with values_on_rows",
+            message="A chart needs the value captions in columns, so it cannot be drawn from a "
+            "pivot with values_on_rows.",
         )
     if info.row_fields != 1:
         raise UnsupportedPivotFeature(
-            "A chart is drawn from a pivot with exactly one row field, so that each item of the "
-            f"field is one category. This pivot has {info.row_fields}. Use a date grouped by "
-            "one level, or one field."
+            "a chart of a pivot with several row fields",
+            message="A chart is drawn from a pivot with exactly one row field, so that each "
+            f"item of the field is one category. This pivot has {info.row_fields}. Use a date "
+            "grouped by one level, or one field.",
         )
     source = ws.parent[info.sheet]
     label_c, label_top, _, label_bottom = range_boundaries(info.row_labels)
@@ -335,8 +340,9 @@ def add_chart(
             series.append(ser)
     if kind == "pie" and len(series) != 1:
         raise UnsupportedPivotFeature(
-            "A pie chart draws one series. This pivot has "
-            f"{len(series)}: use one value field and no column field, or another kind."
+            "a pie chart with several series",
+            message="A pie chart draws one series. This pivot has "
+            f"{len(series)}: use one value field and no column field, or another kind.",
         )
 
     if kind in ("column", "bar"):

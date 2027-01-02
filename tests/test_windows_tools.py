@@ -218,3 +218,13 @@ def test_a_tag_that_is_not_the_version_and_a_missing_heading_are_named():
     found = tool.problems("v0.9.2", "0.9.1", "## 0.9.0 - 2027-01-01\n", "2027-02-03")
     assert len(found) == 2
     assert "v0.9.2" in found[0] and "no heading" in found[1]
+
+
+def test_release_notes_must_report_both_excel_checks():
+    tool = _release_tool()
+    good = "11. Windows Excel check: 544 files, all SAME.\n\nExcel for Mac: OPENED 40\n"
+    assert tool.notes_problems(good) == []
+    assert len(tool.notes_problems("Windows: 544 files, all SAME.\n")) == 1
+    assert len(tool.notes_problems("Excel for Mac: OPENED 40\n")) == 1
+    bad = "Windows: 544 files SAME\nExcel for Mac: OPENED 39, REPAIRED 1\n"
+    assert tool.notes_problems(bad)

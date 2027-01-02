@@ -28,3 +28,7 @@ Open an issue first, so that the layout can be agreed before you build it.
 ## Style
 
 Plain English in docs and error messages. No private data in test files.
+
+## Releasing
+
+Before a tag, run the Windows check (`docs/WINDOWS_CHECK.md`) and the Excel for Mac open check (`docs/MAC_OPEN_CHECK.md`). Both results go in the release notes, and `tools/check_release.py vX.Y.Z --notes notes.md` refuses notes that leave them out. Rebuild the committed example workbooks with the version being released.
