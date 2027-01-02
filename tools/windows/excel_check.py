@@ -289,6 +289,8 @@ def _chart_problems(wb: Any) -> list[str]:
                 if df.Function != XL_SUM or not pt.ColumnGrand:
                     continue
                 total = body.Cells(rows, k).Value2
+                if total is None:  # every record is filtered out: an empty pivot totals 0
+                    total = 0.0
                 if not _close(_series_total(chart, k), total):
                     problems.append(f"{co.Name} series {k} does not add up to {pt.Name}")
     return problems
