@@ -2,6 +2,18 @@
 
 ## Unreleased (0.18)
 
+Dashboards, pivot charts and slicers
+
+- A `dashboard:` section in a report spec builds a Dashboard sheet (title banner, KPI tiles, charts, slicers, links, print setup), a Pivot data sheet and a styled data sheet per source. Themes `ocean`, `slate`, `forest`, `mono` or custom colours with a 4.5:1 contrast check. The section is validated before anything is written and errors name their line.
+- `xlpivot.add_chart(ws, info, kind=...)` adds a pivot chart (column, bar, line, pie). Options: axis titles, legend position, data labels with content, format and position, gridlines, stacked and percent grouping, axis range and format, label rotation, gap width, markers, smoothing, font size and colours.
+- `xlpivot.add_slicer(ws, info, field)` adds a slicer that filters every connected pivot and chart, including a grouped date field.
+- KPI tiles are `GETPIVOTDATA` formulas with stored values. `xlpivot check` compares each tile with its pivot, and `xlpivot refresh` updates it.
+- `add(..., group_unused=True)` gives a pivot a date grouping it does not use on an axis, so that all pivots of a source can share one cache.
+- `refresh` keeps charts and slicers, carries the slicer cache id, and refuses a refresh that would change the items of a slicer field.
+- The random audit builds random dashboards and checks each tile against a calculation from the source rows, one cache per source, every slicer reaching every pivot, and a refresh after a data change. The Windows check has a `dashboard` group that also selects an item in each slicer through COM and checks every connected pivot and chart.
+
+Other
+
 - `xlpivot.autofit(ws, cells=None)` is public: it fits the columns of any openpyxl sheet or range to what the cells show, with the rules of the pivot columns (number formats, bold and indent, at least 8, at most 60, widen only). It returns the columns it widened. The module `xlpivot.autofit` is now `xlpivot.widths`; it was internal.
 - Report titles (`title:` of a sheet in a spec) are bold at 14 pt, and the first row is 22 points high.
 - Pivots on one source can group a date field differently. Each grouping gets its own pivot cache over the same data sheet, so no second data sheet is needed. Before, the second pivot was refused.

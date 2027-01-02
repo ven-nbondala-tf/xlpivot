@@ -148,6 +148,68 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 
 Keyword options such as `layout`, `subtotal_position`, `style`, aggregations and sort directions accept any case. On/off options such as `grand_total_row` accept only `True` or `False`.
 
+## Dashboards
+
+A `dashboard:` section in a report spec builds a workbook with a designed first sheet: a title banner, KPI tiles, charts, slicers and links to the other sheets. Every number comes from a pivot table, so `xlpivot check` covers the tiles, and `xlpivot refresh` updates them.
+
+```yaml
+output: sales-dashboard.xlsx
+theme: ocean
+sources:
+  sales: {path: sales.csv, parse_dates: [Date]}
+dashboard:
+  title: Sales dashboard
+  subtitle: Revenue and units by region, channel and month
+  kpis:
+    - {label: Revenue, value: "Revenue:sum:currency"}
+    - {label: Units sold, value: "Units:sum:number"}
+  slicers: [Region, Channel]
+  charts:
+    - {title: Revenue by region, type: column, rows: Region, values: "Revenue:sum:currency", data_labels: true}
+    - {title: Revenue by channel, type: pie, rows: Channel, values: "Revenue:sum", data_labels: true, label_content: [category, percent]}
+    - {title: Revenue by month, type: line, rows: Date, group_dates: {Date: [months]}, values: "Revenue:sum:currency", x_title: Month}
+```
+
+The workbook has three kinds of sheet:
+
+- **Dashboard** (first and active): gridlines off, one landscape page when printed. The KPI tiles are `GETPIVOTDATA` formulas with their values stored, so they show in viewers that do not calculate.
+- **Pivot data**: the pivots behind the tiles and charts, with small headings. `hide_pivot_sheet: true` hides it.
+- One **data sheet** per source, as a styled Excel table with banded rows, a header filter, frozen header row and number formats.
+
+Keys of `dashboard`:
+
+- `title`, `subtitle`: the banner and the line below it. The date the workbook was built is shown on the right.
+- `kpis`: a list of `{label, value}`. `value` is `Field:function` or `Field:function:format`, such as `Revenue:sum:currency`. Add `source:` when the spec has more than one source.
+- `charts`: a list of `{title, type, rows, values, ...}`. `type` is `column`, `bar` (or `clustered bar`), `line` or `pie`. Each chart has exactly one row field. Besides `source`, `rows`, `columns`, `filters` and `values`, a chart accepts `group_dates`, `sort`, `sort_by_value`, `filter_values`, `hide_items`, `show_values_as` and `subtotals`, and every chart option listed under "Pivot charts" below.
+- `slicers`: the fields to offer as slicers. Each slicer filters every pivot, chart and KPI tile built on the same source. A date grouped in a chart is offered as `Months (Date)`, `Quarters (Date)` or `Years (Date)`.
+- `columns` (1 to 3, default 2) and `chart_rows` (default 16): the grid of charts.
+- `theme`, at the top of the spec: `ocean`, `slate`, `forest` or `mono`, or `{colors: {primary: "1F4E79", accent: "..."}}`. A colour whose text would be below 4.5:1 contrast is refused with the measured ratio.
+
+All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
+
+Two complete dashboards, a finance report of actual against budget and a Databricks cost report, are in [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards).
+
+## Pivot charts and slicers
+
+Without a spec, add a chart or a slicer to any sheet from Python. `add` returns the `PivotInfo` that both need.
+
+```python
+import xlpivot
+
+info = xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], rows=["Region"], values={"Revenue": "sum"})
+xlpivot.add_chart(
+    wb["Summary"], info, kind="column", anchor="E3", title="Revenue by region",
+    x_title="Region", y_title="Revenue", data_labels=True, label_format="#,##0",
+)
+xlpivot.add_slicer(wb["Summary"], info, "Region", anchor="E20")
+```
+
+The chart is a pivot chart: it follows its pivot when the pivot is filtered or refreshed, and a slicer filters it. Options of `add_chart`: `kind` (`column`, `bar`, `line`, `pie`), `title`, `width`, `height`, `colors`, `legend` (`False`, `"right"`, `"left"`, `"top"`, `"bottom"`), `x_title`, `y_title`, `data_labels`, `label_content` (any of `value`, `category`, `series`, `percent`), `label_format`, `label_position`, `gridlines`, `grouping` (`"stacked"` or `"percent"` for columns and bars), `y_min`, `y_max`, `y_format`, `x_label_rotation`, `gap_width`, `markers`, `smooth` and `font_size`. A pie chart needs one value field and one row field. Column and bar charts start at zero unless a value is negative.
+
+`add_slicer(ws, info, field, anchor=..., connect=[...], caption=..., width=..., height=...)` draws a slicer for a field of the pivot's source. `connect` lists the other pivots (of the same source and grouping) it also filters. Which items are selected when the file opens follows `hide_items` and `filter_values` of the pivots. A slicer needs all its pivots on one pivot cache, so pivots that group dates differently cannot share a slicer.
+
+`xlpivot.refresh` keeps charts and slicers, and a refresh that would change the items a slicer shows is refused with a note, so that the slicer never disagrees with its pivot.
+
 ## Column widths
 
 Excel keeps every column at its default width unless something sets another one, so a currency total shows `########` and a long label is cut. xlpivot fits the columns of each pivot to what they show: numbers as their number format prints them (currency symbol, thousands separators, percent, dates), the filter cells, the indent of the compact layout, the expand buttons and the bold of totals. The minimum is 8 and the maximum is 60 characters.
@@ -542,6 +604,7 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 - [examples/sales_report_from_dataframe.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
 - [examples/several_pivots_one_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/several_pivots_one_source.py): four pivots on one source
 - [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports): a cost report and a sales report, each built from a spec file
+- [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards): a finance dashboard and a Databricks cost dashboard, each built from a spec file
 - [examples/excel_table_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/excel_table_source.py): an Excel table as the source
 
 How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
@@ -568,6 +631,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.15: reports from a YAML spec file (`xlpivot build report.yml`, `build_report`), the `xlpivot-mcp` server, an agent skill and `llms.txt`
 - 0.16: columns that fit what they show (`autofit`), DataFrame sources and automatic placement in spec files, a Recipes section
 - 0.17: choose filter values and hide items (`filter_values`, `hide_items`), up to six row fields, ten value fields and any number of filter fields
+- 0.18: dashboards from a spec (KPI tiles, themes, charts, slicers), pivot charts and slicers from Python, several date groupings on one source, refresh that keeps charts, slicers and tiles
 
 **Next**
 
@@ -575,7 +639,6 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Three or more column fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
 - [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
-- Dashboards built on the pivots: a designed report sheet with KPI tiles, then pivot charts, then slicers. Every number on them comes from a pivot, and `xlpivot check` covers it
 
 **Later**
 

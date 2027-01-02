@@ -35,6 +35,9 @@ Four kinds of check exist. A means Excel for Mac 16.110.2, driven by automation.
 |---|---|---|---|
 | Compact layout, 0 to 3 rows, 0 to 2 columns, 1 to 4 values | XML and cells equal a pivot Excel built, for 12 shapes | yes | |
 | Values on rows | XML and cells equal a pivot Excel built | | |
+| Pivot charts (column, bar, line, pie) | Excel for Mac opened the files, bound each chart to its pivot and filtered it with a slicer; compared with charts Excel built. The Windows check confirms each chart has a series per value field and totals that match its pivot. | | |
+| Slicers | Compared with slicers Excel built (cache, slicer, drawing and pivot parts). Excel for Mac filtered every connected pivot and chart. The Windows check selects an item through COM. | | |
+| Dashboards | Excel for Mac opened and filtered them. The Windows check refreshes each one, compares the KPI tiles with the file, and selects slicer items. | | |
 | Group dates by years, quarters and months | XML, cache fields and cells equal 17 pivots Excel built; Excel refreshed 15 files xlpivot wrote and changed no cell | | |
 | No row field | XML and cells equal a pivot Excel built | yes | |
 | Grand totals off | XML and cells equal a pivot Excel built | yes | |
@@ -112,6 +115,9 @@ These raise `UnsupportedPivotFeature`.
 - Column widths are estimates. xlpivot measures the text in the default font (Calibri 11), so another default font can be a character off. It only widens, and it fits the pivot area plus the filter cells. After Refresh in Excel, "Autofit column widths on update" (on unless you pass `autofit=False`) refits the pivot's columns by Excel's own rules, which can also narrow them. With `autofit=False`, xlpivot turns that Excel setting off so your widths stay.
 - `filter_values` and `hide_items` keep the records whose value is shown, so every total counts only those records. A selection that leaves no records is refused. Several chosen values are written as Excel's "Select Multiple Items": the unchosen items are marked hidden and the page cell shows "(Multiple Items)", even when one item is left. One chosen value shows that value. Choosing every item is the same as (All). Blank, true/false and date items can be chosen or hidden too. From text (the command line, a spec file or `xlpivot-mcp`) name them as the messages show them: `(blank)`, `TRUE`, `FALSE` in any case, and dates as `2026-01-31`.
 - `check` and `refresh` read the chosen values and hidden items back from a file. When a chosen or hidden value is no longer in the data, `refresh` drops it and adds a note, as Excel does; when none of a choice is left, the field goes back to showing all items.
+- Charts are pivot charts of one pivot: one row field, any number of value fields (a pie has one). Chart types are column, bar, line and pie. A chart shows the pivot's items, so a chart of a pivot with a filter hides the filtered items. Conditional formats and Excel's own chart styles are not written.
+- Slicers reach pivots on one pivot cache, that is one source with one date grouping. Slicers of Excel's timeline kind are not written. Slicer selection is stored as hidden items of the pivots, which is how Excel stores it. Slicer buttons use Excel's default style, so their look follows the theme of the computer that opens the file.
+- A dashboard has one source per KPI group and charts of one source must group dates the same way. Multi-source dashboards, drawn rounded shapes and a navigation pane are not written. A viewer that does not calculate pivots, such as LibreOffice, shows the slicers as a text note and may redraw grouped dates differently.
 - A pivot is not resized after it is written. Excel grows it when the source grows.
 - The cache is written as Excel writes it, with the records included. The file does not refresh when it opens unless you pass `refresh_on_open=True`.
 

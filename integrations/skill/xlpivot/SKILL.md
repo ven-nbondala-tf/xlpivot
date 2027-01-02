@@ -72,6 +72,10 @@ xlpivot.build_report(
 
 Put sources, sheets and pivots in a YAML spec and run `xlpivot build report.yml`, or `xlpivot.build_report("report.yml")`. Paths stay inside the spec's folder. Examples are in `examples/reports/` of the repository.
 
+## A dashboard, a chart or a slicer
+
+For a dashboard add a `dashboard:` section to the spec: `title`, `kpis` (`{label, value: "Revenue:sum:currency"}`), `charts` (`{title, type: column|bar|line|pie, rows: Field, values: "Revenue:sum"}` plus options such as `data_labels`, `x_title`, `y_title`, `legend`), `slicers: [Field]`, and `theme: ocean|slate|forest|mono` at the top. Examples are in `examples/dashboards/`. For one chart or slicer on a sheet you build yourself, use `xlpivot.add_chart(ws, info, kind="column", anchor="E3", title="...")` and `xlpivot.add_slicer(ws, info, "Region", anchor="E20")`, where `info` is what `xlpivot.add` returned. `xlpivot check` also compares the KPI tiles with their pivots.
+
 ## Always check the result
 
 ```
@@ -90,6 +94,6 @@ Exit code 0 means every pivot's stored numbers match its source. 1 means a pivot
 - Aggregations: sum, count, average, min, max. No product, no calculated fields.
 - Show values as: percent of total, of column or of row only.
 - Date grouping: years, quarters, months, in the compact layout. Dates can also be row, column or filter fields without grouping.
-- No charts, slicers, formulas or styling beyond a built-in pivot style.
+- Charts are pivot charts (column, bar, line, pie) of one pivot with one row field. Slicers filter pivots on one cache. No other formulas than the dashboard's KPI tiles, and no styling beyond a built-in pivot style.
 - It writes the numbers Excel shows, so the file reads the same before and after Excel refreshes it. `xlpivot check` proves it.
 - The full list is in `docs/LIMITS.md`.

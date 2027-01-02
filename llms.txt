@@ -37,6 +37,12 @@ xlpivot.build_report(
 )
 ```
 
+## Dashboards, charts and slicers
+
+- A `dashboard:` section in a report spec (YAML or dict) builds a Dashboard sheet with KPI tiles, pivot charts and slicers on top of pivots: `kpis: [{label: Revenue, value: "Revenue:sum:currency"}]`, `charts: [{title, type: column|bar|line|pie, rows: Field, values: "Revenue:sum"}]`, `slicers: [Region]`, `theme: ocean|slate|forest|mono`. See examples/dashboards.
+- From Python: `xlpivot.add_chart(ws, info, kind="column", anchor="E3", title=..., x_title=..., y_title=..., data_labels=True)` and `xlpivot.add_slicer(ws, info, "Region", anchor="E20")`, where `info` is what `xlpivot.add` returns.
+- `xlpivot check` compares KPI tiles with their pivots. `xlpivot refresh` updates them and keeps charts and slicers.
+
 ## Ranges and widths
 
 - `xlpivot.add` and `xlpivot.build_report` return `PivotInfo` with the ranges of the filter cells, row labels, values, grand total row and column, and the data cells of each value field (`info.value_fields`), for charts and formulas.
