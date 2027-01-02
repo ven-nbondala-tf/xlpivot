@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.3 - 2027-01-01
+
+Documentation only. The code is the code of 0.17.2, so that the PyPI page matches the README.
+
+- README: a finished pivot as Excel for Mac opens it, right after the one-line description.
+- README: the roadmap lists 0.16 and 0.17 in version order, drops what 0.17 delivered from "Next" (more row fields, choosing filter items, more value fields) and adds the dashboards plan.
+- README: "What is supported" gives the current limits (six row fields, two column fields, ten value fields, any number of filter fields) and says that a date column works on any axis and can be grouped.
+
 ## 0.17.2 - 2027-01-01
 
 Fixed
