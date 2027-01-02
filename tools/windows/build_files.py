@@ -578,6 +578,9 @@ def build_dashboards(out: pathlib.Path, count: int, seed: int) -> int:
         for i, path in enumerate(made["ok"]):
             shutil.copyfile(path, out / f"dashboard__random-{seed}-{i}.xlsx")
             n += 1
+        for i, path in enumerate(made.get("refreshed", [])):  # a new item, refreshed by xlpivot
+            shutil.copyfile(path, out / f"dashboard__refreshed-{seed}-{i}.xlsx")
+            n += 1
     return n
 
 

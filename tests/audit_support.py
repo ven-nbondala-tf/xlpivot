@@ -1093,6 +1093,11 @@ def _dashboard_problem(path: Path, spec: dict[str, Any], rows: list[dict[str, An
                 count = len(re.findall(r"<pivotTable ", z.read(n).decode()))
                 if count != pivots:
                     return f"{n} reaches {count} of {pivots} pivots"
+        for n in names:
+            if n.startswith("xl/slicerCaches/"):
+                flags = re.findall(r"<i x=\"\d+\"([^/]*)/>", z.read(n).decode())
+                if not flags or any('s="1"' not in f for f in flags):
+                    return f"{n} does not show every item"
         charts = [n for n in names if re.fullmatch(r"xl/charts/chart\d+\.xml", n)]
         if len(charts) != len(section["charts"]):
             return f"{len(charts)} charts for {len(section['charts'])}"
@@ -1110,7 +1115,9 @@ def _changed_only_pivot_parts(before: Path, after: Path) -> str | None:
         if a.namelist() != b.namelist():
             return "the parts changed"
         for n in a.namelist():
-            moved = n.startswith(("xl/pivotTables/", "xl/pivotCache/", "xl/worksheets/sheet"))
+            moved = n.startswith(
+                ("xl/pivotTables/", "xl/pivotCache/", "xl/slicerCaches/", "xl/worksheets/sheet")
+            )
             if not moved and a.read(n) != b.read(n):
                 return f"{n} changed"
     return None
@@ -1160,6 +1167,18 @@ def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
         )
         rows[0]["Revenue"] = new_value
         _ = column
+        if rng.random() < 0.7:  # a category that the data did not have before
+            cat = next(h for h in rows[0] if h not in ("Date", "Revenue", "Units"))
+            col = letters[list(rows[0]).index(cat)]
+            parts[data_part], n_sub = re.subn(
+                rf'<c r="{col}2"[^>]*?(?:/>|>.*?</c>)'.encode(),
+                rf'<c r="{col}2" t="inlineStr"><is><t>NewItem</t></is></c>'.encode(),
+                parts[data_part],
+                count=1,
+                flags=re.DOTALL,
+            )
+            if n_sub:
+                rows[0][cat] = "NewItem"
         with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
             for name, blob in parts.items():
                 z.writestr(name, blob)
@@ -1181,4 +1200,5 @@ def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
             result["bugs"].append({"k": k, "stage": "after refresh", "err": problem})
             continue
         result["ok"].append(out)
+        result.setdefault("refreshed", []).append(refreshed)
     return result

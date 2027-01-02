@@ -10,6 +10,7 @@ import os
 import posixpath
 import re
 import shlex
+import warnings
 import zipfile
 from dataclasses import dataclass, field
 from typing import Any
@@ -88,6 +89,17 @@ class CheckReport:
         return "\n".join(lines)
 
 
+def _load(source: Any, **kwargs: Any) -> Any:
+    """``openpyxl.load_workbook`` without its note about the slicer list, which xlpivot keeps.
+
+    openpyxl says it will remove the slicer extension when it re-saves. xlpivot never re-saves
+    with openpyxl: it reads the file here and writes its own parts, so the note is misleading.
+    """
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="Slicer List extension")
+        return openpyxl.load_workbook(source, **kwargs)
+
+
 class _NotChecked(Exception):
     pass
 
@@ -154,7 +166,7 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
             return CheckReport(path, [])
         raw = _without_pivots(z)
         # openpyxl spends most of its time reading pivot caches, which are not needed here.
-        values = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+        values = _load(io.BytesIO(raw), data_only=True)
         formula_sheets = {
             name for name, part in sheets if re.search(rb"<f[ >/]", z.read(part)) is not None
         }
@@ -162,7 +174,7 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
 
         def stored() -> Any:
             if "wb" not in loaded:
-                loaded["wb"] = openpyxl.load_workbook(io.BytesIO(raw))
+                loaded["wb"] = _load(io.BytesIO(raw))
             return loaded["wb"]
 
         sources: dict[str, Any] = {}

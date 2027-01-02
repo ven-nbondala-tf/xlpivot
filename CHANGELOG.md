@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.1 - 2027-01-01
+
+Fixed
+
+- `refresh` no longer stops on a dashboard or any file with slicers when a new item appears in a slicer field (a new entity, cost center, account or year). The slicer cache and the hidden items of every connected pivot are rewritten: an item that stays keeps its selection, a new item is selected when every item was selected and left out when the selection was partial (measured in Excel for Mac), and an item that is gone leaves the slicer. Timelines are still not rewritten.
+- `check`, `refresh` and `build` no longer print openpyxl's "Slicer List extension is not supported and will be removed" for a file with slicers. xlpivot never re-saves with openpyxl.
+- `refresh` leaves the sheet of a pivot byte for byte as it was when that pivot's cells did not change, and no longer rewrites them in equivalent XML.
+- A chart's pivot source names the real output file, as Excel writes it, instead of `Book1.xlsx`.
+- The README and LIMITS say that loading and saving a dashboard with openpyxl drops its slicers and charts, and point to `xlpivot build` and `xlpivot refresh`.
+- The random audit adds a new category item before refreshing a random dashboard, and the Windows check's dashboard group opens those refreshed files.
+
 ## 0.18.0 - 2027-01-01
 
 Dashboards, pivot charts and slicers

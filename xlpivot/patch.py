@@ -256,6 +256,17 @@ def slicer_fields(z: Any) -> dict[str, set[str]]:
     return used
 
 
+def timeline_cache_ids(z: Any) -> set[str]:
+    """The cache ids that timelines of the file use."""
+    found: set[str] = set()
+    for name in z.namelist():
+        if name.startswith("xl/timelineCaches/") and name.endswith(".xml"):
+            for node in ET.fromstring(z.read(name)).iter():
+                if node.get("pivotCacheId") is not None:
+                    found.add(node.get("pivotCacheId", ""))
+    return found
+
+
 # ---------------------------------------------------------------- cell styles
 
 

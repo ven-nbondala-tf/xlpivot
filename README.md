@@ -187,6 +187,8 @@ Keys of `dashboard`:
 
 All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. A chart cannot use `filter_values` or `hide_items` on a field that is also a slicer, because the slicer filters every chart of the source and the two would disagree. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
 
+Do not load and save a dashboard with openpyxl: openpyxl drops the slicers and charts it does not read, and `xlpivot check` cannot tell. Rebuild the dashboard from its spec with `xlpivot build`, or update it with `xlpivot refresh`, which keeps everything else in the file.
+
 Two complete dashboards, a finance report of actual against budget and a Databricks cost report, are in [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards).
 
 ## Pivot charts and slicers
@@ -208,7 +210,7 @@ The chart is a pivot chart: it follows its pivot when the pivot is filtered or r
 
 `add_slicer(ws, info, field, anchor=..., connect=[...], caption=..., width=..., height=...)` draws a slicer for a field of the pivot's source. `connect` lists the other pivots (of the same source and grouping) it also filters. Which items are selected when the file opens follows `hide_items` and `filter_values` of the pivots. A slicer needs all its pivots on one pivot cache, so pivots that group dates differently cannot share a slicer.
 
-`xlpivot.refresh` keeps charts and slicers, and a refresh that would change the items a slicer shows is refused with a note, so that the slicer never disagrees with its pivot.
+`xlpivot.refresh` keeps charts and slicers. When the data gets a new item (a new entity or account, say), the slicer gets it too: it is selected if every item was selected, and left out if you had chosen only some, as Excel does. Items that are gone leave the slicer.
 
 ## Column widths
 

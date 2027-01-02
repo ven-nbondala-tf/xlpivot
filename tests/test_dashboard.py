@@ -480,3 +480,34 @@ def test_the_package_is_replaced_through_a_private_temporary_file(sales):
     write_cached_values(str(info.out), {"Dashboard": {}})
     assert set(os.listdir(folder)) == before
     assert oct(os.stat(info.out).st_mode & 0o777) in ("0o600", "0o644", "0o664")
+
+
+def test_check_and_refresh_of_a_dashboard_do_not_warn_about_the_slicer_list(sales):
+    import warnings
+
+    info = build(sales.parent, spec())
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        xlpivot.check(info.out)
+        xlpivot.refresh(info.out, sales.parent / "again.xlsx")
+    assert not [w for w in caught if "Slicer List" in str(w.message)]
+
+
+def test_a_chart_names_the_file_it_is_saved_to_and_a_bracketed_name_keeps_the_placeholder(
+    tmp_path,
+):
+    from helpers import workbook
+
+    for name, expected in (("report.xlsx", "[report.xlsx]"), ("a[1].xlsx", "[Book1.xlsx]")):
+        wb = workbook()
+        info = xlpivot.add(
+            wb["Data"],
+            target=wb["Summary"]["A3"],
+            name="P",
+            rows=["Region"],
+            values={"Revenue": "sum"},
+        )
+        xlpivot.add_chart(wb["Summary"], info, kind="column", anchor="F3")
+        xlpivot.save(wb, tmp_path / name)
+        with zipfile.ZipFile(tmp_path / name) as z:
+            assert f"<name>{expected}Summary!P</name>" in z.read("xl/charts/chart1.xml").decode()

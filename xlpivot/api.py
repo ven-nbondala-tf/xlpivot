@@ -577,6 +577,10 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
             from xlpivot.dashboard import write_cached_values
 
             write_cached_values(tmp, kpis)
+        if any(ws._charts for ws in workbook.worksheets):
+            from xlpivot.charts import name_workbook
+
+            name_workbook(tmp, os.path.basename(os.fspath(path)))
         shutil.copyfile(tmp, path)
     finally:
         os.unlink(tmp)

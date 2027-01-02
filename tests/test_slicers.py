@@ -349,3 +349,101 @@ def test_pivots_that_do_not_share_a_cache_cannot_share_a_slicer(tmp_path):
     specs[0]["pivots"] = [by_month.name, plain.name]
     with pytest.raises(xlpivot.PivotValidationError, match="must share one pivot cache"):
         write_slicers(str(path), specs)
+
+
+# ---- refresh when a slicer field gets a new item
+
+
+def _new_region(path, out):
+    """Change the Region of the first data row to a value that is not in the data yet."""
+    data = parts(path)
+    sheet = next(
+        n
+        for n, blob in data.items()
+        if n.startswith("xl/worksheets/sheet") and b"<t>Units</t>" in blob
+    )
+    data[sheet], count = re.subn(
+        rb'<c r="A2"[^>]*>.*?</c>',
+        b'<c r="A2" t="inlineStr"><is><t>South</t></is></c>',
+        data[sheet],
+        count=1,
+        flags=re.DOTALL,
+    )
+    assert count == 1
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in data.items():
+            z.writestr(n, blob)
+
+
+def _slicer_items(path, field="Region"):
+    data = parts(path)
+    name = next(
+        n
+        for n, b in data.items()
+        if n.startswith("xl/slicerCaches/") and f'sourceName="{field}"'.encode() in b
+    )
+    return re.findall(r'<i x="(\d+)"( s="1")?/>', data[name].decode())
+
+
+def test_a_new_item_is_selected_when_the_slicer_showed_everything(tmp_path):
+    wb = workbook()
+    ws, data = wb["Summary"], wb["Data"]
+    a = xlpivot.add(
+        data, target=ws["A3"], name="ByRegion", rows=["Region"], values={"Revenue": "sum"}
+    )
+    b = xlpivot.add(
+        data, target=ws["A16"], name="ByChannel", rows=["Channel"], values={"Revenue": "sum"}
+    )
+    xlpivot.add_slicer(ws, a, "Region", anchor="P3", connect=[b])
+    path = tmp_path / "all.xlsx"
+    xlpivot.save(wb, path)
+    edited = tmp_path / "edited.xlsx"
+    _new_region(path, edited)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    items = _slicer_items(out)
+    assert len(items) == 4 and all(flag for _x, flag in items)
+    for name, blob in parts(out).items():
+        if name.endswith((".xml", ".rels")):
+            xml.dom.minidom.parseString(blob)
+
+
+def test_a_new_item_is_not_selected_when_the_slicer_had_a_choice(tmp_path):
+    _, path = built(tmp_path, with_chart=False)
+    edited = tmp_path / "edited.xlsx"
+    _new_region(path, edited)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    items = _slicer_items(out)
+    assert len(items) == 4
+    assert sum(1 for _x, flag in items if flag) == 2  # East and North, as before
+    data = parts(out)
+    by_region = next(
+        b for n, b in data.items() if b'name="ByRegion"' in b and b"pivotTableDefinition" in b
+    )
+    assert by_region.decode().count(' h="1"') == 2  # West and the new South are hidden
+    assert b"South" in data["xl/pivotCache/pivotCacheDefinition1.xml"]
+
+
+def test_a_removed_item_leaves_the_slicer(tmp_path):
+    _, path = built(tmp_path, with_chart=False)
+    edited = tmp_path / "edited.xlsx"
+    data = parts(path)
+    sheet = next(
+        n for n, b in data.items() if n.startswith("xl/worksheets/sheet") and b"<t>Units</t>" in b
+    )
+    # every West row becomes East, so West is gone
+    data[sheet] = re.sub(rb"(<c r=\"A\d+\"[^>]*>)<v>(\d+)</v>", rb"\g<1><v>\g<2></v>", data[sheet])
+    data[sheet] = data[sheet].replace(b"<t>West</t>", b"<t>East</t>")
+    with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in data.items():
+            z.writestr(n, blob)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    assert len(_slicer_items(out)) == 2
