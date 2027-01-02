@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
-import html
 import io
 import math
 import os
@@ -184,7 +183,10 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
                 loaded["wb"] = _load(io.BytesIO(raw))
             return loaded["wb"]
 
-        problems = _slicer_problems(z, [part for _, part in found])
+        try:
+            problems = _slicer_problems(z, [part for _, part in found])
+        except ET.ParseError:
+            problems = []  # a part that is not XML is reported by the pivot's own check
         sources: dict[str, Any] = {}
         for sheet, part in found:
             reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
@@ -200,7 +202,7 @@ def _slicer_problems(z: _Archive, table_parts: list[str]) -> list[str]:
     """Slicer fields that a connected pivot table has no item list for.
 
     A slicer points into the items of its field in every pivot it is connected to. Without the
-    list Excel says the file has a problem and cannot open it.
+    list Excel says the file has a problem and cannot open it. Each part is parsed once.
     """
     from xlpivot.patch import extension_id  # patch imports this module
 
@@ -208,44 +210,45 @@ def _slicer_problems(z: _Archive, table_parts: list[str]) -> list[str]:
     slicers = [n for n in names if n.startswith("xl/slicerCaches/") and n.endswith(".xml")]
     if not slicers:
         return []
-    caches: dict[str, tuple[str, list[str]]] = {}
+    caches: dict[str, list[str]] = {}
     for part in (
         n for n in names if re.fullmatch(r"xl/pivotCache/pivotCacheDefinition\d+\.xml", n)
     ):
-        raw_cache = z.read(part)
-        ident = extension_id(raw_cache)
+        raw = z.read(part)
+        ident = extension_id(raw)
         if ident:
-            fields = re.findall(rb'<cacheField\b[^>]*?name="([^"]*)"', raw_cache)
-            caches[ident] = (part, [html.unescape(f.decode()) for f in fields])
-    tables: dict[str, str] = {}
+            caches[ident] = [f.get("name", "") for f in ET.fromstring(raw).iter(_M + "cacheField")]
+    # pivot name -> one flag per pivotField: does it list items?
+    tables: dict[str, list[bool]] = {}
     for part in table_parts:
-        head = z.read(part)[:2000].decode("utf-8", "replace")
-        named = re.search(r'<pivotTableDefinition\b[^>]*?\bname="([^"]*)"', head)
-        if named:
-            tables[html.unescape(named.group(1))] = part
+        root = ET.fromstring(z.read(part))
+        fields = root.find(_M + "pivotFields")
+        tables[root.get("name", "")] = [
+            f.find(_M + "items") is not None for f in (fields if fields is not None else [])
+        ]
     out: list[str] = []
     for name in slicers:
-        text = z.read(name).decode("utf-8", "replace")
-        src = re.search(r'sourceName="([^"]*)"', text)
-        cid = re.search(r'pivotCacheId="(\d+)"', text)
-        if not src or not cid or cid.group(1) not in caches:
-            continue
-        field_name = html.unescape(src.group(1))
-        labels = caches[cid.group(1)][1]
-        if field_name not in labels:
+        root = ET.fromstring(z.read(name))
+        labels = None
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] == "tabular":
+                labels = caches.get(node.get("pivotCacheId", ""))
+        field_name = root.get("sourceName", "")
+        if labels is None or field_name not in labels:
             continue  # a grouped date such as Months (Date) has its own level field
         index = labels.index(field_name)
-        for pivot in re.findall(r'<pivotTable\b[^>]*?\bname="([^"]*)"', text):
-            table = tables.get(html.unescape(pivot))
-            if table is None:
+        seen: set[str] = set()
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] != "pivotTable":
                 continue
-            table_xml = z.read(table).decode("utf-8", "replace")
-            blocks = re.findall(
-                r"<pivotField\b[^>]*?/>|<pivotField\b.*?</pivotField>", table_xml, re.DOTALL
-            )
-            if index < len(blocks) and "<items" not in blocks[index]:
+            pivot = node.get("name", "")
+            if pivot in seen or pivot not in tables:
+                continue
+            seen.add(pivot)
+            listed = tables[pivot]
+            if index < len(listed) and not listed[index]:
                 out.append(
-                    f"slicer field {field_name} has no items on pivot {html.unescape(pivot)}; "
+                    f"slicer field {field_name} has no items on pivot {pivot}; "
                     "Excel can't open this file. Run xlpivot refresh on it, or rebuild it."
                 )
     return out

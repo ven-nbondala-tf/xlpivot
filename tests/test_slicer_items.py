@@ -224,3 +224,34 @@ def test_slicers_on_grouped_dates_keep_their_items_through_a_refresh(tmp_path):
     assert xlpivot.refresh(path, out).ok
     assert item_problems(out) == []
     assert xlpivot.check(out).problems == []
+
+
+def test_a_hostile_slicer_cache_is_checked_in_bounded_time(tmp_path):
+    import time
+
+    path = slicer_file(tmp_path)
+    data = parts(path)
+    cache = next(n for n in data if n.startswith("xl/slicerCaches/"))
+    text = data[cache].decode()
+    flood = '<pivotTable tabId="2" name="ByChannel"/>' * 50000
+    data[cache] = text.replace("</pivotTables>", flood + "</pivotTables>", 1).encode()
+    hostile = tmp_path / "hostile.xlsx"
+    with zipfile.ZipFile(hostile, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in data.items():
+            z.writestr(n, blob)
+    start = time.perf_counter()
+    report = xlpivot.check(hostile)
+    assert time.perf_counter() - start < 20
+    assert report.problems == []  # the repeated name is looked at once
+
+
+def test_a_slicer_cache_that_is_not_xml_does_not_break_check(tmp_path):
+    path = slicer_file(tmp_path)
+    data = parts(path)
+    cache = next(n for n in data if n.startswith("xl/slicerCaches/"))
+    data[cache] = b"<slicerCacheDefinition"
+    broken = tmp_path / "broken.xlsx"
+    with zipfile.ZipFile(broken, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in data.items():
+            z.writestr(n, blob)
+    assert xlpivot.check(broken).problems == []
