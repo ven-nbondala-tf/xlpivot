@@ -232,6 +232,97 @@ def open_workbook(excel: Excel, path: str) -> tuple[Any, str]:
         return excel.app.Workbooks.Open(*args, *pad, XL_REPAIR_FILE), "repaired"
 
 
+XL_SUM = -4157
+TILE = re.compile(r'<c r="([A-Z]+\d+)"[^>]*><f>GETPIVOTDATA[^<]*</f><v>([^<]+)</v>')
+
+
+def _close(a: Any, b: Any) -> bool:
+    return (
+        isinstance(a, (int, float))
+        and isinstance(b, (int, float))
+        and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-6)
+    )
+
+
+def _series_total(chart: Any, k: int) -> float:
+    return float(sum(v for v in chart.SeriesCollection(k).Values if v is not None))
+
+
+def _chart_problems(wb: Any) -> list[str]:
+    """Each chart stays bound to its pivot, with a series per value field and matching totals."""
+    problems = []
+    for ws in wb.Worksheets:
+        for co in ws.ChartObjects():
+            chart = co.Chart
+            try:
+                pt = chart.PivotLayout.PivotTable
+            except pythoncom.com_error:
+                problems.append(f"{co.Name} on {ws.Name} is not tied to a pivot table")
+                continue
+            wanted = pt.DataFields.Count
+            got = chart.SeriesCollection().Count
+            if got != wanted:
+                problems.append(
+                    f"{co.Name} has {got} series for {wanted} value fields of {pt.Name}"
+                )
+                continue
+            body = pt.DataBodyRange
+            if body is None:
+                continue
+            rows = body.Rows.Count
+            for k in range(1, wanted + 1):
+                df = pt.DataFields(k)
+                if df.Function != XL_SUM or not pt.ColumnGrand:
+                    continue
+                total = body.Cells(rows, k).Value2
+                if not _close(_series_total(chart, k), total):
+                    problems.append(f"{co.Name} series {k} does not add up to {pt.Name}")
+    return problems
+
+
+def _tile_problems(wb: Any, path: str) -> list[str]:
+    """Each KPI tile reads, after the refresh, what the file stored for it."""
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("xl/worksheets/sheet1.xml").decode()
+    ws = wb.Worksheets(1)
+    problems = []
+    for cell, stored in TILE.findall(xml):
+        now = ws.Range(cell).Value2
+        if not _close(now, float(stored)):
+            problems.append(f"tile {cell} is {now} after the refresh, the file stored {stored}")
+    return problems
+
+
+def _slicer_problems(wb: Any) -> list[str]:
+    """Select one item in each slicer: every connected pivot and chart must follow."""
+    problems = []
+    for i in range(1, wb.SlicerCaches.Count + 1):
+        cache = wb.SlicerCaches(i)
+        items = cache.SlicerItems
+        if items.Count < 2:
+            continue
+        for j in range(1, items.Count + 1):
+            items(j).Selected = j == 1
+        wb.Application.CalculateUntilAsyncQueriesDone()
+        for p in range(1, cache.PivotTables.Count + 1):
+            pt = cache.PivotTables(p)
+            field = cache.SourceName
+            try:
+                shown = [it.Name for it in pt.PivotFields(field).VisibleItems]
+            except pythoncom.com_error:
+                continue  # the field is not on an axis of this pivot
+            if len(shown) > 1 or (shown and shown[0] != items(1).Name):
+                problems.append(f"{cache.Name}: {pt.Name} still shows {shown}")
+        problems += [f"{cache.Name} selected: {m}" for m in _chart_problems(wb)]
+        for j in range(1, items.Count + 1):
+            items(j).Selected = True
+    return problems
+
+
+def dashboard_problems(wb: Any, path: str) -> list[str]:
+    return _tile_problems(wb, path) + _chart_problems(wb) + _slicer_problems(wb)
+
+
 def check_one(
     excel: Excel, path: str, expected: list[dict[str, Any]] | None = None
 ) -> dict[str, Any]:
@@ -266,6 +357,8 @@ def check_one(
             problems.append(f"{hashes} numbers show as #### when the file opens")
         if expected is not None:  # also what the file stores, which a refresh-on-open hides
             problems += compare_expected(expected, after)
+        if name.startswith("dashboard__"):
+            problems += patient(lambda: dashboard_problems(wb, path))
         if problems:
             result.update(status="DIFFERENT", details="; ".join(problems[:5]))
             result["changed_cells"] = len(problems)

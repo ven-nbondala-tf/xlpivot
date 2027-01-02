@@ -13,6 +13,7 @@ Each file is named GROUP__name.xlsx. The groups are:
     legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
     cli      files made by `xlpivot build` from a CSV, an Excel and a parquet source
     report   the example report specs in examples/reports, built with build_report
+    dashboard  the example dashboards and random ones (charts, slicers, KPI tiles)
     control  two controls: a broken file and a pivot Excel builds itself (made on Windows)
 """
 
@@ -563,6 +564,23 @@ def build_stale_on_open_control(out: pathlib.Path) -> None:
     good.unlink()
 
 
+def build_dashboards(out: pathlib.Path, count: int, seed: int) -> int:
+    """The example dashboard specs and random dashboards, built with `build_report`."""
+    import audit_support
+
+    n = 0
+    folder = ROOT / "examples" / "dashboards"
+    for spec in sorted(folder.glob("*.yml")):
+        xlpivot.build_report(spec, out=out / f"dashboard__{spec.stem}.xlsx")
+        n += 1
+    with tempfile.TemporaryDirectory() as tmp:
+        made = audit_support.fuzz_dashboards(count, seed, pathlib.Path(tmp))
+        for i, path in enumerate(made["ok"]):
+            shutil.copyfile(path, out / f"dashboard__random-{seed}-{i}.xlsx")
+            n += 1
+    return n
+
+
 def write_expected(out: pathlib.Path) -> int:
     """The stored value of every cell in each pivot's range, read from the files with openpyxl.
 
@@ -621,6 +639,7 @@ def main() -> None:
         "max": build_max(out),
         "cli": build_cli(out),
         "report": build_reports(out),
+        "dashboard": build_dashboards(out, 8, seed),
     }
     build_broken_control(out)
     build_stale_control(out)
