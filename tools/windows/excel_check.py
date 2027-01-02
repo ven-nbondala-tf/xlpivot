@@ -35,6 +35,7 @@ import platform
 import re
 import subprocess
 import sys
+import time
 import threading
 import time
 import zipfile
@@ -129,9 +130,21 @@ def hash_cells(wb: Any, limit: int = 400) -> int:
                         seen += 1
                         if seen > limit:
                             break
-                        if set(str(rng.Cells(r, c).Text)) == {"#"}:  # not #DIV/0!
+                        if _text_is_hashes(rng, r, c):
                             shown += 1
     return shown
+
+
+def _text_is_hashes(rng: Any, r: int, c: int) -> bool:
+    """Whether the cell shows ``####``. Excel sometimes refuses Text for a moment, so try again."""
+    for attempt in range(5):
+        try:
+            return set(str(rng.Cells(r, c).Text)) == {"#"}  # not #DIV/0!
+        except AttributeError:
+            if attempt == 4:
+                raise
+            time.sleep(0.5)
+    return False
 
 
 def read_pivots(wb: Any) -> list[dict[str, Any]]:
