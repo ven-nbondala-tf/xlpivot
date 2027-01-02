@@ -64,20 +64,26 @@ class CheckReport:
     path: str
     pivots: list[PivotReport]
     formulas: list[str] = field(default_factory=list)  # GETPIVOTDATA cells that disagree
+    problems: list[str] = field(default_factory=list)  # slicer fields without items: no Excel
+    notes: list[str] = field(default_factory=list)  # about the file: charts or slicers lost
 
     @property
     def warnings(self) -> list[str]:
         """The notes of every pivot, each starting with the pivot's name."""
-        return [f"{p.name}: {n}" for p in self.pivots for n in p.notes]
+        return [*self.notes, *(f"{p.name}: {n}" for p in self.pivots for n in p.notes)]
 
     @property
     def ok(self) -> bool:
         """True when every pivot was checked and its stored values are current."""
-        return all(p.status == "current" for p in self.pivots) and not self.formulas
+        return (
+            all(p.status == "current" for p in self.pivots)
+            and not self.formulas
+            and not self.problems
+        )
 
     def __str__(self) -> str:
         if not self.pivots:
-            return f"{self.path}: no pivot tables found."
+            return "\n".join([f"{self.path}: no pivot tables found.", *self.notes])
         lines = [f"{self.path}: {len(self.pivots)} pivot table(s)"]
         for p in self.pivots:
             lines.append(f"- {p.name} on {p.sheet} at {p.location}, source {p.source}: {p.status}")
@@ -86,6 +92,8 @@ class CheckReport:
                 lines.append(f"    and {len(p.differences) - 10} more differences")
             lines += [f"    note: {n}" for n in p.notes]
         lines += [f"- {problem}" for problem in self.formulas]
+        lines += [f"- {problem}" for problem in self.problems]
+        lines += [f"note: {note}" for note in self.notes]
         return "\n".join(lines)
 
 
@@ -162,8 +170,9 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
             for s in ET.fromstring(z.read(wb_part)).iter(_M + "sheet")
         ]
         found = _pivot_parts(z, sheets)
+        notes = _lost_contents(z)
         if not found:
-            return CheckReport(path, [])
+            return CheckReport(path, [], notes=notes)
         raw = _without_pivots(z)
         # openpyxl spends most of its time reading pivot caches, which are not needed here.
         values = _load(io.BytesIO(raw), data_only=True)
@@ -177,13 +186,110 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
                 loaded["wb"] = _load(io.BytesIO(raw))
             return loaded["wb"]
 
+        try:
+            problems = _slicer_problems(z, [part for _, part in found])
+        except ET.ParseError:
+            problems = []  # a part that is not XML is reported by the pivot's own check
         sources: dict[str, Any] = {}
         for sheet, part in found:
             reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
     command = f"xlpivot refresh {shlex.quote(path)}"
     for item in reports:
         item.notes = [n.replace("xlpivot refresh FILE", command) for n in item.notes]
-    return CheckReport(path, reports, _check_formulas(reports, formula_sheets, stored, values))
+    return CheckReport(
+        path,
+        reports,
+        _check_formulas(reports, formula_sheets, stored, values),
+        problems,
+        notes,
+    )
+
+
+def _lost_contents(z: _Archive) -> list[str]:
+    """A note when the file has fewer charts or slicers than xlpivot saved it with.
+
+    xlpivot stores the counts in a custom document property. A plain openpyxl load and save
+    keeps the property and drops the slicers and rewrites the charts.
+    """
+    names = z.namelist()
+    if "docProps/custom.xml" not in names:
+        return []
+    try:
+        props = ET.fromstring(z.read("docProps/custom.xml"))
+    except ET.ParseError:
+        return []
+    found = None
+    for prop in props:
+        if prop.get("name") == "xlpivot-contents":
+            found = re.fullmatch(r"charts=(\d+);slicers=(\d+)", "".join(prop.itertext()).strip())
+    if not found:
+        return []
+    want_charts, want_slicers = int(found.group(1)), int(found.group(2))
+    charts = sum(1 for n in names if re.fullmatch(r"xl/charts/chart\d+\.xml", n))
+    slicers = sum(1 for n in names if re.fullmatch(r"xl/slicerCaches/slicerCache\d+\.xml", n))
+    if charts >= want_charts and slicers >= want_slicers:
+        return []
+    return [
+        f"xlpivot saved this file with {want_charts} chart(s) and {want_slicers} slicer(s), and it "
+        f"has {charts} and {slicers} now. Loading and saving a file with openpyxl drops slicers "
+        "and charts. Rebuild it with xlpivot build, or change it with xlpivot refresh."
+    ]
+
+
+def _slicer_problems(z: _Archive, table_parts: list[str]) -> list[str]:
+    """Slicer fields that a connected pivot table has no item list for.
+
+    A slicer points into the items of its field in every pivot it is connected to. Without the
+    list Excel says the file has a problem and cannot open it. Each part is parsed once.
+    """
+    from xlpivot.patch import extension_id  # patch imports this module
+
+    names = z.namelist()
+    slicers = [n for n in names if n.startswith("xl/slicerCaches/") and n.endswith(".xml")]
+    if not slicers:
+        return []
+    caches: dict[str, list[str]] = {}
+    for part in (
+        n for n in names if re.fullmatch(r"xl/pivotCache/pivotCacheDefinition\d+\.xml", n)
+    ):
+        raw = z.read(part)
+        ident = extension_id(raw)
+        if ident:
+            caches[ident] = [f.get("name", "") for f in ET.fromstring(raw).iter(_M + "cacheField")]
+    # pivot name -> one flag per pivotField: does it list items?
+    tables: dict[str, list[bool]] = {}
+    for part in table_parts:
+        root = ET.fromstring(z.read(part))
+        fields = root.find(_M + "pivotFields")
+        tables[root.get("name", "")] = [
+            f.find(_M + "items") is not None for f in (fields if fields is not None else [])
+        ]
+    out: list[str] = []
+    for name in slicers:
+        root = ET.fromstring(z.read(name))
+        labels = None
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] == "tabular":
+                labels = caches.get(node.get("pivotCacheId", ""))
+        field_name = root.get("sourceName", "")
+        if labels is None or field_name not in labels:
+            continue  # a grouped date such as Months (Date) has its own level field
+        index = labels.index(field_name)
+        seen: set[str] = set()
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] != "pivotTable":
+                continue
+            pivot = node.get("name", "")
+            if pivot in seen or pivot not in tables:
+                continue
+            seen.add(pivot)
+            listed = tables[pivot]
+            if index < len(listed) and not listed[index]:
+                out.append(
+                    f"slicer field {field_name} has no items on pivot {pivot}; "
+                    "Excel can't open this file. Run xlpivot refresh on it, or rebuild it."
+                )
+    return out
 
 
 def _check_formulas(

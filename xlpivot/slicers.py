@@ -457,7 +457,9 @@ def carry_slicer_selection(
     ``slicer_caches`` are the slicer cache parts of the file, ``old_caches`` and ``new_caches`` the
     pivot cache definitions before and after the refresh (by part name), ``tables`` the new pivot
     table definitions (by part name) and ``pivot_parts`` maps a pivot's name to its table part.
-    Items are matched by value. An item that stays keeps its selection. An item that is new is
+    Every connected pivot gets a full item list for the field, on an axis or not, because a slicer
+    points into it and Excel cannot open the file without it. Items are matched by value. An item
+    that stays keeps its selection. An item that is new is
     selected when every item was selected before, and not selected otherwise, as Excel does after
     a refresh. An item that is gone is dropped. Returns the parts that changed: the slicer caches
     and the pivot tables whose field items were rewritten.
@@ -475,8 +477,6 @@ def carry_slicer_selection(
             continue
         index, old_labels = _cache_field(old_caches[part].decode(), field)
         index, new_labels = _cache_field(new_caches[part].decode(), field)
-        if old_labels == new_labels:
-            continue
         chosen = {
             old_labels[int(_attr(tag, "x") or 0)]
             for tag in re.findall(r"<i\b[^>]*>", text)

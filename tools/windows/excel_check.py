@@ -274,6 +274,17 @@ def _chart_problems(wb: Any) -> list[str]:
                 problems.append(f"{co.Name} on {ws.Name} is not tied to a pivot table")
                 continue
             wanted = pt.DataFields.Count
+            try:  # several value fields add a "Values" field to the columns
+                values_name = pt.DataPivotField.Name
+            except pythoncom.com_error:
+                values_name = None
+            has_columns = any(
+                pt.ColumnFields(i).Name != values_name for i in range(1, pt.ColumnFields.Count + 1)
+            )
+            if has_columns and pt.DataBodyRange is not None:
+                # one series for each column item of each value field
+                grand = wanted if pt.ColumnGrand else 0
+                wanted = max(pt.DataBodyRange.Columns.Count - grand, 1)
             got = chart.SeriesCollection().Count
             if got != wanted:
                 problems.append(
@@ -284,7 +295,7 @@ def _chart_problems(wb: Any) -> list[str]:
             if body is None:
                 continue
             rows = body.Rows.Count
-            for k in range(1, wanted + 1):
+            for k in range(1, 1 if has_columns else wanted + 1):
                 df = pt.DataFields(k)
                 if df.Function != XL_SUM or not pt.ColumnGrand:
                     continue
@@ -375,10 +386,16 @@ def check_one(
             problems.append(f"{hashes} numbers show as #### when the file opens")
         if expected is not None:  # also what the file stores, which a refresh-on-open hides
             problems += compare_expected(expected, after)
-        if name.startswith("dashboard__"):
+        if name.startswith(("dashboard__", "chartslicer__")):
             for key in STATS:
                 STATS[key] = 0
-            problems += patient(lambda: dashboard_problems(wb, path))
+            problems += patient(
+                lambda: (
+                    dashboard_problems(wb, path)
+                    if name.startswith("dashboard__")
+                    else _chart_problems(wb) + _slicer_problems(wb)
+                )
+            )
             result["dashboard_checks"] = dict(STATS)
         if problems:
             result.update(status="DIFFERENT", details="; ".join(problems[:5]))

@@ -2,8 +2,10 @@
 
 import csv
 import datetime
+import pathlib
 import re
 import time
+import warnings
 import zipfile
 
 import openpyxl
@@ -159,7 +161,7 @@ def test_errors_name_their_place_in_the_spec(sales, change, text):
         build(sales.parent, spec(**change))
 
 
-def test_charts_on_one_source_must_group_dates_the_same_way(sales):
+def test_charts_with_different_date_groupings_share_one_cache(sales):
     data = spec()
     data["dashboard"]["charts"].append(
         {
@@ -170,7 +172,41 @@ def test_charts_on_one_source_must_group_dates_the_same_way(sales):
             "values": "Revenue:sum",
         }
     )
-    with pytest.raises(xlpivot.ReportSpecError, match="group dates the same way"):
+    data["dashboard"]["slicers"] = ["Region", "Months (Date)", "Years (Date)"]
+    info = build(sales.parent, data)
+    assert xlpivot.check(info.out).ok
+    with zipfile.ZipFile(info.out) as z:
+        caches = [
+            n
+            for n in z.namelist()
+            if re.fullmatch(r"xl/pivotCache/pivotCacheDefinition\d+\.xml", n)
+        ]
+        assert len(caches) == 1  # every pivot of the source reads one cache
+        text = z.read(caches[0]).decode()
+        assert "Years (Date)" in text and "Months (Date)" in text
+        tables = {
+            n: z.read(n).decode()
+            for n in z.namelist()
+            if re.fullmatch(r"xl/pivotTables/pivotTable\d+\.xml", n)
+        }
+    chart2 = next(t for t in tables.values() if 'name="Chart2"' in t)
+    chart3 = next(t for t in tables.values() if 'name="Chart3"' in t)
+    assert chart2.count('axis="axisRow"') == 1 and chart3.count('axis="axisRow"') == 1
+    assert xlpivot.refresh(info.out, pathlib.Path(info.out).with_name("again.xlsx")).ok
+
+
+def test_two_date_fields_on_one_source_are_refused(sales):
+    data = spec()
+    data["dashboard"]["charts"].append(
+        {
+            "title": "Other",
+            "type": "column",
+            "rows": "Other",
+            "group_dates": {"Other": ["years"]},
+            "values": "Revenue:sum",
+        }
+    )
+    with pytest.raises(xlpivot.ReportSpecError):
         build(sales.parent, data)
 
 
@@ -511,3 +547,113 @@ def test_a_chart_names_the_file_it_is_saved_to_and_a_bracketed_name_keeps_the_pl
         xlpivot.save(wb, tmp_path / name)
         with zipfile.ZipFile(tmp_path / name) as z:
             assert f"<name>{expected}Summary!P</name>" in z.read("xl/charts/chart1.xml").decode()
+
+
+def test_a_kpi_tile_can_choose_or_hide_items(sales):
+    data = spec()
+    data["dashboard"]["slicers"] = ["Channel"]
+    data["dashboard"]["kpis"] = [
+        {"label": "All", "value": "Revenue:sum:currency"},
+        {"label": "East", "value": "Revenue:sum:currency", "filter_values": {"Region": ["East"]}},
+        {"label": "No West", "value": "Revenue:sum:currency", "hide_items": {"Region": ["West"]}},
+        {"label": "Units", "value": "Units:sum:number"},
+    ]
+    info = build(sales.parent, data)
+    assert xlpivot.check(info.out).ok
+    wb = openpyxl.load_workbook(info.out, data_only=True)
+    cached = {}
+    for row in wb["Dashboard"].iter_rows():
+        for cell in row:
+            if isinstance(cell.value, str) and cell.value in ("All", "East", "No West", "Units"):
+                cached[cell.value] = wb["Dashboard"].cell(cell.row + 1, cell.column).value
+    rows = list(csv.DictReader(open(sales)))
+    total = sum(int(r["Revenue"]) for r in rows)
+    east = sum(int(r["Revenue"]) for r in rows if r["Region"] == "East")
+    west = sum(int(r["Revenue"]) for r in rows if r["Region"] == "West")
+    assert cached["All"] == total and cached["East"] == east and cached["No West"] == total - west
+    assert xlpivot.refresh(info.out, pathlib.Path(info.out).with_name("again.xlsx")).ok
+
+
+def test_a_kpi_tile_cannot_filter_a_field_a_slicer_controls(sales):
+    data = spec()
+    data["dashboard"]["kpis"] = [
+        {"label": "East", "value": "Revenue:sum", "filter_values": {"Region": ["East"]}}
+    ]
+    with pytest.raises(xlpivot.ReportSpecError, match="also a slicer"):
+        build(sales.parent, data)
+
+
+def test_check_warns_when_an_openpyxl_resave_dropped_the_slicers_and_charts(sales, tmp_path):
+    info = build(sales.parent, spec())
+    assert xlpivot.check(info.out).warnings == []
+    refreshed = pathlib.Path(info.out).with_name("refreshed.xlsx")
+    xlpivot.refresh(info.out, refreshed)
+    assert xlpivot.check(refreshed).warnings == []  # refresh keeps them, and the note
+    resaved = tmp_path / "resaved.xlsx"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        wb = openpyxl.load_workbook(info.out)
+        wb.save(resaved)
+    report = xlpivot.check(resaved)
+    assert any("slicer" in w and "openpyxl" in w for w in report.warnings)
+    assert "note:" in str(report)
+
+
+def test_a_file_without_charts_or_slicers_has_no_contents_property(tmp_path):
+    from helpers import workbook
+
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    path = tmp_path / "plain.xlsx"
+    xlpivot.save(wb, path)
+    with zipfile.ZipFile(path) as z:
+        assert "docProps/custom.xml" not in z.namelist() or b"xlpivot-contents" not in z.read(
+            "docProps/custom.xml"
+        )
+    assert xlpivot.check(path).warnings == []
+
+
+def test_refresh_keeps_the_levels_a_chart_shows_when_the_cache_has_more(sales, tmp_path):
+    data = spec()
+    data["dashboard"]["charts"].append(
+        {
+            "title": "By year",
+            "type": "column",
+            "rows": "Date",
+            "group_dates": {"Date": ["years"]},
+            "values": "Revenue:sum",
+        }
+    )
+    info = build(sales.parent, data)
+    with zipfile.ZipFile(info.out) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    sheet = next(
+        n for n, b in parts.items() if n.startswith("xl/worksheets/") and b"<tableParts" in b
+    )
+    parts[sheet], done = re.subn(
+        rb'<c r="B2"[^>]*?(?:/>|>.*?</c>)',
+        b'<c r="B2" t="inlineStr"><is><t>South</t></is></c>',
+        parts[sheet],
+        count=1,
+        flags=re.DOTALL,
+    )
+    assert done == 1
+    edited = tmp_path / "edited.xlsx"
+    with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in parts.items():
+            z.writestr(n, blob)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    with zipfile.ZipFile(out) as z:
+        tables = [
+            z.read(n).decode()
+            for n in z.namelist()
+            if re.fullmatch(r"xl/pivotTables/pivotTable\d+\.xml", n)
+        ]
+    for name in ("Chart2", "Chart3"):
+        table = next(t for t in tables if f'name="{name}"' in t)
+        assert table.count('axis="axisRow"') == 1
