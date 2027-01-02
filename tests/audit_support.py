@@ -17,6 +17,7 @@ import os
 import random
 import traceback
 import warnings
+import zipfile
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -187,6 +188,8 @@ def fuzz(n: int, seed: int, folder: Path, *, formats: bool = True) -> dict[str, 
         path = folder / f"f{seed}_{k}.xlsx"
         try:
             info = xlpivot.add(d, target=s[target], **kw)
+            if k % 3 == 0:  # parts refresh must leave alone: a chart, formatting and a formula
+                _extras(wb, d, s)
             wb.save(path)
             if info.name != kw["name"] or [p.name for p in xlpivot.check(path).pivots] != [
                 kw["name"]
@@ -320,6 +323,54 @@ def _check_several(
     return None
 
 
+def _extras(wb: Any, data: Any, pivot_sheet: Any) -> None:
+    from openpyxl.chart import BarChart, Reference
+    from openpyxl.formatting.rule import CellIsRule
+    from openpyxl.styles import PatternFill
+
+    chart = BarChart()
+    chart.add_data(Reference(data, min_col=5, min_row=1, max_row=6), titles_from_data=True)
+    data.add_chart(chart, "N2")
+    data["Z1"] = "=1+1"
+    pivot_sheet.conditional_formatting.add(
+        "AX1:AX9",
+        CellIsRule(
+            operator="greaterThan", formula=["1"], fill=PatternFill("solid", bgColor="FFC7CE")
+        ),
+    )
+
+
+def _only_pivot_parts_changed(before: Path, after: Path) -> str | None:
+    """None when refresh left every part but the pivot parts and the pivot sheet as it was."""
+    with zipfile.ZipFile(before) as a, zipfile.ZipFile(after) as b:
+        if a.namelist() != b.namelist():
+            return "the parts of the file changed"
+        names = a.namelist()
+        sheet = next(
+            (
+                n
+                for n in names
+                if n.startswith("xl/worksheets/sheet")
+                and b"pivotTable"
+                in (
+                    a.read(n.replace("worksheets/", "worksheets/_rels/") + ".rels")
+                    if n.replace("worksheets/", "worksheets/_rels/") + ".rels" in names
+                    else b""
+                )
+            ),
+            None,
+        )
+        for n in names:
+            if (
+                n.startswith(("xl/pivotTables/pivotTable", "xl/pivotCache/pivotCache"))
+                or n == sheet
+            ):
+                continue
+            if a.read(n) != b.read(n):
+                return f"{n} changed"
+    return None
+
+
 def _grid(path: Path) -> list[list[Any]]:
     return [[c.value for c in r] for r in openpyxl.load_workbook(path)["S"].iter_rows()]
 
@@ -336,6 +387,9 @@ def _after_build(path: Path, kw: dict[str, Any]) -> dict[str, str] | None:
             return {"stage": "refresh-unchanged", "err": str(r)[:400]}
         if before != _grid(copy):
             return {"stage": "refresh-changed-cells", "err": "grid differs"}
+        other = _only_pivot_parts_changed(path, copy)
+        if other:
+            return {"stage": "refresh-other-parts", "err": other}
         resaved = path.with_name(path.stem + "-o.xlsx")
         openpyxl.load_workbook(path).save(resaved)
         if "stale" in [p.status for p in xlpivot.check(resaved).pivots]:

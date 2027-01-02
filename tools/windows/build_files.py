@@ -8,6 +8,7 @@ Each file is named GROUP__name.xlsx. The groups are:
     grid     the 18 layout grids Excel refreshed (tests/golden/layouts)
     dates    grouped dates, values on rows and show values as cases, built as their tests build them
     random   random audit pivots, built with a seed that is printed
+    refreshed  files `xlpivot.refresh` wrote after the source changed (charts and formulas kept)
     caches   several pivots on one data sheet with different date grouping (one cache each)
     legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
     cli      files made by `xlpivot build` from a CSV, an Excel and a parquet source
@@ -170,6 +171,26 @@ def build_caches(out: pathlib.Path, count: int, seed: int) -> int:
         for f in files:
             shutil.copy(f, out / f"caches__{f.stem}.xlsx")
             made += 1
+    return made
+
+
+def build_refreshed(out: pathlib.Path, count: int, seed: int) -> int:
+    """Files written by `refresh`: Excel must refresh them to the numbers they already hold."""
+    import audit_support as a
+
+    made = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        a.fuzz(count * 3, seed + 1, pathlib.Path(tmp))
+        for f in sorted(pathlib.Path(tmp).glob("*-r.xlsx"))[:count]:
+            shutil.copy(f, out / f"refreshed__{f.stem}.xlsx")
+            made += 1
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_refresh_excel_built as eb
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = eb.edited(pathlib.Path(tmp))
+        xlpivot.refresh(path, out / "refreshed__excel-built-chart-cf.xlsx")
+        made += 1
     return made
 
 
@@ -593,6 +614,7 @@ def main() -> None:
         "cases": build_cases(out),
         "random": build_random(out, args.random, seed),
         "caches": build_caches(out, 12, seed),
+        "refreshed": build_refreshed(out, 20, seed),
         "legacy": build_legacy(out),
         "max": build_max(out),
         "cli": build_cli(out),

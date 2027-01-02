@@ -117,26 +117,28 @@ def renumber_formats(xml: bytes, new_codes: dict[int, str], old_codes: dict[int,
 
 # ---------------------------------------------------------------- pivot charts
 
-_CHART_FORMATS = re.compile(rb"<chartFormats\b.*?</chartFormats>", re.S)
-
 
 def chart_formats(table_xml: bytes) -> bytes | None:
     """The chartFormats element of a pivot table definition, as it is written, or None."""
-    found = _CHART_FORMATS.search(table_xml)
-    return found.group(0) if found else None
+    start = table_xml.find(b"<chartFormats")
+    if start < 0:
+        return None
+    end = table_xml.find(b"</chartFormats>", start)
+    return None if end < 0 else table_xml[start : end + len(b"</chartFormats>")]
 
 
-def _field_items(table_xml: bytes, index: int) -> list[tuple[str, str]]:
-    root = ET.fromstring(table_xml)
-    fields = root.find(_M + "pivotFields")
-    if fields is None or index >= len(fields):
-        return []
-    items = fields[index].find(_M + "items")
-    return (
-        []
-        if items is None
-        else [(i.get("x", ""), "default" if i.get("t") == "default" else "") for i in items]
-    )
+def _items_by_field(table_xml: bytes) -> list[list[tuple[str, str]]]:
+    """The items of every pivot field of a table definition, as (index, "default" or "")."""
+    fields = ET.fromstring(table_xml).find(_M + "pivotFields")
+    out: list[list[tuple[str, str]]] = []
+    for field in fields if fields is not None else []:
+        items = field.find(_M + "items")
+        out.append(
+            []
+            if items is None
+            else [(i.get("x", ""), "default" if i.get("t") == "default" else "") for i in items]
+        )
+    return out
 
 
 def _field_names(cache_xml: bytes) -> list[str]:
@@ -154,21 +156,28 @@ def carry_chart_formats(
     formats = chart_formats(old_table)
     if formats is None:
         return new_table
-    if _field_names(old_cache) != _field_names(new_cache):
+    names = _field_names(old_cache)
+    if names != _field_names(new_cache):
         return None
-    named = {
-        int(n.get("field", "0"))
-        for n in ET.fromstring(formats).iter()
-        if n.tag.rsplit("}", 1)[-1] == "reference" and n.get("field") != "4294967294" and len(n)
-    }
-    for index in named:
-        if _field_items(old_table, index) != _field_items(new_table, index):
-            return None
-        names = _field_names(new_cache)
-        if index < len(names) and shared_items(old_cache).get(names[index]) != shared_items(
-            new_cache
-        ).get(names[index]):
-            return None
+    named: set[int] = set()
+    for node in ET.fromstring(formats).iter():
+        if node.tag.rsplit("}", 1)[-1] != "reference" or not len(node):
+            continue
+        if node.get("field") == "4294967294":  # the values
+            continue
+        index = int(node.get("field", "-1"))
+        if not 0 <= index < len(names):
+            return None  # a reference to a field the cache does not have
+        named.add(index)
+    if named:
+        old_items, new_items = _items_by_field(old_table), _items_by_field(new_table)
+        old_shared, new_shared = shared_items(old_cache), shared_items(new_cache)
+        for index in named:
+            same = index < len(old_items) and index < len(new_items)
+            if not same or old_items[index] != new_items[index]:
+                return None
+            if old_shared.get(names[index]) != new_shared.get(names[index]):
+                return None
     marker = new_table.find(b"<pivotTableStyleInfo")
     if marker < 0:
         marker = new_table.rindex(b"</pivotTableDefinition>")

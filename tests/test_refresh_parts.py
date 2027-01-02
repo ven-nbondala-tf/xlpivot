@@ -370,3 +370,25 @@ def test_a_formula_without_a_saved_result_under_the_pivot_stops_the_refresh(tmp_
     assert "a value or a formula" in " ".join(report.pivots[0].notes)
     assert "formula" in " ".join(report.pivots[0].notes)
     assert parts(out) == before
+
+
+def test_chart_format_helpers_are_bounded_on_bad_input():
+    from xlpivot import patch
+
+    many = "".join(
+        f'<reference field="{i}" count="1"><x v="0"/></reference>' for i in range(5000, 5300)
+    )
+    table = (
+        '<pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f"<chartFormats><chartFormat><pivotArea><references>{many}</references></pivotArea>"
+        '</chartFormat></chartFormats><pivotTableStyleInfo name="x"/></pivotTableDefinition>'
+    ).encode()
+    cache = (
+        b'<pivotCacheDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        b'<cacheFields count="1"><cacheField name="A"/></cacheFields></pivotCacheDefinition>'
+    )
+    # fields the cache does not have: the formats do not fit, and nothing loops over them
+    assert patch.carry_chart_formats(table, table, cache, cache) is None
+    # an opener without a closer is not an element
+    assert patch.chart_formats(b"<a>" + b"<chartFormats " * 20000) is None
+    assert patch.chart_formats(b"<a/>") is None
