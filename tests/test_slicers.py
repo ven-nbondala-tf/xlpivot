@@ -171,3 +171,67 @@ def test_pivots_on_different_sources_cannot_share_a_slicer(tmp_path):
         xlpivot.add_slicer(
             ws, a, "Region", connect=[type(a)(name="Missing", sheet="Summary", location="A1:A2")]
         )
+
+
+def dated_book():
+    import datetime
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    ws = wb.create_sheet("Summary")
+    data.append(["Date", "Region", "Revenue"])
+    for i in range(12):
+        day = datetime.date(2026, 1 + i % 6, 5 + i)
+        data.append([day, ["East", "West", "North"][i % 3], 100 + i * 10])
+    by_month = xlpivot.add(
+        data,
+        target=ws["A3"],
+        name="ByMonth",
+        rows=["Date"],
+        group_dates={"Date": ["months"]},
+        values={"Revenue": "sum"},
+    )
+    by_region = xlpivot.add(
+        data,
+        target=ws["D3"],
+        name="ByRegion",
+        rows=["Region"],
+        columns=["Date"],
+        group_dates={"Date": ["months"]},
+        values={"Revenue": "sum"},
+    )
+    return wb, ws, by_month, by_region
+
+
+def test_a_slicer_on_a_date_grouped_by_months_and_one_on_a_field_off_the_axis(tmp_path):
+    wb, ws, by_month, by_region = dated_book()
+    xlpivot.add_slicer(ws, by_month, "Months (Date)", anchor="P3", connect=[by_region])
+    xlpivot.add_slicer(ws, by_month, "Region", anchor="P18", connect=[by_region])
+    path = tmp_path / "d.xlsx"
+    xlpivot.save(wb, path)
+    report = xlpivot.check(path)
+    assert report.ok, str(report)
+    data = parts(path)
+    months = data["xl/slicerCaches/slicerCache1.xml"].decode()
+    assert 'sourceName="Months (Date)"' in months and 'name="Slicer_Months__Date"' in months
+    assert months.count(' s="1"') == 14  # the twelve months and the two end items
+    region = data["xl/slicerCaches/slicerCache2.xml"].decode()
+    # items are listed as Excel lists them: sorted, East, North, West
+    assert re.findall(r'<i x="(\d)"', region) == ["0", "2", "1"]
+
+
+def test_a_date_slicer_survives_refresh(tmp_path):
+    wb, ws, by_month, by_region = dated_book()
+    xlpivot.add_slicer(ws, by_month, "Months (Date)", anchor="P3", connect=[by_region])
+    path = tmp_path / "d.xlsx"
+    xlpivot.save(wb, path)
+    out = tmp_path / "r.xlsx"
+    report = xlpivot.refresh(path, out)
+    assert report.ok, str(report)
+    assert (
+        parts(path)["xl/slicerCaches/slicerCache1.xml"]
+        == parts(out)["xl/slicerCaches/slicerCache1.xml"]
+    )

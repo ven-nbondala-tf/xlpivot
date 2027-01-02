@@ -19,6 +19,7 @@ from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
 from xlpivot.api import PivotInfo
+from xlpivot.compute import sort_key
 from xlpivot.errors import PivotValidationError
 
 _NS_SLICER = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"
@@ -116,7 +117,10 @@ def add_slicer(
         )
     # a slicer reads the items of its field from the cache, so the field is written with shared
     # items, like a field on an axis
-    pivots[info.name].cache.axis_fields.setdefault(field, None)
+    source = pivots[info.name].cache.source
+    levels = set(source.group.names()) if source.group else set()
+    if field not in levels:  # a grouped date field carries its own items
+        pivots[info.name].cache.axis_fields.setdefault(field, None)
     if width <= 0 or height <= 0:
         raise PivotValidationError("A slicer needs a width and a height above zero.")
     try:
@@ -194,7 +198,16 @@ def _field_blocks(xml: str) -> list[re.Match[str]]:
     return list(re.finditer(r"<pivotField(?=[\s/>])[^>]*?(?:/>|>.*?</pivotField>)", xml, re.DOTALL))
 
 
-def _cache_field(cache_xml: str, name: str) -> tuple[int, list[str]]:
+def _typed(tag: str, text: str) -> Any:
+    if tag == "n":
+        try:
+            return float(text)
+        except ValueError:
+            return text
+    return text
+
+
+def _cache_field(cache_xml: str, name: str) -> tuple[int, list[Any]]:
     """Index of the cache field ``name`` and the labels of its items."""
     blocks = re.findall(r"<cacheField\b.*?</cacheField>", cache_xml, re.DOTALL)
     for i, block in enumerate(blocks):
@@ -203,7 +216,8 @@ def _cache_field(cache_xml: str, name: str) -> tuple[int, list[str]]:
             shared = re.search(r"<sharedItems\b.*?</sharedItems>", block, re.DOTALL)
             found = group or shared
             source = found.group(0) if found else ""
-            return i, [html.unescape(v) for v in re.findall(r'<[a-z]\s+v="([^"]*)"', source)]
+            found_items = re.findall(r'<([a-z])\s+v="([^"]*)"', source)
+            return i, [_typed(tag, html.unescape(v)) for tag, v in found_items]
     raise PivotValidationError(f"{name!r} is not a field of the pivot cache.")
 
 
@@ -231,11 +245,12 @@ def _cache_id(cache_xml: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def _items(block: str, count: int) -> list[tuple[int, bool]]:
+def _items(block: str, values: list[Any]) -> list[tuple[int, bool]]:
     """The items of a pivot field as (shared index, hidden), without the default subtotal."""
     found = re.findall(r"<item\b[^>]*>", block)
     if not found:
-        return [(i, False) for i in range(count)]
+        order = sorted(range(len(values)), key=lambda j: sort_key(values[j]))
+        return [(i, False) for i in order]
     out = []
     for tag in found:
         if _attr(tag, "t") == "default":
@@ -322,7 +337,7 @@ def write_slicers(path: str, specs: list[dict[str, Any]]) -> None:
             if field_index >= len(blocks):
                 raise PivotValidationError(f"Pivot {n!r} has no field {spec['field']!r}.")
             m = blocks[field_index]
-            items = _items(m.group(0), len(labels))
+            items = _items(m.group(0), labels)
             shown = sum(not h for _x, h in items)
             multiple = 1 < shown < len(items)
             block = _rebuild_field(m.group(0), items, multiple)
