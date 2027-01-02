@@ -380,6 +380,9 @@ def add_chart(
         chart.y_axis.delete = False
         chart.x_axis.axPos, chart.y_axis.axPos = ("l", "b") if kind == "bar" else ("b", "l")
         chart.x_axis.tickLblPos = chart.y_axis.tickLblPos = "nextTo"
+        for ser in series:  # Excel fills a negative bar white unless this is switched off
+            if hasattr(ser, "invertIfNegative"):
+                ser.invertIfNegative = False
         if gridlines:
             chart.y_axis.majorGridlines.spPr = GraphicalProperties(
                 ln=LineProperties(solidFill="D9D9D9")
@@ -411,6 +414,15 @@ def add_chart(
             numbers = [v for v in shown if isinstance(v, (int, float))]
             if numbers and min(numbers) >= 0:
                 y_min = 0
+        negative = any(
+            isinstance(v, (int, float)) and v < 0
+            for refs in info.value_fields.values()
+            for ref in refs
+            for c0, r0 in [range_boundaries(ref)[:2]]
+            for v in (source.cell(r0 + i, c0).value for i in range(items))
+        )
+        if negative and kind in ("column", "bar", "line"):
+            chart.x_axis.tickLblPos = "low"  # category names stay at the edge, off the bars
         chart.y_axis.scaling.min, chart.y_axis.scaling.max = y_min, y_max
         if x_title:
             chart.x_axis.title = x_title
@@ -435,6 +447,7 @@ def add_chart(
         chart.legend = None
     else:
         chart.legend.position = _LEGEND.get(legend, "r") if isinstance(legend, str) else "r"
+        chart.legend.overlay = False  # never drawn over the plot or the axis labels
         if font_size:
             chart.legend.txPr = _text(font_size)
     chart.pivotSource = PivotSource(name=f"[Book1.xlsx]{info.sheet}!{info.name}", fmtId=0)

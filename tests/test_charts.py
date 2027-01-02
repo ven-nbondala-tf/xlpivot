@@ -208,3 +208,28 @@ def test_bars_start_at_zero_unless_a_value_is_negative_or_the_caller_says_otherw
     assert '<min val="100"/>' in xml
     xml, _ = options_book(tmp_path, kind="line", pivot="one")
     assert "<min " not in xml
+
+
+def test_the_legend_never_overlays_the_plot(tmp_path):
+    wb, ws, _, two, _ = built(tmp_path)
+    xlpivot.add_chart(ws, two, kind="column", anchor="H3", legend="bottom", x_title="Region")
+    path = tmp_path / "c.xlsx"
+    xlpivot.save(wb, path)
+    legend = re.search(r"<legend>.*?</legend>", chart_xml(path), re.DOTALL)
+    assert legend and '<overlay val="0"/>' in legend.group(0)
+
+
+def test_negative_bars_keep_their_fill_and_the_names_stay_at_the_edge(tmp_path):
+    wb = workbook()
+    ws, data = wb["Summary"], wb["Data"]
+    for row in range(2, 6):  # every other row a loss
+        data.cell(row, 5).value = -abs(data.cell(row, 5).value or 10) if row % 2 else 50
+    pivot = xlpivot.add(
+        data, target=ws["A3"], name="Loss", rows=["Region"], values={"Revenue": "sum"}
+    )
+    xlpivot.add_chart(ws, pivot, kind="bar", anchor="H3")
+    path = tmp_path / "c.xlsx"
+    xlpivot.save(wb, path)
+    xml = chart_xml(path)
+    assert '<invertIfNegative val="0"/>' in xml
+    assert '<tickLblPos val="low"/>' in xml

@@ -163,3 +163,32 @@ def test_a_new_item_in_a_slicer_field_joins_the_slicer_and_every_pivot_on_the_ca
     assert len(items) == 4 and all(items), "every item was selected, so the new one is too"
     changed = {n for n in before if before[n] != after.get(n)}
     assert not any(n.startswith(("xl/charts/", "xl/drawings/")) for n in changed)
+
+
+GENIE = pathlib.Path(__file__).parent / "golden" / "refresh" / "genie-finance-report.xlsx"
+
+
+def test_sheets_of_pivots_on_other_sources_stay_byte_for_byte(tmp_path):
+    """A finance report made by Genie Code: one amount of GL Monthly changes.
+
+    The pivots on GL Monthly are refreshed. The sheets of the pivots on the other two sources hold
+    the same cells as before, so they must not be rewritten, not even in equivalent XML.
+    """
+    data = parts(GENIE)
+    sheet = data["xl/worksheets/sheet6.xml"].decode()
+    old = '<c r="G5" t="n"><v>34546.5</v></c>'
+    assert old in sheet
+    data["xl/worksheets/sheet6.xml"] = sheet.replace(old, old.replace("34546.5", "35781")).encode()
+    edited_path = tmp_path / "edited.xlsx"
+    with zipfile.ZipFile(edited_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, blob in data.items():
+            z.writestr(name, blob)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited_path, out)
+    assert report.ok, str(report)
+    after = parts(out)
+    changed = {n for n in data if data[n] != after.get(n)}
+    assert "xl/worksheets/sheet1.xml" not in changed  # P&L by month, another source
+    assert "xl/worksheets/sheet3.xml" not in changed  # Variance, another source
+    assert {"xl/worksheets/sheet2.xml", "xl/worksheets/sheet4.xml"} <= changed
+    assert xlpivot.check(out).ok

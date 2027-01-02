@@ -208,6 +208,25 @@ def _typed(tag: str, text: str) -> Any:
     return text
 
 
+def _slicer_item(x: int, hidden: bool, no_data: bool) -> str:
+    """One ``<i>`` of a slicer cache: selected unless hidden, and marked when it has no data."""
+    return f'<i x="{x}"' + ("" if hidden else ' s="1"') + (' nd="1"' if no_data else "") + "/>"
+
+
+def _no_data(labels: list[Any]) -> set[int]:
+    """Indexes of the ``<date`` and ``>date`` items that Excel adds around a grouped date.
+
+    They hold no records unless the data goes outside the range, so the slicer marks them as
+    having no data and does not list them.
+    """
+    last = len(labels) - 1
+    return {
+        i
+        for i in (0, last)
+        if last > 0 and isinstance(labels[i], str) and labels[i][:1] in ("<", ">")
+    }
+
+
 def _cache_field(cache_xml: str, name: str) -> tuple[int, list[Any]]:
     """Index of the cache field ``name`` and the labels of its items."""
     blocks = re.findall(r"<cacheField\b.*?</cacheField>", cache_xml, re.DOTALL)
@@ -366,13 +385,15 @@ def write_slicers(path: str, specs: list[dict[str, Any]]) -> None:
             f'<pivotTable tabId="{sheet_ids[pivot_sheet[n]]}" name="{html.escape(n)}"/>'
             for n in names
         )
-        chosen_flag = ' s="1"'
-        rows = "".join(f'<i x="{x}"{"" if h else chosen_flag}/>' for x, h in hidden_state)
+        empty = _no_data(labels)
+        rows = "".join(_slicer_item(x, h, x in empty) for x, h in hidden_state)
+        missing = ' showMissing="0"' if empty else ""
         cache_body = (
             f'{_HEADER}<slicerCacheDefinition xmlns="{_NS_SLICER}" {_ROOT_EXTRA} '
             f'name="{cache_name}" xr10:uid="{_uid("cache", str(index), spec["field"])}" '
             f'sourceName="{html.escape(spec["field"])}"><pivotTables>{tables}</pivotTables>'
-            f'<data><tabular pivotCacheId="{number}"><items count="{len(hidden_state)}">{rows}'
+            f'<data><tabular pivotCacheId="{number}"{missing}>'
+            f'<items count="{len(hidden_state)}">{rows}'
             "</items></tabular></data></slicerCacheDefinition>"
         )
         part = f"xl/slicerCaches/slicerCache{index}.xml"
@@ -478,8 +499,8 @@ def carry_slicer_selection(
             block = _rebuild_field(m.group(0), items, 1 < shown < len(items))
             changed[table] = (xml[: m.start()] + block + xml[m.end() :]).encode()
             first = first or items
-        flag = ' s="1"'
-        rows = "".join(f'<i x="{x}"{"" if h else flag}/>' for x, h in first)
+        empty = _no_data(new_labels)
+        rows = "".join(_slicer_item(x, h, x in empty) for x, h in first)
         replacement = f'<items count="{len(first)}">{rows}</items>'
         start = text.index("<items")
         text = text[:start] + replacement + text[text.index("</items>", start) + len("</items>") :]

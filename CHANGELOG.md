@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.2 - 2027-01-02
+
+Fixed
+
+- Chart legends are written as not overlaying the plot, so a legend at the bottom no longer covers the axis labels or the axis title in Excel.
+- A bar or column chart with negative values keeps its fill (Excel painted negative bars white) and draws the category names at the edge of the chart, away from the bars and their labels.
+- A slicer on a grouped date no longer lists the `<date` and `>date` items Excel adds around the range. They are marked as having no data and the slicer hides items with no data.
+- `refresh` leaves the sheet of a pivot as it was when the pivot's cells did not change, also when numbers differ only by rounding or are stored as an integer or a float. A Genie Code finance report is a test: changing one amount of one source no longer rewrites the sheets of pivots on the other sources.
+- The example dashboards are rebuilt with these fixes.
+
 ## 0.18.1 - 2027-01-01
 
 Fixed
