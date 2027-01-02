@@ -360,10 +360,6 @@ FORMATTING = {
         '<pivotAreas count="1"><pivotArea type="all"/></pivotAreas>'
         "</conditionalFormat></conditionalFormats>"
     ),
-    "chartFormats": (
-        '<chartFormats count="1"><chartFormat chart="0" format="0">'
-        '<pivotArea type="all"/></chartFormat></chartFormats>'
-    ),
 }
 
 
@@ -457,3 +453,48 @@ def test_check_note_uses_it_for_one_row_and_them_for_more(tmp_path):
     two = build(tmp_path, name="two.xlsx")
     grow(two)
     assert " ".join(xlpivot.check(two).pivots[0].notes).endswith("include them.")
+
+
+CHART_FORMAT = (
+    '<chartFormats count="1"><chartFormat chart="0" format="0" series="1">'
+    '<pivotArea type="data" outline="0" fieldPosition="0"><references count="2">'
+    '<reference field="4294967294" count="1" selected="0"><x v="0"/></reference>'
+    '<reference field="1" count="1" selected="0"><x v="0"/></reference>'
+    "</references></pivotArea></chartFormat></chartFormats>"
+)
+
+
+def with_chart_formats(path):
+    def edit(parts):
+        name = "xl/pivotTables/pivotTable1.xml"
+        parts[name] = parts[name].replace(
+            b"<pivotTableStyleInfo", CHART_FORMAT.encode() + b"<pivotTableStyleInfo", 1
+        )
+
+    rewrite(path, edit)
+
+
+def test_chart_formats_are_carried_over_when_the_items_they_name_did_not_change(tmp_path):
+    path = build(tmp_path, columns=["Quarter"])
+    wb = openpyxl.load_workbook(path)
+    wb["Data"]["E2"] = 999  # a number changes, no item does
+    wb.save(path)
+    with_chart_formats(path)
+    report = xlpivot.refresh(path)
+    assert report.ok, str(report)
+    table = part(path).decode()
+    assert table.count("<chartFormats") == 1 and CHART_FORMAT in table
+    assert table.index("</chartFormats>") < table.index("<pivotTableStyleInfo")
+    assert xlpivot.check(path).ok
+
+
+def test_chart_formats_that_no_longer_fit_leave_the_pivot_as_it_is(tmp_path):
+    path = build(tmp_path, columns=["Quarter"])
+    wb = openpyxl.load_workbook(path)
+    wb["Data"].append(["East", "Q3", "Online", "Widget", 50, 5])  # a new quarter
+    wb.save(path)
+    with_chart_formats(path)
+    before = part(path)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed" and "chart" in " ".join(item.notes)
+    assert part(path) == before

@@ -32,6 +32,7 @@ from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.grouping import apply_group, level_name
 from xlpivot.model import PivotSpec
 from xlpivot.patch import (
+    carry_chart_formats,
     carry_ids,
     cell_xml,
     format_codes,
@@ -230,6 +231,31 @@ def _write(
             tparts = _pivot_parts(zt, tsheets)  # type: ignore[arg-type]
             new_map = package_map(zt, tsheets, tparts)
             replaced: dict[str, bytes] = {}
+            old_codes = format_codes(style_xml)
+            new_codes = format_codes(
+                zt.read("xl/styles.xml") if "xl/styles.xml" in zt.namelist() else None
+            )
+            # The formats of a chart drawn from a pivot name fields and items by position.
+            tables: dict[tuple[str, str], bytes] = {}
+            caches: dict[tuple[str, str], bytes] = {}
+            for sheet, _, plan, item in done:
+                old, new = old_map[(sheet, item.name)], new_map[(sheet, item.name)]
+                table = renumber_formats(zt.read(new.table), new_codes, old_codes)
+                cache = renumber_formats(zt.read(new.cache), new_codes, old_codes)
+                assert plan is not None
+                carried = carry_chart_formats(
+                    plan["table_xml"], table, old_caches[old.cache], cache
+                )
+                if carried is None:
+                    item.status = "not refreshed"
+                    item.after = item.before
+                    item.notes.append(
+                        "A chart is drawn from this pivot, and the fields or items it formats "
+                        "changed, so the chart formats would no longer match. Refresh in Excel."
+                    )
+                else:
+                    tables[(sheet, item.name)], caches[(sheet, item.name)] = carried, cache
+            done = [d for d in done if d[3].status == "refreshed"]
             # Slicers and timelines point into the shared items of a cache by position, and so
             # do the definitions of pivots that are left as they are and share the cache.
             left_behind = {
@@ -242,7 +268,7 @@ def _write(
                 old, new = old_map[(sheet, item.name)], new_map[(sheet, item.name)]
                 if old.cache in blocked:
                     continue
-                new_xml = zt.read(new.cache)
+                new_xml = caches[(sheet, item.name)]
                 if old.cache in left_behind and not _same_items(
                     old_caches[old.cache], new_xml, None
                 ):
@@ -266,21 +292,16 @@ def _write(
                     item.notes.append(blocked[old.cache])
             live = [d for d in done if d[3].status == "refreshed"]
             if not live:
-                shutil.copyfile(src, dest)
+                if dest != src:
+                    shutil.copyfile(src, dest)
                 return
             styles = style_map(style_xml)
-            old_codes = format_codes(style_xml)
-            new_codes = format_codes(
-                zt.read("xl/styles.xml") if "xl/styles.xml" in zt.namelist() else None
-            )
             boxes: dict[str, list[tuple[int, int, int, int]]] = {}
             cells: dict[str, dict[tuple[int, int], str]] = {}
             for sheet, _, plan, item in live:
                 old, new = old_map[(sheet, item.name)], new_map[(sheet, item.name)]
                 table, cache = carry_ids(
-                    renumber_formats(zt.read(new.table), new_codes, old_codes),
-                    renumber_formats(zt.read(new.cache), new_codes, old_codes),
-                    old,
+                    tables[(sheet, item.name)], caches[(sheet, item.name)], old
                 )
                 replaced[old.table] = table
                 replaced[old.cache] = cache
@@ -343,7 +364,7 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
         raise _NotChecked("the source is not a worksheet range or table")
     if ws_src.get(_R + "id"):
         raise _NotChecked("the source is in another file")
-    for tag in ("formats", "conditionalFormats", "chartFormats"):
+    for tag in ("formats", "conditionalFormats"):
         node = root.find(_M + tag)
         if node is not None and len(node):
             raise _NotChecked(
@@ -360,6 +381,7 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
         formats.append(None if ident == 0 else styles.get(ident, BUILTIN_FORMATS.get(ident)))
     style = root.find(_M + "pivotTableStyleInfo")
     return {
+        "table_xml": z.read(part),
         "spec": spec,
         "formats": formats,
         "style": style.get("name") if style is not None else None,

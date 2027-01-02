@@ -115,6 +115,66 @@ def renumber_formats(xml: bytes, new_codes: dict[int, str], old_codes: dict[int,
     return re.sub(rb'(\snumFmtId=")(\d+)(")', swap, xml)
 
 
+# ---------------------------------------------------------------- pivot charts
+
+_CHART_FORMATS = re.compile(rb"<chartFormats\b.*?</chartFormats>", re.S)
+
+
+def chart_formats(table_xml: bytes) -> bytes | None:
+    """The chartFormats element of a pivot table definition, as it is written, or None."""
+    found = _CHART_FORMATS.search(table_xml)
+    return found.group(0) if found else None
+
+
+def _field_items(table_xml: bytes, index: int) -> list[tuple[str, str]]:
+    root = ET.fromstring(table_xml)
+    fields = root.find(_M + "pivotFields")
+    if fields is None or index >= len(fields):
+        return []
+    items = fields[index].find(_M + "items")
+    return (
+        []
+        if items is None
+        else [(i.get("x", ""), "default" if i.get("t") == "default" else "") for i in items]
+    )
+
+
+def _field_names(cache_xml: bytes) -> list[str]:
+    return [f.get("name", "") for f in ET.fromstring(cache_xml).iter(_M + "cacheField")]
+
+
+def carry_chart_formats(
+    old_table: bytes, new_table: bytes, old_cache: bytes, new_cache: bytes
+) -> bytes | None:
+    """The new table definition with the old chart formats, or None if they no longer fit.
+
+    A chart format names a field and the items of it that a series is drawn from, by position. It
+    fits when the fields are the same and every field it names has the same items as before.
+    """
+    formats = chart_formats(old_table)
+    if formats is None:
+        return new_table
+    if _field_names(old_cache) != _field_names(new_cache):
+        return None
+    named = {
+        int(n.get("field", "0"))
+        for n in ET.fromstring(formats).iter()
+        if n.tag.rsplit("}", 1)[-1] == "reference" and n.get("field") != "4294967294" and len(n)
+    }
+    for index in named:
+        if _field_items(old_table, index) != _field_items(new_table, index):
+            return None
+        names = _field_names(new_cache)
+        if index < len(names) and shared_items(old_cache).get(names[index]) != shared_items(
+            new_cache
+        ).get(names[index]):
+            return None
+    marker = new_table.find(b"<pivotTableStyleInfo")
+    if marker < 0:
+        marker = new_table.rindex(b"</pivotTableDefinition>")
+    return new_table[:marker] + formats + new_table[marker:]
+
+
 # ---------------------------------------------------------------- slicers
 
 
@@ -341,6 +401,7 @@ def write_package(src: str, dest: str, replaced: dict[str, bytes]) -> None:
 __all__ = [
     "PivotParts",
     "cell_xml",
+    "carry_chart_formats",
     "carry_ids",
     "format_codes",
     "renumber_formats",
