@@ -16,11 +16,19 @@ from openpyxl.chart.data_source import (
     StrRef,
     StrVal,
 )
+from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.marker import Marker
 from openpyxl.chart.pivot import PivotFormat, PivotSource
 from openpyxl.chart.series import SeriesLabel
 from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.chart.text import RichText
 from openpyxl.drawing.line import LineProperties
+from openpyxl.drawing.text import (
+    CharacterProperties,
+    Paragraph,
+    ParagraphProperties,
+    RichTextProperties,
+)
 from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -49,6 +57,108 @@ def _absolute(sheet: str, c0: int, r0: int, c1: int, r1: int) -> str:
     return f"{_sheet_name(sheet)}!{first}" + (f":{last}" if (c0, r0) != (c1, r1) else "")
 
 
+_GROUPING = {"clustered": "clustered", "stacked": "stacked", "percent": "percentStacked"}
+_LEGEND = {"right": "r", "left": "l", "top": "t", "bottom": "b"}
+_POSITIONS = {
+    "column": {
+        "outside_end": "outEnd",
+        "inside_end": "inEnd",
+        "center": "ctr",
+        "inside_base": "inBase",
+    },
+    "line": {"above": "t", "below": "b", "left": "l", "right": "r", "center": "ctr"},
+    "pie": {"best_fit": "bestFit", "outside_end": "outEnd", "inside_end": "inEnd", "center": "ctr"},
+}
+_POSITIONS["bar"] = _POSITIONS["column"]
+_CONTENT = ("value", "category", "series", "percent")
+
+
+def _check_options(
+    kind: str,
+    legend: bool | str | None,
+    grouping: str,
+    content: Sequence[str],
+    position: str | None,
+    y_min: float | None,
+    y_max: float | None,
+    rotation: int | None,
+    gap: int | None,
+    font_size: float | None,
+    titles: tuple[str | None, str | None],
+) -> None:
+    if isinstance(legend, str) and legend not in _LEGEND:
+        raise PivotValidationError(
+            f"legend must be True, False or one of {', '.join(_LEGEND)}. Found {legend!r}."
+        )
+    if grouping not in _GROUPING:
+        raise PivotValidationError(
+            f"grouping must be one of {', '.join(_GROUPING)}. Found {grouping!r}."
+        )
+    if grouping != "clustered" and kind == "pie":
+        raise PivotValidationError("grouping does not apply to a pie chart.")
+    bad = [c for c in content if c not in _CONTENT]
+    if bad or not content:
+        raise PivotValidationError(
+            f"label_content holds {', '.join(_CONTENT)}. Found {list(content)!r}."
+        )
+    if "percent" in content and kind != "pie":
+        raise PivotValidationError("label_content 'percent' is only for a pie chart.")
+    if position is not None and position not in _POSITIONS[kind]:
+        raise PivotValidationError(
+            f"label_position for a {kind} chart is one of {', '.join(_POSITIONS[kind])}. "
+            f"Found {position!r}."
+        )
+    if y_min is not None and y_max is not None and y_min >= y_max:
+        raise PivotValidationError(f"y_min ({y_min}) must be below y_max ({y_max}).")
+    if rotation is not None and not -90 <= rotation <= 90:
+        raise PivotValidationError(f"x_label_rotation is from -90 to 90. Found {rotation}.")
+    if gap is not None and not 0 <= gap <= 500:
+        raise PivotValidationError(f"gap_width is from 0 to 500. Found {gap}.")
+    if font_size is not None and not 4 <= font_size <= 72:
+        raise PivotValidationError(f"font_size is from 4 to 72 points. Found {font_size}.")
+    if kind == "pie" and (
+        any(titles) or y_min is not None or y_max is not None or rotation is not None
+    ):
+        raise PivotValidationError(
+            "Axis titles, ranges and label rotation do not apply to a pie chart."
+        )
+
+
+def _text(size: float | None, rotation: int | None = None) -> Any:
+    props = CharacterProperties(sz=int(size * 100)) if size else CharacterProperties()
+    body = (
+        RichTextProperties(rot=rotation * 60000) if rotation is not None else RichTextProperties()
+    )
+    return RichText(
+        bodyPr=body,
+        p=[
+            Paragraph(pPr=ParagraphProperties(defRPr=props), endParaRPr=CharacterProperties(), r=[])
+        ],
+    )
+
+
+def _labels(
+    kind: str,
+    content: Sequence[str],
+    number_format: str | None,
+    position: str | None,
+    font_size: float | None,
+) -> Any:
+    labels = DataLabelList()
+    labels.showVal = "value" in content
+    labels.showCatName = "category" in content
+    labels.showSerName = "series" in content
+    labels.showPercent = "percent" in content
+    labels.showLegendKey = False
+    if number_format:
+        labels.numFmt = number_format
+    if position:
+        labels.dLblPos = _POSITIONS[kind][position]
+    if font_size:
+        labels.txPr = _text(font_size)
+    return labels
+
+
 def add_chart(
     ws: Worksheet,
     info: PivotInfo,
@@ -59,7 +169,23 @@ def add_chart(
     width: float = 16.0,
     height: float = 8.0,
     colors: Sequence[str] | None = None,
-    legend: bool | None = None,
+    legend: bool | str | None = None,
+    x_title: str | None = None,
+    y_title: str | None = None,
+    data_labels: bool = False,
+    label_content: Sequence[str] = ("value",),
+    label_format: str | None = None,
+    label_position: str | None = None,
+    gridlines: bool = True,
+    grouping: str = "clustered",
+    y_min: float | None = None,
+    y_max: float | None = None,
+    y_format: str | None = None,
+    x_label_rotation: int | None = None,
+    gap_width: int | None = None,
+    markers: bool = True,
+    smooth: bool = False,
+    font_size: float | None = None,
 ) -> Any:
     """Draw a chart of a pivot on ``ws``, tied to the pivot.
 
@@ -86,9 +212,45 @@ def add_chart(
     colors : sequence of str or None
         Hex colours, such as ``"1F4E79"``, for the series in turn (for a pie chart, the slices).
         None keeps Excel's colours.
-    legend : bool or None
-        Whether to show the legend. None shows it when there is more than one series, and for
-        a pie chart.
+    legend : bool, str or None
+        Whether to show the legend, or where: ``"right"``, ``"left"``, ``"top"`` or
+        ``"bottom"``. None shows it (on the right) when there is more than one series, and for a
+        pie chart.
+    x_title, y_title : str or None
+        Titles of the category axis and the value axis. For a bar chart the category axis is
+        the vertical one. Not for a pie chart.
+    data_labels : bool, default False
+        Write the value of each point on the chart.
+    label_content : sequence of str, default ("value",)
+        What a data label shows: any of ``"value"``, ``"category"``, ``"series"``,
+        ``"percent"`` (pie charts only).
+    label_format : str or None
+        Excel number format of the data labels, such as ``"#,##0"`` or ``"0.0%"``.
+        None uses the format of the pivot cells.
+    label_position : str or None
+        ``"outside_end"``, ``"inside_end"``, ``"center"`` or ``"inside_base"`` for column and bar
+        charts; ``"above"``, ``"below"``, ``"left"``, ``"right"`` or ``"center"`` for line
+        charts; ``"best_fit"``, ``"outside_end"``, ``"inside_end"`` or ``"center"`` for pie
+        charts. None lets Excel choose.
+    gridlines : bool, default True
+        Light horizontal gridlines behind a column, bar or line chart.
+    grouping : {"clustered", "stacked", "percent"}, default "clustered"
+        How series combine in a column, bar or line chart. ``"percent"`` stacks to 100 percent.
+    y_min, y_max : float or None
+        The range of the value axis. None lets Excel choose.
+    y_format : str or None
+        Excel number format of the value axis labels, such as ``"#,##0"``. None uses the format
+        of the pivot cells.
+    x_label_rotation : int or None
+        Angle of the category labels in degrees, from -90 to 90.
+    gap_width : int or None
+        Space between the bars of a column or bar chart, as a percentage of a bar, 0 to 500.
+    markers : bool, default True
+        Draw a marker at each point of a line chart.
+    smooth : bool, default False
+        Draw the lines of a line chart as curves.
+    font_size : float or None
+        Size in points of the axis labels, legend and data labels.
 
     Returns
     -------
@@ -112,6 +274,19 @@ def add_chart(
             raise PivotValidationError(
                 f"A colour is six hex digits such as '1F4E79'. Found {color!r}."
             )
+    _check_options(
+        kind,
+        legend,
+        grouping,
+        label_content,
+        label_position,
+        y_min,
+        y_max,
+        x_label_rotation,
+        gap_width,
+        font_size,
+        (x_title, y_title),
+    )
     if info.values is None or info.row_labels is None or not info.value_fields:
         raise UnsupportedPivotFeature("The pivot has no value cells to draw a chart from.")
     if info.values_on_rows:
@@ -167,20 +342,28 @@ def add_chart(
     if kind in ("column", "bar"):
         chart: Any = BarChart()
         chart.type = "col" if kind == "column" else "bar"
-        chart.grouping = "clustered"
+        chart.grouping = _GROUPING[grouping]
+        if grouping != "clustered":
+            chart.overlap = 100
+        if gap_width is not None:
+            chart.gapWidth = gap_width
     elif kind == "line":
         chart = LineChart()
+        chart.grouping = "standard" if grouping == "clustered" else _GROUPING[grouping]
     else:
         chart = PieChart()
     for s in series:
         chart.series.append(s)
     for i, s in enumerate(series):
-        if palette and kind != "pie":
-            color = palette[i % len(palette)]
-            s.graphicalProperties.solidFill = color
-            s.graphicalProperties.line.solidFill = color
-            if kind == "line":
-                s.smooth = False
+        tint = palette[i % len(palette)] if palette else None
+        if tint and kind != "pie":
+            s.graphicalProperties.solidFill = tint
+            s.graphicalProperties.line.solidFill = tint
+        if kind == "line":
+            s.smooth = smooth
+            s.marker = Marker(symbol="circle" if markers else "none", size=6)
+            if tint and markers:
+                s.marker.graphicalProperties = GraphicalProperties(solidFill=tint)
     if kind == "pie" and palette:
         from openpyxl.chart.series import DataPoint
 
@@ -197,19 +380,35 @@ def add_chart(
         chart.y_axis.delete = False
         chart.x_axis.axPos, chart.y_axis.axPos = ("l", "b") if kind == "bar" else ("b", "l")
         chart.x_axis.tickLblPos = chart.y_axis.tickLblPos = "nextTo"
-        chart.y_axis.majorGridlines.spPr = GraphicalProperties(
-            ln=LineProperties(solidFill="D9D9D9")
-        )
-        chart.y_axis.numFmt = NumFmt(formatCode="General", sourceLinked=True)
+        if gridlines:
+            chart.y_axis.majorGridlines.spPr = GraphicalProperties(
+                ln=LineProperties(solidFill="D9D9D9")
+            )
+        else:
+            chart.y_axis.majorGridlines = None
+        chart.y_axis.numFmt = NumFmt(formatCode=y_format or "General", sourceLinked=not y_format)
+        chart.y_axis.scaling.min, chart.y_axis.scaling.max = y_min, y_max
+        if x_title:
+            chart.x_axis.title = x_title
+        if y_title:
+            chart.y_axis.title = y_title
+        if x_label_rotation is not None:
+            chart.x_axis.txPr = _text(font_size, rotation=x_label_rotation)
+        elif font_size:
+            chart.x_axis.txPr = _text(font_size)
+        if font_size:
+            chart.y_axis.txPr = _text(font_size)
+    if data_labels:
+        chart.dataLabels = _labels(kind, label_content, label_format, label_position, font_size)
     chart.title = title
     chart.width, chart.height = width, height
-    chart.legend = (
-        chart.legend
-        if (legend if legend is not None else len(series) > 1 or kind == "pie")
-        else None
-    )
-    if legend is not None and not legend:
+    show_legend = legend if legend is not None else (len(series) > 1 or kind == "pie")
+    if not show_legend:
         chart.legend = None
+    else:
+        chart.legend.position = _LEGEND.get(legend, "r") if isinstance(legend, str) else "r"
+        if font_size:
+            chart.legend.txPr = _text(font_size)
     chart.pivotSource = PivotSource(
         name=f"[Book1.xlsx]{_sheet_name(info.sheet)}!{info.name}", fmtId=0
     )
@@ -221,4 +420,3 @@ def add_chart(
 
 
 __all__ = ["KINDS", "add_chart"]
-_ = SeriesLabel
