@@ -108,3 +108,11 @@ def test_long_run_numbers_match_libreoffice(tmp_path):
     differ, compared = libreoffice_differences(result["ok"][:500], SOFFICE, tmp_path)
     assert compared >= 100, compared
     assert not differ, show(differ)
+
+
+def test_random_charts_and_slicers_stay_whole_after_three_kinds_of_refresh(tmp_path):
+    from audit_support import fuzz_charts_slicers
+
+    result = fuzz_charts_slicers(15, 11, tmp_path)
+    assert result["bugs"] == []
+    assert len(result["refreshed"]) >= 3 * len(result["ok"]) - 3

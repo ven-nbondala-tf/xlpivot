@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.18.4 - 2027-01-02
+
+Version 0.18.3 was tagged but never published, because this bug was found first. Its changes are in 0.18.4.
+
+Fixed
+
+- **`refresh` removed the item list of slicer fields.** For a field that a slicer uses but that is not on the axes of a pivot, `refresh` wrote `<pivotField showAll="0"/>` and dropped the items the slicer points into. Excel can fail to open such a file. Files with slicers refreshed by 0.18.0 to 0.18.2 can be damaged this way; refreshing them again with 0.18.4, or rebuilding them, puts the lists back. Every refresh now writes the full item list, with the slicer's selection as hidden items, for every field of every connected pivot.
+- `check` reports a slicer field without items on a connected pivot as a problem, so `check` and `check --strict` fail for a file Excel cannot open.
+- `check` warns when a file has fewer charts or slicers than xlpivot saved it with, which is what loading and saving it with openpyxl does.
+- Charts of one dashboard source can group dates by different levels. They share one cache with every level.
+- KPI tiles take `filter_values` and `hide_items`. A tile cannot filter a field that is also a slicer.
+- The chart, slicer and dashboard fixes of 0.18.3: value axis room for data labels, a Quarter slicer in the finance example, and the openpyxl note in `llms.txt` and the skill.
+
+Added
+
+- A random group of charts and slicers (data labels and formats, axis titles and ranges, legends, slicers on fields on and off the axes), each file built and then refreshed with no change, a changed amount and a new item, in the random audit and in the Windows check.
+- `tools/mac_open_check.py` opens files in Excel for Mac and reports any that Excel will not open cleanly.
+
 ## 0.18.3 - 2027-01-02
 
 Fixed

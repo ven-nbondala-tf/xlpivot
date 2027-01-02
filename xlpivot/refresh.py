@@ -652,10 +652,12 @@ def _rebuild(
     )
 
     def fold(axis: Sequence[str]) -> list[str]:
-        """The axis as the caller wrote it: a run of date levels becomes the date field."""
+        """The axis as the caller wrote it: every level of the group becomes the date field."""
+        whole = spec.group is not None and level_names <= set(axis)
         out: list[str] = []
         for f in axis:
-            name = spec.group[0] if f in level_names and spec.group else f
+            # a pivot that shows only some levels of the cache keeps the level names
+            name = spec.group[0] if whole and f in level_names and spec.group else f
             if name not in out:
                 out.append(name)
         return out

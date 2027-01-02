@@ -581,9 +581,8 @@ def build(
                     "charts share one pivot cache and the slicers reach every chart.",
                 )
             # the cache holds the levels of every chart, so that they share it
-            known[grouped_field] = check_levels(
-                grouped_field, [*known.get(grouped_field, ()), *asked]
-            )
+            wanted = {str(x).lower() for x in (*known.get(grouped_field, ()), *asked)}
+            known[grouped_field] = check_levels(grouped_field, sorted(wanted))
     # the pivots behind the KPI tiles: one for each source
     kpi_pivot: dict[tuple[str, Any, Any, Any], PivotInfo] = {}
     by_group: dict[tuple[str, Any], list[int]] = {}

@@ -584,6 +584,22 @@ def build_dashboards(out: pathlib.Path, count: int, seed: int) -> int:
     return n
 
 
+def build_chart_slicers(out: pathlib.Path, count: int, seed: int) -> int:
+    """Random charts and slicers, built and then refreshed three ways."""
+    import audit_support
+
+    n = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        made = audit_support.fuzz_charts_slicers(count, seed, pathlib.Path(tmp))
+        for i, path in enumerate(made["ok"]):
+            shutil.copyfile(path, out / f"chartslicer__built-{seed}-{i}.xlsx")
+            n += 1
+        for i, path in enumerate(made["refreshed"]):
+            shutil.copyfile(path, out / f"chartslicer__refreshed-{seed}-{i}.xlsx")
+            n += 1
+    return n
+
+
 def write_expected(out: pathlib.Path) -> int:
     """The stored value of every cell in each pivot's range, read from the files with openpyxl.
 
@@ -650,6 +666,7 @@ def main() -> None:
             "cli": build_cli(out),
             "report": build_reports(out),
             "dashboard": build_dashboards(out, 8, seed),
+            "chartslicer": build_chart_slicers(out, 8, seed),
         }
     build_broken_control(out)
     build_stale_control(out)

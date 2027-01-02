@@ -613,3 +613,47 @@ def test_a_file_without_charts_or_slicers_has_no_contents_property(tmp_path):
             "docProps/custom.xml"
         )
     assert xlpivot.check(path).warnings == []
+
+
+def test_refresh_keeps_the_levels_a_chart_shows_when_the_cache_has_more(sales, tmp_path):
+    data = spec()
+    data["dashboard"]["charts"].append(
+        {
+            "title": "By year",
+            "type": "column",
+            "rows": "Date",
+            "group_dates": {"Date": ["years"]},
+            "values": "Revenue:sum",
+        }
+    )
+    info = build(sales.parent, data)
+    with zipfile.ZipFile(info.out) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    sheet = next(
+        n for n, b in parts.items() if n.startswith("xl/worksheets/") and b"<tableParts" in b
+    )
+    parts[sheet], done = re.subn(
+        rb'<c r="B2"[^>]*?(?:/>|>.*?</c>)',
+        b'<c r="B2" t="inlineStr"><is><t>South</t></is></c>',
+        parts[sheet],
+        count=1,
+        flags=re.DOTALL,
+    )
+    assert done == 1
+    edited = tmp_path / "edited.xlsx"
+    with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in parts.items():
+            z.writestr(n, blob)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    with zipfile.ZipFile(out) as z:
+        tables = [
+            z.read(n).decode()
+            for n in z.namelist()
+            if re.fullmatch(r"xl/pivotTables/pivotTable\d+\.xml", n)
+        ]
+    for name in ("Chart2", "Chart3"):
+        table = next(t for t in tables if f'name="{name}"' in t)
+        assert table.count('axis="axisRow"') == 1

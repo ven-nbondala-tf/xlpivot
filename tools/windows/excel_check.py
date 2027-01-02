@@ -375,10 +375,16 @@ def check_one(
             problems.append(f"{hashes} numbers show as #### when the file opens")
         if expected is not None:  # also what the file stores, which a refresh-on-open hides
             problems += compare_expected(expected, after)
-        if name.startswith("dashboard__"):
+        if name.startswith(("dashboard__", "chartslicer__")):
             for key in STATS:
                 STATS[key] = 0
-            problems += patient(lambda: dashboard_problems(wb, path))
+            problems += patient(
+                lambda: (
+                    dashboard_problems(wb, path)
+                    if name.startswith("dashboard__")
+                    else _chart_problems(wb) + _slicer_problems(wb)
+                )
+            )
             result["dashboard_checks"] = dict(STATS)
         if problems:
             result.update(status="DIFFERENT", details="; ".join(problems[:5]))

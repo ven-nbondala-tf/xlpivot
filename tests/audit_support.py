@@ -411,7 +411,7 @@ def _after_build(path: Path, kw: dict[str, Any]) -> dict[str, str] | None:
         resaved = path.with_name(path.stem + "-o.xlsx")
         openpyxl.load_workbook(path).save(resaved)
         if "stale" in [p.status for p in xlpivot.check(resaved).pivots]:
-            return {"stage": "openpyxl-resave", "err": str(xlpivot.check(resaved))[:300]}
+            return {"stage": "openpyxl-resave", "err": str(xlpivot.check(resaved))[:1500]}
     except Exception as e:  # noqa: BLE001
         return {
             "stage": "post",
@@ -691,7 +691,7 @@ def fuzz_sorting(n: int, seed: int, folder: Path) -> dict[str, Any]:
             if not r.ok or before != [
                 [x.value for x in rr] for rr in openpyxl.load_workbook(out)["S"].iter_rows()
             ]:
-                res["bugs"].append(("refresh", str(r)[:300], repr(kw)))
+                res["bugs"].append(("refresh", str(r)[:1500], repr(kw)))
                 continue
             grown = path.with_name(path.stem + "-g.xlsx")
             w2 = openpyxl.load_workbook(path)
@@ -985,7 +985,7 @@ def _dash_spec(rng: random.Random, csv_name: str, rows: list[dict[str, Any]]) ->
         by_date = kind == "line" and rng.random() < 0.7
         chart: dict[str, Any] = {"title": f"Chart {i}", "type": kind}
         if by_date:
-            group = group or {"Date": rng.sample(["years", "quarters", "months"], 1)}
+            group = {"Date": rng.sample(["years", "quarters", "months"], 1)}  # any level
             chart["rows"], chart["group_dates"] = "Date", group
         else:
             chart["rows"] = rng.choice(cats)
@@ -1061,7 +1061,7 @@ def _dashboard_problem(path: Path, spec: dict[str, Any], rows: list[dict[str, An
     section = spec["dashboard"]
     report = xlpivot.check(path)
     if not report.ok:
-        return f"check: {str(report)[:300]}"
+        return f"check: {str(report)[:1500]}"
     tiles = _tile_values(path)
     for kpi in section["kpis"]:
         field_, func = kpi["value"].split(":")[:2]
@@ -1136,7 +1136,7 @@ def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
             xlpivot.build_report(spec, out=out, base_dir=folder)
         except PivotError as exc:
             result["refused"] += 1
-            result["bugs"].append({"k": k, "stage": "build", "err": str(exc)[:300], "spec": spec})
+            result["bugs"].append({"k": k, "stage": "build", "err": str(exc)[:1500], "spec": spec})
             continue
         except Exception as exc:  # noqa: BLE001
             result["bugs"].append({"k": k, "stage": "build", "err": f"{type(exc).__name__}: {exc}"})
@@ -1191,7 +1191,9 @@ def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
             )
             continue
         if not report.ok:
-            result["bugs"].append({"k": k, "stage": "refresh", "err": str(report)[:300]})
+            result["bugs"].append(
+                {"k": k, "stage": "refresh", "err": str(report)[:1500], "spec": spec}
+            )
             continue
         problem = _dashboard_problem(refreshed, spec, rows) or _changed_only_pivot_parts(
             edited, refreshed
@@ -1202,3 +1204,159 @@ def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
         result["ok"].append(out)
         result.setdefault("refreshed", []).append(refreshed)
     return result
+
+
+# ---------------------------------------------------------------- charts and slicers, refreshed
+
+
+def _chart_slicer_book(rng: random.Random, path: Path) -> None:
+    """A workbook with random pivots, charts over some of them and slicers over the fields."""
+    fields = ["Region", "Quarter", "Channel", "Product"]
+    wb = openpyxl.Workbook()
+    data = wb.active
+    data.title = "Data"
+    data.append([*fields, "Revenue", "Units"])
+    names = {
+        "Region": ["East", "West", "North", "South"],
+        "Quarter": ["Q1", "Q2", "Q3"],
+        "Channel": ["Online", "Store"],
+        "Product": ["Widget", "Gadget", "Gizmo"],
+    }
+    for _ in range(rng.randint(12, 40)):
+        data.append(
+            [rng.choice(names[f]) for f in fields] + [rng.randint(-50, 400), rng.randint(1, 30)]
+        )
+    ws = wb.create_sheet("Summary")
+    pivots = []
+    row = 3
+    for i in range(rng.randint(2, 4)):
+        on_rows = rng.choice(fields)
+        cols = [rng.choice([f for f in fields if f != on_rows])] if rng.random() < 0.3 else []
+        info = xlpivot.add(
+            data,
+            target=ws[f"A{row}"],
+            name=f"P{i + 1}",
+            rows=[on_rows],
+            columns=cols,
+            values={"Revenue": rng.choice(["sum", "sum", "average", "max"])},
+        )
+        pivots.append((info, bool(cols)))
+        row += 14
+    for n, (info, has_columns) in enumerate(pivots):
+        if rng.random() < 0.7:
+            kind = rng.choice(["column", "bar", "line"] + ([] if has_columns else ["pie"]))
+            options: dict[str, Any] = {
+                "kind": kind,
+                "anchor": f"{chr(ord('H') + 10 * (n % 2))}{3 + 16 * (n // 2)}",
+                "data_labels": rng.random() < 0.5,
+                "legend": rng.choice([None, False, "bottom", "right", "top"]),
+            }
+            if options["data_labels"] and rng.random() < 0.6:
+                options["label_format"] = rng.choice(["#,##0", "$#,##0.00", "0.0"])
+            if kind != "pie":
+                if rng.random() < 0.5:
+                    options["x_title"] = "Category"
+                    options["y_title"] = "Amount"
+                if rng.random() < 0.3:
+                    options["y_min"] = -100
+                    options["y_max"] = rng.choice([500, 1000])
+            xlpivot.add_chart(ws, info, **options)
+    for k, field in enumerate(rng.sample(fields, rng.randint(1, 3))):
+        owner = rng.choice(pivots)[0]
+        xlpivot.add_slicer(
+            ws,
+            owner,
+            field,
+            anchor=f"{chr(ord('A') + 2 * k + 12)}2",
+            connect=[p for p, _r in pivots if p is not owner],
+        )
+    xlpivot.save(wb, path)
+
+
+def _refresh_variants(path: Path, folder: Path, tag: str) -> list[Path]:
+    """The file refreshed three ways: nothing changed, one amount changed, one new item."""
+    with zipfile.ZipFile(path) as z:
+        base = {name: z.read(name) for name in z.namelist()}
+    data_part = next(
+        n for n in base if n.startswith("xl/worksheets/sheet") and b"<t>Units</t>" in base[n]
+    )
+    variants: dict[str, dict[str, bytes]] = {"same": dict(base)}
+    amount = dict(base)
+    amount[data_part], done = re.subn(
+        rb'(<c r="E2"[^>]*>)<v>[^<]*</v>', rb"\g<1><v>777</v>", base[data_part], count=1
+    )
+    if done:
+        variants["amount"] = amount
+    item = dict(base)
+    item[data_part], done = re.subn(
+        rb'<c r="A2"[^>]*?(?:/>|>.*?</c>)',
+        b'<c r="A2" t="inlineStr"><is><t>NewItem</t></is></c>',
+        base[data_part],
+        count=1,
+        flags=re.DOTALL,
+    )
+    if done:
+        variants["new item"] = item
+    made = []
+    for label, parts in variants.items():
+        src = folder / f"cs_{tag}_{label.replace(' ', '')}_in.xlsx"
+        with zipfile.ZipFile(src, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, blob in parts.items():
+                z.writestr(name, blob)
+        out = folder / f"cs_{tag}_{label.replace(' ', '')}.xlsx"
+        xlpivot.refresh(src, out)
+        made.append(out)
+    return made
+
+
+def fuzz_charts_slicers(n: int, seed: int, folder: Path) -> dict[str, Any]:
+    """Random charts and slicers, built and refreshed three ways: every file must stay whole."""
+    rng = random.Random(seed)
+    result: dict[str, Any] = {"ok": [], "refreshed": [], "bugs": []}
+    warnings.simplefilter("ignore")
+    for k in range(n):
+        path = folder / f"cs_{seed}_{k}.xlsx"
+        try:
+            _chart_slicer_book(rng, path)
+        except PivotError as exc:
+            result["bugs"].append({"k": k, "stage": "build", "err": str(exc)[:1500]})
+            continue
+        except Exception as exc:  # noqa: BLE001
+            result["bugs"].append({"k": k, "stage": "build", "err": f"{type(exc).__name__}: {exc}"})
+            continue
+        try:
+            files = [path] + _refresh_variants(path, folder, f"{seed}_{k}")
+        except Exception as exc:  # noqa: BLE001
+            result["bugs"].append(
+                {"k": k, "stage": "refresh", "err": f"{type(exc).__name__}: {exc}"}
+            )
+            continue
+        for i, item in enumerate(files):
+            report = xlpivot.check(item)
+            with zipfile.ZipFile(item) as z:
+                broken = [
+                    nm
+                    for nm in z.namelist()
+                    if nm.endswith((".xml", ".rels")) and not _well_formed(z.read(nm))
+                ]
+            if not report.ok or report.problems or broken:
+                result["bugs"].append(
+                    {
+                        "k": k,
+                        "stage": ("build", "same", "amount", "new item")[i],
+                        "err": str(report)[:400] + str(broken),
+                    }
+                )
+        result["ok"].append(path)
+        result["refreshed"].extend(files[1:])
+    return result
+
+
+def _well_formed(blob: bytes) -> bool:
+    import xml.dom.minidom
+
+    try:
+        xml.dom.minidom.parseString(blob)
+    except Exception:  # noqa: BLE001
+        return False
+    return True
