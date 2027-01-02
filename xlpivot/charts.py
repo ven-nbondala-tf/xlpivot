@@ -437,9 +437,7 @@ def add_chart(
         chart.legend.position = _LEGEND.get(legend, "r") if isinstance(legend, str) else "r"
         if font_size:
             chart.legend.txPr = _text(font_size)
-    chart.pivotSource = PivotSource(
-        name=f"[Book1.xlsx]{_sheet_name(info.sheet)}!{info.name}", fmtId=0
-    )
+    chart.pivotSource = PivotSource(name=f"[Book1.xlsx]{info.sheet}!{info.name}", fmtId=0)
     chart.pivotFormats = [
         PivotFormat(idx=i, marker=Marker(symbol="none")) for i in range(len(series))
     ]

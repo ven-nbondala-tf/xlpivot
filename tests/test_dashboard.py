@@ -283,3 +283,10 @@ def test_tile_parsing_is_linear_on_long_whitespace_and_many_unterminated_tiles()
     one = b'<c r="B2"><f>GETPIVOTDATA("x",' + b" " * 8000 + b"</f><v>1</v></c>"
     assert update_tiles(one * 2000, []) == one * 2000
     assert time.perf_counter() - started < 2
+
+
+def test_chart_pivot_source_names_the_sheet_without_quotes(sales):
+    info = build(sales.parent, spec())
+    with zipfile.ZipFile(info.out) as z:
+        xml = z.read("xl/charts/chart1.xml").decode()
+    assert re.search(r"<pivotSource><name>\[[^\]]+\]Pivot data!Chart\d", xml)
