@@ -465,6 +465,16 @@ A report with several pivots from DataFrames you already have, with no files and
         base_dir=".",
     )
 
+A table you wrote with openpyxl next to the pivots, for example the helper table behind a chart. `xlpivot.autofit` gives its columns the same widths as the pivot columns, so a currency total does not show `########`. It works on any sheet, or on one range, widens only, and returns the columns it widened:
+
+    ws = wb.create_sheet("Charts")
+    ws["B2"] = 2410413.69
+    ws["B2"].number_format = '"$"#,##0.00'
+    xlpivot.autofit(ws)            # {'B': 12.11}
+    xlpivot.autofit(ws, "A1:D40")  # only those cells
+
+Formulas, merged cells, cells that wrap their text and titles in a font of 14 pt or more are left out, because they do not set the width of their column.
+
 A pivot that keeps the column widths you set, for a template with its own layout:
 
     wb["Summary"].column_dimensions["A"].width = 30
@@ -478,7 +488,7 @@ A CI step that fails when a committed report no longer matches its data:
 
 ## Public API
 
-The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.autofit` and `xlpivot.xml`, is internal and can change in any release.
+The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, `autofit`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.widths` and `xlpivot.xml`, is internal and can change in any release.
 
 ## What is supported
 

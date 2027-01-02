@@ -561,3 +561,13 @@ def test_the_public_api_is_the_names_in_all():
     public = {n for n in vars(xlpivot) if not n.startswith("_")}
     modules = {n for n in public if type(vars(xlpivot)[n]).__name__ == "module"}
     assert public - modules <= set(xlpivot.__all__)
+
+
+def test_a_sheet_title_is_bold_14_point_with_a_taller_row(folder):
+    info = xlpivot.build_report(spec(folder, GOOD))
+    ws = openpyxl.load_workbook(info.out)["Summary"]
+    assert ws["A1"].font.b and ws["A1"].font.sz == 14
+    assert ws.row_dimensions[1].height == 22
+    assert xlpivot.check(info.out).ok
+    # the public autofit leaves the title out when it fits the other cells of column A
+    assert "A" not in xlpivot.autofit(ws, "A1:A1")

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, NoReturn
 
 import openpyxl
+from openpyxl.styles import Font
 from openpyxl.utils import range_boundaries
 
 from xlpivot.api import PivotInfo, add, save_to
@@ -610,6 +611,8 @@ def build_report(
         if sheet.get("title"):
             ws["A1"] = sheet["title"]
             ws["A1"].data_type = "s"
+            ws["A1"].font = Font(bold=True, size=14)
+            ws.row_dimensions[1].height = 22
             next_row[ws.title] = 3
             boxes.setdefault(ws.title, []).append(((1, 1, 1, 1), "the sheet title in A1"))
         for j, pivot in enumerate(sheet["pivots"]):

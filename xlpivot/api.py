@@ -18,7 +18,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter, range_bo
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from xlpivot import autofit as fit
+from xlpivot import widths as fit
 from xlpivot.compute import DIV_ZERO, Layout, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.grouping import apply_group

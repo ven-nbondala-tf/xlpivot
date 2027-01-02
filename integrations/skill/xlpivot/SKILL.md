@@ -60,6 +60,10 @@ xlpivot.build_report(
 )
 ```
 
+## Widths for other tables on the sheet
+
+`xlpivot.autofit(ws)` fits the columns of any openpyxl sheet (or `xlpivot.autofit(ws, "A1:D40")` for one range) to what the cells show, with the same rules as the pivot columns. It only widens and returns the columns it widened. Use it for a helper table written next to a pivot, or a chart's data.
+
 ## A report with several pivots from files
 
 Put sources, sheets and pivots in a YAML spec and run `xlpivot build report.yml`, or `xlpivot.build_report("report.yml")`. Paths stay inside the spec's folder. Examples are in `examples/reports/` of the repository.

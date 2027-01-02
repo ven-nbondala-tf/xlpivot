@@ -452,3 +452,78 @@ def _widest_candidates(column: list[Any]) -> list[Any]:
         if not isinstance(v, str | int | float | decimal.Decimal) or isinstance(v, bool)
     ]
     return picked + others[:50] + [v for v in column if isinstance(v, dt.datetime)][:5]
+
+
+# ------------------------------------------------------------------ the public function
+
+TITLE_SIZE = 14.0  # a cell in a font this large is a title: it overflows into its neighbours
+
+
+def _cells_of(ws: Any, cells: str | None) -> Any:
+    if cells is None:
+        return ws.iter_rows()
+    try:
+        return ws[cells]
+    except (ValueError, TypeError, KeyError):
+        from xlpivot.errors import PivotValidationError
+
+        raise PivotValidationError(
+            f"cells must be a range such as 'A1:D20' or a column such as 'B:B'. Found {cells!r}."
+        ) from None
+
+
+def autofit(ws: Any, cells: str | None = None) -> dict[str, float]:
+    """Widen the columns of a worksheet (or of one range) to what their cells show.
+
+    The same rules as the pivot columns: the text is what Excel shows for the value with the
+    cell's number format, bold text is a little wider, the indent of a cell counts, the width is
+    at least 8 and at most 60, and a column that is already wider keeps its width.
+
+    Parameters
+    ----------
+    ws : openpyxl worksheet
+        Any sheet, with or without pivots.
+    cells : str, optional
+        A range such as ``"A1:D20"`` or a column such as ``"B:B"``. The default is every cell.
+
+    Returns
+    -------
+    dict
+        The columns that were widened, by letter, with the width each one now has.
+
+    Notes
+    -----
+    Cells that do not set the width of their column are left out: formulas (their value is not
+    known without Excel), merged cells, cells that wrap their text, and titles (a font of 14 pt
+    or more, which overflows into the empty cells beside it). Hidden columns are left alone.
+    """
+    wanted: dict[int, float] = {}
+    for row in _cells_of(ws, cells):
+        for cell in row if isinstance(row, tuple) else (row,):
+            value = cell.value
+            if value is None or getattr(cell, "column", None) is None:
+                continue
+            if isinstance(value, str) and value.startswith("=") and cell.data_type == "f":
+                continue
+            if cell.coordinate in ws.merged_cells:
+                continue
+            font, alignment = cell.font, cell.alignment
+            if alignment is not None and alignment.wrap_text:
+                continue
+            if font is not None and font.sz is not None and float(font.sz) >= TITLE_SIZE:
+                continue
+            bold = bool(font is not None and font.b)
+            indent = float(alignment.indent or 0) * INDENT if alignment is not None else 0.0
+            width = text_width(display_text(value, cell.number_format), bold) + indent
+            wanted[cell.column] = max(wanted.get(cell.column, 0.0), width)
+    hidden = {
+        i for i in wanted if (dim := _covering(ws, i)) is not None and getattr(dim, "hidden", False)
+    }
+    sized = {i: _bounded(w + PADDING) for i, w in wanted.items() if i not in hidden}
+    before = {i: current_width(ws, i) for i in sized}
+    widen(ws, sized)
+    return {
+        get_column_letter(i): round(current_width(ws, i), 2)
+        for i in sorted(sized)
+        if current_width(ws, i) > before[i] + 1e-9
+    }

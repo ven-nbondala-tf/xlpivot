@@ -16,7 +16,7 @@ from typing import Any
 
 import openpyxl
 
-from xlpivot import autofit as fit
+from xlpivot import widths as fit
 from xlpivot.api import PivotInfo, add, save_to
 from xlpivot.errors import PivotValidationError
 
