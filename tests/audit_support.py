@@ -935,3 +935,241 @@ __all__ = [
     "os",
     "datetime",
 ]
+
+
+# ---------------------------------------------------------------- dashboards
+
+_CAPTIONS = {"sum": "Sum", "average": "Average", "count": "Count", "min": "Min", "max": "Max"}
+
+
+def _dash_data(rng: random.Random, folder: Path, tag: str) -> tuple[Path, list[dict[str, Any]]]:
+    """A random CSV of categories, a date and numbers, and its rows as Python values."""
+    cats = {
+        name: [f"{name[:2]}{i}" for i in range(rng.randint(2, 5))]
+        for name in rng.sample(["Region", "Channel", "Product", "Team"], rng.randint(2, 3))
+    }
+    negative = rng.random() < 0.3
+    rows = []
+    for _ in range(rng.randint(30, 120)):
+        day = datetime.date(2026, 1, 1) + datetime.timedelta(days=rng.randint(0, 400))
+        row: dict[str, Any] = {"Date": day}
+        row.update({k: rng.choice(v) for k, v in cats.items()})
+        row["Revenue"] = rng.randint(-50 if negative else 5, 500)
+        row["Units"] = rng.randint(1, 40)
+        rows.append(row)
+    path = folder / f"dash_{tag}.csv"
+    heads = ["Date", *cats, "Revenue", "Units"]
+    with open(path, "w", newline="") as handle:
+        import csv
+
+        writer = csv.writer(handle)
+        writer.writerow(heads)
+        for row in rows:
+            writer.writerow([row[h].isoformat() if h == "Date" else row[h] for h in heads])
+    return path, rows
+
+
+def _dash_spec(rng: random.Random, csv_name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    cats = [h for h in rows[0] if h not in ("Date", "Revenue", "Units")]
+    negative = any(r["Revenue"] < 0 for r in rows)
+    kpis, seen = [], set()
+    for _ in range(rng.randint(1, 4)):
+        field_, func = rng.choice(["Revenue", "Units"]), rng.choice(list(_CAPTIONS))
+        if (field_, func) not in seen:
+            seen.add((field_, func))
+            kpis.append({"label": f"{func} {field_}", "value": f"{field_}:{func}:number"})
+    charts: list[dict[str, Any]] = []
+    group: dict[str, list[str]] | None = None
+    for i in range(rng.randint(1, 5)):
+        kind = rng.choice(["column", "bar", "line", "pie"])
+        by_date = kind == "line" and rng.random() < 0.7
+        chart: dict[str, Any] = {"title": f"Chart {i}", "type": kind}
+        if by_date:
+            group = group or {"Date": rng.sample(["years", "quarters", "months"], 1)}
+            chart["rows"], chart["group_dates"] = "Date", group
+        else:
+            chart["rows"] = rng.choice(cats)
+        count = 1 if kind == "pie" else rng.randint(1, 2)
+        if kind == "pie" and negative:
+            kind = chart["type"] = "column"
+            count = 1
+        chart["values"] = [f"{f}:sum" for f in rng.sample(["Revenue", "Units"], count)]
+        if rng.random() < 0.5:
+            chart["data_labels"] = True
+            if kind != "pie":
+                chart["label_position"] = rng.choice(
+                    ["outside_end", "inside_end", "center"]
+                    if kind != "line"
+                    else ["above", "below"]
+                )
+        if rng.random() < 0.4:
+            chart["legend"] = rng.choice(["right", "left", "top", "bottom", False])
+        if kind != "pie":
+            for key in ("x_title", "y_title"):
+                if rng.random() < 0.4:
+                    chart[key] = key
+            if rng.random() < 0.3:
+                chart["gridlines"] = False
+            if kind != "line" and count == 2 and rng.random() < 0.5:
+                chart["grouping"] = rng.choice(["stacked", "percent"])
+        charts.append(chart)
+    fields = [*cats, *(["Months (Date)"] if group and "months" in group["Date"] else [])]
+    slicers = rng.sample(fields, rng.randint(0, min(2, len(fields))))
+    return {
+        "output": "d.xlsx",
+        "theme": rng.choice(["ocean", "slate", "forest", "mono"]),
+        "sources": {"sales": {"path": csv_name, "parse_dates": ["Date"]}},
+        "dashboard": {
+            "title": "Random",
+            "kpis": kpis,
+            "charts": charts,
+            "slicers": slicers,
+            "columns": rng.randint(1, 3),
+        },
+    }
+
+
+def _expected_kpi(rows: list[dict[str, Any]], value: str) -> float:
+    field_, func = value.split(":")[:2]
+    xs = [r[field_] for r in rows]
+    return {
+        "sum": sum(xs),
+        "count": len(xs),
+        "average": sum(xs) / len(xs),
+        "min": min(xs),
+        "max": max(xs),
+    }[func]
+
+
+def _tile_values(path: Path) -> dict[str, float]:
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("xl/worksheets/sheet1.xml").decode()
+    found = re.findall(r'<f>GETPIVOTDATA\("([^"]+)"[^<]*</f><v>([^<]+)</v>', xml)
+    return {caption: float(v) for caption, v in found}
+
+
+def _dashboard_problem(path: Path, spec: dict[str, Any], rows: list[dict[str, Any]]) -> str | None:
+    section = spec["dashboard"]
+    report = xlpivot.check(path)
+    if not report.ok:
+        return f"check: {str(report)[:300]}"
+    tiles = _tile_values(path)
+    for kpi in section["kpis"]:
+        field_, func = kpi["value"].split(":")[:2]
+        caption = f"{_CAPTIONS[func]} of {field_}"
+        want = _expected_kpi(rows, kpi["value"])
+        if caption not in tiles or abs(tiles[caption] - want) > 1e-6 * max(1, abs(want)):
+            return f"tile {caption}: {tiles.get(caption)} against {want}"
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        for n in names:
+            if n.endswith((".xml", ".rels")):
+                try:
+                    import xml.dom.minidom
+
+                    xml.dom.minidom.parseString(z.read(n))
+                except Exception as exc:  # noqa: BLE001
+                    return f"{n} is not XML: {exc}"
+            if n.startswith(("xl/pivotCache/pivotCacheDef", "xl/pivotTables/pivotTable")):
+                if _duplicate_extension(z.read(n)):
+                    return f"{n} has two extensions with one URI"
+        caches = [
+            n for n in names if re.fullmatch(r"xl/pivotCache/pivotCacheDefinition\d+\.xml", n)
+        ]
+        if len(caches) != 1:
+            return f"{len(caches)} caches for one source"
+        pivots = len([n for n in names if re.fullmatch(r"xl/pivotTables/pivotTable\d+\.xml", n)])
+        for n in names:
+            if n.startswith("xl/slicerCaches/"):
+                count = len(re.findall(r"<pivotTable ", z.read(n).decode()))
+                if count != pivots:
+                    return f"{n} reaches {count} of {pivots} pivots"
+        charts = [n for n in names if re.fullmatch(r"xl/charts/chart\d+\.xml", n)]
+        if len(charts) != len(section["charts"]):
+            return f"{len(charts)} charts for {len(section['charts'])}"
+        if sum(n.startswith("xl/slicerCaches/") for n in names) != len(section["slicers"]):
+            return "the slicer caches do not match the slicers"
+        for n in charts:
+            xml_text = z.read(n).decode()
+            if "<pivotSource>" not in xml_text or "<strCache>" not in xml_text:
+                return f"{n} is not tied to its pivot or has no cached values"
+    return None
+
+
+def _changed_only_pivot_parts(before: Path, after: Path) -> str | None:
+    with zipfile.ZipFile(before) as a, zipfile.ZipFile(after) as b:
+        if a.namelist() != b.namelist():
+            return "the parts changed"
+        for n in a.namelist():
+            moved = n.startswith(("xl/pivotTables/", "xl/pivotCache/", "xl/worksheets/sheet"))
+            if not moved and a.read(n) != b.read(n):
+                return f"{n} changed"
+    return None
+
+
+def fuzz_dashboards(n: int, seed: int, folder: Path) -> dict[str, Any]:
+    """Random dashboards: tiles against an independent calculation, structure, and refresh."""
+    rng = random.Random(seed)
+    result: dict[str, Any] = {"ok": [], "refused": 0, "bugs": []}
+    warnings.simplefilter("ignore")
+    for k in range(n):
+        path, rows = _dash_data(rng, folder, f"{seed}_{k}")
+        spec = _dash_spec(rng, path.name, rows)
+        out = folder / f"dash_{seed}_{k}.xlsx"
+        try:
+            xlpivot.build_report(spec, out=out, base_dir=folder)
+        except PivotError as exc:
+            result["refused"] += 1
+            result["bugs"].append({"k": k, "stage": "build", "err": str(exc)[:300], "spec": spec})
+            continue
+        except Exception as exc:  # noqa: BLE001
+            result["bugs"].append({"k": k, "stage": "build", "err": f"{type(exc).__name__}: {exc}"})
+            continue
+        problem = _dashboard_problem(out, spec, rows)
+        if problem:
+            result["bugs"].append({"k": k, "stage": "check", "err": problem, "spec": spec})
+            continue
+        edited = folder / f"dash_{seed}_{k}_edited.xlsx"
+        with zipfile.ZipFile(out) as z:
+            parts = {name: z.read(name) for name in z.namelist()}
+        data_part = next(
+            name
+            for name in parts
+            if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name) and b"<tableParts" in parts[name]
+        )
+        column = "E" if "Channel" in rows[0] or True else "E"
+        letters = [chr(ord("A") + i) for i in range(len(rows[0]))]
+        revenue_col = letters[list(rows[0]).index("Revenue")]
+        pattern = rf'(<c r="{revenue_col}2"[^>]*><v>)([^<]*)(</v>)'
+        match = re.search(pattern.encode(), parts[data_part])
+        if match is None:
+            result["ok"].append(out)
+            continue
+        new_value = int(float(match.group(2))) + 1000
+        parts[data_part] = re.sub(
+            pattern.encode(), rf"\g<1>{new_value}\g<3>".encode(), parts[data_part], count=1
+        )
+        rows[0]["Revenue"] = new_value
+        _ = column
+        with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, blob in parts.items():
+                z.writestr(name, blob)
+        refreshed = folder / f"dash_{seed}_{k}_refreshed.xlsx"
+        try:
+            report = xlpivot.refresh(edited, refreshed)
+        except Exception as exc:  # noqa: BLE001
+            result["bugs"].append(
+                {"k": k, "stage": "refresh", "err": f"{type(exc).__name__}: {exc}"}
+            )
+            continue
+        if not report.ok:
+            result["bugs"].append({"k": k, "stage": "refresh", "err": str(report)[:300]})
+            continue
+        problem = _dashboard_problem(refreshed, spec, rows) or _changed_only_pivot_parts(
+            edited, refreshed
+        )
+        if problem:
+            result["bugs"].append({"k": k, "stage": "after refresh", "err": problem})
+            continue
+        result["ok"].append(out)
+    return result

@@ -828,10 +828,25 @@ def write_cached_values(path: str, sheet_cells: dict[str, dict[str, Any]]) -> No
     os.replace(tmp, path)
 
 
-_TILE = re.compile(
-    rb'(<c r="[A-Z]+\d+"[^>]*>)(<f>GETPIVOTDATA\("((?:[^"<]|"")*)",\s*\'?((?:[^\'!]|\'\')+)\'?'
-    rb"!\$?([A-Z]+)\$?(\d+)\)</f>)<v>[^<]*</v>"
+# One formula is at most 8192 characters in Excel. The sheet name is either quoted or has no
+# space, quote or bang, so no text can be matched two ways.
+MAX_FORMULA = 8192
+GETPIVOT = re.compile(
+    r'GETPIVOTDATA\("((?:[^"]|"")*)",\s*(?:\'((?:[^\']|\'\')+)\'|([^\s\'!]+))'
+    r"!\$?([A-Z]+)\$?(\d+)\)"
 )
+_CELL = re.compile(rb'(<c r="[A-Z]+\d+"[^>]*>)<f>([^<]{1,%d})</f><v>[^<]*</v>' % MAX_FORMULA)
+
+
+def tile_target(formula: str) -> tuple[str, str, str] | None:
+    """(caption, sheet, anchor) of a formula that is one GETPIVOTDATA, else None."""
+    if len(formula) > MAX_FORMULA or not formula.startswith("GETPIVOTDATA("):
+        return None
+    found = GETPIVOT.fullmatch(formula)
+    if not found:
+        return None
+    sheet = found.group(2).replace("''", "'") if found.group(2) is not None else found.group(3)
+    return found.group(1).replace('""', '"'), sheet, found.group(4) + found.group(5)
 
 
 def update_tiles(xml: bytes, refreshed: list[tuple[str, str, Any]]) -> bytes:
@@ -842,9 +857,10 @@ def update_tiles(xml: bytes, refreshed: list[tuple[str, str, Any]]) -> bytes:
     """
 
     def value(match: re.Match[bytes]) -> bytes:
-        caption = html.unescape(match.group(3).decode()).replace('""', '"')
-        sheet = match.group(4).decode().replace("''", "'")
-        anchor = match.group(5).decode() + match.group(6).decode()
+        target = tile_target(html.unescape(match.group(2).decode("utf-8", "replace")))
+        if target is None:
+            return match.group(0)
+        caption, sheet, anchor = target
         for name, location, ws in refreshed:
             if name != sheet or location.split(":")[0] != anchor:
                 continue
@@ -854,10 +870,12 @@ def update_tiles(xml: bytes, refreshed: list[tuple[str, str, Any]]) -> bytes:
                     number = ws.cell(r1, column).value
                     if isinstance(number, (int, float)) and not isinstance(number, bool):
                         text = f"{number:.16g}".encode()
-                        return match.group(1) + match.group(2) + b"<v>" + text + b"</v>"
+                        return (
+                            match.group(1) + b"<f>" + match.group(2) + b"</f><v>" + text + b"</v>"
+                        )
         return match.group(0)
 
-    return _TILE.sub(value, xml)
+    return _CELL.sub(value, xml)
 
 
 __all__ = ["THEMES", "build", "contrast", "resolve_theme", "validate"]

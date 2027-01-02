@@ -267,3 +267,19 @@ def test_check_reads_only_the_cells_a_sparse_sheet_holds(sales):
     started = time.perf_counter()
     assert xlpivot.check(info.out).ok
     assert time.perf_counter() - started < 10
+
+
+def test_tile_parsing_is_linear_on_long_whitespace_and_many_unterminated_tiles():
+    from xlpivot.dashboard import tile_target, update_tiles
+
+    assert tile_target("GETPIVOTDATA(\"Sum of Revenue\",'Pivot data'!$A$3)") == (
+        "Sum of Revenue",
+        "Pivot data",
+        "A3",
+    )
+    assert tile_target('GETPIVOTDATA("x",Sheet1!$B$2)') == ("x", "Sheet1", "B2")
+    started = time.perf_counter()
+    assert tile_target('GETPIVOTDATA("x",' + " " * 100000 + "!") is None
+    one = b'<c r="B2"><f>GETPIVOTDATA("x",' + b" " * 8000 + b"</f><v>1</v></c>"
+    assert update_tiles(one * 2000, []) == one * 2000
+    assert time.perf_counter() - started < 2

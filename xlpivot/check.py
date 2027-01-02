@@ -19,6 +19,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter, range_boundaries
 
 from xlpivot.compute import compute, sort_key
+from xlpivot.dashboard import tile_target
 from xlpivot.errors import PivotError, PivotFileError, PivotValidationError
 from xlpivot.grouping import LEVELS, apply_group, check_levels
 from xlpivot.model import PivotSpec, check_layout
@@ -173,11 +174,6 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     return CheckReport(path, reports, _check_formulas(reports, formula_sheets, stored, values))
 
 
-_GETPIVOT = re.compile(
-    r'^=GETPIVOTDATA\("((?:[^"]|"")*)",\s*\'?((?:[^\'!]|\'\')+)\'?!\$?([A-Z]+)\$?(\d+)\)$'
-)
-
-
 def _check_formulas(
     reports: list[PivotReport], formula_sheets: set[str], stored: Any, values: Any
 ) -> list[str]:
@@ -191,12 +187,10 @@ def _check_formulas(
             continue
         # only the cells the file holds, so a sparse sheet costs no more than its size
         for _position, cell in sorted(formulas[name]._cells.items()):
-            found = _GETPIVOT.match(cell.value) if isinstance(cell.value, str) else None
+            found = tile_target(cell.value[1:]) if isinstance(cell.value, str) else None
             if not found:
                 continue
-            caption = found.group(1).replace('""', '"')
-            sheet = found.group(2).replace("''", "'")
-            anchor = f"{found.group(3)}{found.group(4)}"
+            caption, sheet, anchor = found
             where = f"{name}!{cell.coordinate}"
             target = next(
                 (p for p in reports if p.sheet == sheet and p.location.split(":")[0] == anchor),

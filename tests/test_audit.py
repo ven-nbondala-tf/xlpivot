@@ -13,6 +13,7 @@ from audit_support import (
     VALID,
     bad_arguments,
     fuzz,
+    fuzz_dashboards,
     fuzz_several,
     fuzz_sorting,
     libreoffice_differences,
@@ -37,6 +38,12 @@ def test_several_pivots_on_one_source_with_mixed_grouping_match_each_alone(tmp_p
     result = fuzz_several(40, 5, tmp_path)
     assert not result["bugs"], show(result["bugs"])
     assert len(result["ok"]) >= 10 and result["grouped"] >= 3, result["grouped"]
+
+
+def test_random_dashboards_have_true_tiles_one_cache_and_survive_refresh(tmp_path):
+    result = fuzz_dashboards(25, 3, tmp_path)
+    assert not result["bugs"], show(result["bugs"])
+    assert len(result["ok"]) >= 20
 
 
 def test_random_pivots_match_an_independent_calculation(tmp_path):
@@ -85,6 +92,8 @@ def test_long_random_run(seed, tmp_path):
     assert not oracle(result["ok"]), show(oracle(result["ok"]))
     several = fuzz_several(60, seed, tmp_path)
     assert not several["bugs"], show(several["bugs"])
+    dashboards = fuzz_dashboards(40, seed, tmp_path)
+    assert not dashboards["bugs"], show(dashboards["bugs"])
     sorted_result = fuzz_sorting(100, seed, tmp_path)
     assert not sorted_result["bugs"], show(sorted_result["bugs"])
 
