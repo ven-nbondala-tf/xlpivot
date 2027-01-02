@@ -9,7 +9,7 @@ import openpyxl
 import pytest
 
 import xlpivot
-from xlpivot import autofit as fit
+from xlpivot import widths as fit
 from xlpivot.cli import main
 
 
@@ -212,7 +212,7 @@ def test_autofit_must_be_true_or_false():
                     values={"Amount": "sum"}, autofit="yes")  # fmt: skip
 
 
-def test_refresh_applies_widths_and_keeps_the_setting(tmp_path):
+def test_refresh_leaves_column_widths_as_they_are(tmp_path):
     wb, data = book()
     xlpivot.add(data, target=wb.create_sheet("Summary")["A3"], name="P", rows=["Department"],
                 values={"Amount": ("sum", "currency")}, autofit=False)  # fmt: skip
@@ -231,7 +231,7 @@ def test_refresh_applies_widths_and_keeps_the_setting(tmp_path):
     before = fit.current_width(openpyxl.load_workbook(path2)["Summary"], 1)
     xlpivot.refresh(path2, tmp_path / "grown2.xlsx")
     after = fit.current_width(openpyxl.load_workbook(tmp_path / "grown2.xlsx")["Summary"], 1)
-    assert after > before
+    assert after == before  # refresh changes the pivot parts only; Excel refits on its refresh
 
 
 def test_the_data_sheet_has_widths_and_a_frozen_header(tmp_path):
@@ -291,3 +291,81 @@ def test_a_spec_can_turn_autofit_off(tmp_path):
     )
     xlpivot.build_report(spec)
     assert not openpyxl.load_workbook(tmp_path / "o.xlsx")["Summary"].column_dimensions
+
+
+# ---- the public xlpivot.autofit(ws, cells)
+
+
+def _table_sheet():
+    import openpyxl
+    from openpyxl.styles import Alignment, Font
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "A long report title in a large bold font"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"] = "Total"
+    ws["B2"] = 2410413.69
+    ws["B2"].number_format = '"$"#,##0.00'
+    ws["C2"] = "=SUM(B2:B3)"
+    ws["D2"] = "x" * 100
+    ws["A5"] = "text that wraps in its cell and so does not set the width"
+    ws["A5"].alignment = Alignment(wrap_text=True)
+    ws.merge_cells("F1:H1")
+    ws["F1"] = "a merged heading that is wider than its three columns together"
+    return ws
+
+
+def test_autofit_widens_to_the_shown_text_and_returns_what_it_set():
+    import xlpivot
+
+    ws = _table_sheet()
+    done = xlpivot.autofit(ws)
+    assert set(done) == {"B", "D"}
+    assert 11 <= done["B"] <= 14  # "$2,410,413.69" in a currency format
+    assert done["D"] == 60.0  # bounded
+    assert ws.column_dimensions["B"].width == done["B"]
+    for letter in "ACFGH":  # a title, a formula, a merged heading, wrapped text
+        assert letter not in done
+
+
+def test_autofit_only_widens_and_a_second_call_changes_nothing():
+    import xlpivot
+
+    ws = _table_sheet()
+    ws.column_dimensions["B"].width = 40
+    assert "B" not in xlpivot.autofit(ws)
+    assert ws.column_dimensions["B"].width == 40
+    xlpivot.autofit(ws)
+    assert xlpivot.autofit(ws) == {}
+
+
+def test_autofit_takes_a_range_and_refuses_a_bad_one():
+    import pytest
+
+    import xlpivot
+    from xlpivot.errors import PivotValidationError
+
+    ws = _table_sheet()
+    assert set(xlpivot.autofit(ws, "B2:B2")) == {"B"}
+    with pytest.raises(PivotValidationError, match="cells must be a range"):
+        xlpivot.autofit(_table_sheet(), "not a range")
+
+
+def test_autofit_leaves_hidden_columns_and_uses_bold_and_indent():
+    import openpyxl
+    from openpyxl.styles import Alignment, Font
+
+    import xlpivot
+
+    ws = openpyxl.Workbook().active
+    ws["A1"] = "Region name here"
+    ws["B1"] = "Region name here"
+    ws["B1"].font = Font(bold=True)
+    ws["C1"] = "Region name here"
+    ws["C1"].alignment = Alignment(indent=3)
+    ws["D1"] = "a hidden column with long text in it"
+    ws.column_dimensions["D"].hidden = True
+    done = xlpivot.autofit(ws)
+    assert "D" not in done
+    assert done["A"] < done["B"] < done["C"]

@@ -120,11 +120,16 @@ def test_refresh_exits_1_when_a_pivot_is_not_refreshed(tmp_path, capsys):
 
 def test_refresh_of_a_refused_file_is_exit_2(tmp_path, capsys):
     path = make(tmp_path)
-    wb = openpyxl.load_workbook(path)
-    wb["Summary"]["H1"] = "=1+1"
-    wb.save(path)
+    import zipfile
+
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    parts["xl/vbaProject.bin"] = b"macros"
+    with zipfile.ZipFile(path, "w") as z:
+        for n, d in parts.items():
+            z.writestr(n, d)
     assert main(["refresh", str(path)]) == 2
-    assert "formulas" in capsys.readouterr().err
+    assert "macros" in capsys.readouterr().err
     assert main(["refresh", str(path), "--json"]) == 2
     assert json.loads(capsys.readouterr().out)["ok"] is False
 

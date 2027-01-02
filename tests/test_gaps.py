@@ -11,7 +11,8 @@ import pytest
 from test_check import make, rewrite
 
 import xlpivot
-from xlpivot import autofit, dates, selection, sources
+from xlpivot import dates, selection, sources
+from xlpivot import widths as autofit
 from xlpivot.errors import PivotValidationError, UnsupportedPivotFeature
 
 DAY = dt.date(2026, 3, 5)  # a Thursday

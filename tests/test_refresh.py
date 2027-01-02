@@ -7,7 +7,6 @@ import pytest
 from helpers import as_table, workbook
 
 import xlpivot
-from xlpivot.errors import UnsupportedPivotFeature
 
 NEW = [["North", "Q1", "Online", "Gadget", 70, 7], ["East", "Q3", "Store", "Widget", 30, 3]]
 
@@ -168,36 +167,6 @@ def test_a_pivot_xlpivot_cannot_model_is_reported_and_the_others_still_refresh(t
     assert not report.ok
 
 
-def test_a_file_with_a_chart_is_refused_untouched(tmp_path):
-    from openpyxl.chart import BarChart, Reference
-
-    wb = workbook()
-    xlpivot.add(
-        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
-    )
-    chart = BarChart()
-    chart.add_data(Reference(wb["Data"], min_col=5, min_row=1, max_row=5), titles_from_data=True)
-    wb["Data"].add_chart(chart, "J2")
-    path = tmp_path / "a.xlsx"
-    wb.save(path)
-    original = path.read_bytes()
-    with pytest.raises(UnsupportedPivotFeature, match="charts"):
-        xlpivot.refresh(path)
-    assert path.read_bytes() == original
-
-
-def test_a_file_with_formulas_is_refused(tmp_path):
-    wb = workbook()
-    xlpivot.add(
-        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
-    )
-    wb["Summary"]["H1"] = "=1+1"
-    path = tmp_path / "a.xlsx"
-    wb.save(path)
-    with pytest.raises(UnsupportedPivotFeature, match="formulas"):
-        xlpivot.refresh(path)
-
-
 def test_a_file_without_pivots_gives_an_empty_report(tmp_path):
     wb = workbook()
     path = tmp_path / "a.xlsx"
@@ -306,35 +275,6 @@ def rewrite(path, edit):
             z.writestr(n, data)
 
 
-def test_refusal_messages_read_as_sentences(tmp_path):
-    from xlpivot.errors import RefreshRefused
-
-    wb = workbook()
-    xlpivot.add(
-        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
-    )
-    wb["Summary"]["H1"] = "=1+1"
-    path = tmp_path / "a.xlsx"
-    wb.save(path)
-    with pytest.raises(RefreshRefused) as err:
-        xlpivot.refresh(path)
-    text = str(err.value)
-    assert text.startswith("The file holds formulas") and "does not support" not in text
-    assert isinstance(err.value, UnsupportedPivotFeature)
-
-
-def test_images_are_refused_when_pillow_is_missing(tmp_path, monkeypatch):
-    import openpyxl.reader.drawings as drawings
-
-    path = build(tmp_path)
-    rewrite(path, lambda parts: parts.update({"xl/media/image1.png": b"not really a png"}))
-    monkeypatch.setattr(drawings, "PILImage", None)
-    original = path.read_bytes()
-    with pytest.raises(UnsupportedPivotFeature, match="Pillow"):
-        xlpivot.refresh(path)
-    assert path.read_bytes() == original
-
-
 def make_logo_file(tmp_path):
     pytest.importorskip("PIL")
     from openpyxl.drawing.image import Image
@@ -363,21 +303,6 @@ def test_images_survive_a_refresh_when_pillow_is_installed(tmp_path):
     assert media(path)
     assert xlpivot.refresh(path).ok
     assert media(path)
-
-
-def test_lost_images_leave_the_file_untouched(tmp_path, monkeypatch):
-    import openpyxl.reader.drawings as drawings
-
-    path = make_logo_file(tmp_path)
-    original = path.read_bytes()
-    monkeypatch.setattr(drawings, "PILImage", None)  # openpyxl now drops images silently
-    import sys
-
-    monkeypatch.setattr(sys.modules["xlpivot.refresh"], "_keeps_images", lambda: True)
-    with pytest.raises(UnsupportedPivotFeature, match="every image") as err:
-        xlpivot.refresh(path)
-    assert "xlpivot[images]" in str(err.value)
-    assert path.read_bytes() == original
 
 
 def test_a_source_that_loses_its_last_row_shrinks_the_pivot(tmp_path):
@@ -434,10 +359,6 @@ FORMATTING = {
         '<conditionalFormats count="1"><conditionalFormat priority="1">'
         '<pivotAreas count="1"><pivotArea type="all"/></pivotAreas>'
         "</conditionalFormat></conditionalFormats>"
-    ),
-    "chartFormats": (
-        '<chartFormats count="1"><chartFormat chart="0" format="0">'
-        '<pivotArea type="all"/></chartFormat></chartFormats>'
     ),
 }
 
@@ -532,3 +453,48 @@ def test_check_note_uses_it_for_one_row_and_them_for_more(tmp_path):
     two = build(tmp_path, name="two.xlsx")
     grow(two)
     assert " ".join(xlpivot.check(two).pivots[0].notes).endswith("include them.")
+
+
+CHART_FORMAT = (
+    '<chartFormats count="1"><chartFormat chart="0" format="0" series="1">'
+    '<pivotArea type="data" outline="0" fieldPosition="0"><references count="2">'
+    '<reference field="4294967294" count="1" selected="0"><x v="0"/></reference>'
+    '<reference field="1" count="1" selected="0"><x v="0"/></reference>'
+    "</references></pivotArea></chartFormat></chartFormats>"
+)
+
+
+def with_chart_formats(path):
+    def edit(parts):
+        name = "xl/pivotTables/pivotTable1.xml"
+        parts[name] = parts[name].replace(
+            b"<pivotTableStyleInfo", CHART_FORMAT.encode() + b"<pivotTableStyleInfo", 1
+        )
+
+    rewrite(path, edit)
+
+
+def test_chart_formats_are_carried_over_when_the_items_they_name_did_not_change(tmp_path):
+    path = build(tmp_path, columns=["Quarter"])
+    wb = openpyxl.load_workbook(path)
+    wb["Data"]["E2"] = 999  # a number changes, no item does
+    wb.save(path)
+    with_chart_formats(path)
+    report = xlpivot.refresh(path)
+    assert report.ok, str(report)
+    table = part(path).decode()
+    assert table.count("<chartFormats") == 1 and CHART_FORMAT in table
+    assert table.index("</chartFormats>") < table.index("<pivotTableStyleInfo")
+    assert xlpivot.check(path).ok
+
+
+def test_chart_formats_that_no_longer_fit_leave_the_pivot_as_it_is(tmp_path):
+    path = build(tmp_path, columns=["Quarter"])
+    wb = openpyxl.load_workbook(path)
+    wb["Data"].append(["East", "Q3", "Online", "Widget", 50, 5])  # a new quarter
+    wb.save(path)
+    with_chart_formats(path)
+    before = part(path)
+    item = xlpivot.refresh(path).pivots[0]
+    assert item.status == "not refreshed" and "chart" in " ".join(item.notes)
+    assert part(path) == before

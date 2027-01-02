@@ -76,7 +76,7 @@ Or from Python, with a file or a dict: `xlpivot.build_report("report.yml")`.
 - In a Python dict spec a source can also be `{frame: df}`, a pandas, Polars or Spark DataFrame, as `xlpivot.build_report({"output": ..., "sources": {"sales": {"frame": df}}, ...})`.
 - Paths are relative to the spec file. Without `output`, `-o` names the workbook.
 - The whole spec is checked before anything is written. Every error names its place and line, for example `sheets[0].pivots[1].values (line 14): the source 'sales' has no field 'Revenu'. Fields found: Region, Quarter, Revenue. Did you mean 'Revenue'?`. Overlapping pivots, an unknown source and unknown keys are refused the same way.
-- Pivots that share a source must group dates the same way. Give a pivot with `group_dates` its own source that points at the same file.
+- Pivots on one source may group dates differently. Each grouping gets its own pivot cache over the same data sheet, as Excel does, so the data is not copied.
 
 Two complete specs, with the data they read and the workbooks they produce, are in [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports).
 
@@ -147,6 +147,68 @@ Options: `grand_total_row=False` and `grand_total_column=False` remove the total
 `xlpivot.save(wb, path)` does the same as `wb.save(path)`.
 
 Keyword options such as `layout`, `subtotal_position`, `style`, aggregations and sort directions accept any case. On/off options such as `grand_total_row` accept only `True` or `False`.
+
+## Dashboards
+
+A `dashboard:` section in a report spec builds a workbook with a designed first sheet: a title banner, KPI tiles, charts, slicers and links to the other sheets. Every number comes from a pivot table, so `xlpivot check` covers the tiles, and `xlpivot refresh` updates them.
+
+```yaml
+output: sales-dashboard.xlsx
+theme: ocean
+sources:
+  sales: {path: sales.csv, parse_dates: [Date]}
+dashboard:
+  title: Sales dashboard
+  subtitle: Revenue and units by region, channel and month
+  kpis:
+    - {label: Revenue, value: "Revenue:sum:currency"}
+    - {label: Units sold, value: "Units:sum:number"}
+  slicers: [Region, Channel]
+  charts:
+    - {title: Revenue by region, type: column, rows: Region, values: "Revenue:sum:currency", data_labels: true}
+    - {title: Revenue by channel, type: pie, rows: Channel, values: "Revenue:sum", data_labels: true, label_content: [category, percent]}
+    - {title: Revenue by month, type: line, rows: Date, group_dates: {Date: [months]}, values: "Revenue:sum:currency", x_title: Month}
+```
+
+The workbook has three kinds of sheet:
+
+- **Dashboard** (first and active): gridlines off, one landscape page when printed. The KPI tiles are `GETPIVOTDATA` formulas with their values stored, so they show in viewers that do not calculate.
+- **Pivot data**: the pivots behind the tiles and charts, with small headings. `hide_pivot_sheet: true` hides it.
+- One **data sheet** per source, as a styled Excel table with banded rows, a header filter, frozen header row and number formats.
+
+Keys of `dashboard`:
+
+- `title`, `subtitle`: the banner and the line below it. The date the workbook was built is shown on the right.
+- `kpis`: a list of `{label, value}`. `value` is `Field:function` or `Field:function:format`, such as `Revenue:sum:currency`. Add `source:` when the spec has more than one source.
+- `charts`: a list of `{title, type, rows, values, ...}`. `type` is `column`, `bar` (or `clustered bar`), `line` or `pie`. Each chart has exactly one row field. Besides `source`, `rows`, `columns`, `filters` and `values`, a chart accepts `group_dates`, `sort`, `sort_by_value`, `filter_values`, `hide_items`, `show_values_as` and `subtotals`, and every chart option listed under "Pivot charts" below.
+- `slicers`: the fields to offer as slicers. Each slicer filters every pivot, chart and KPI tile built on the same source. A date grouped in a chart is offered as `Months (Date)`, `Quarters (Date)` or `Years (Date)`.
+- `columns` (1 to 3, default 2) and `chart_rows` (default 16): the grid of charts.
+- `theme`, at the top of the spec: `ocean`, `slate`, `forest` or `mono`, or `{colors: {primary: "1F4E79", accent: "..."}}`. A colour whose text would be below 4.5:1 contrast is refused with the measured ratio.
+
+All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. A chart cannot use `filter_values` or `hide_items` on a field that is also a slicer, because the slicer filters every chart of the source and the two would disagree. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
+
+Two complete dashboards, a finance report of actual against budget and a Databricks cost report, are in [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards).
+
+## Pivot charts and slicers
+
+Without a spec, add a chart or a slicer to any sheet from Python. `add` returns the `PivotInfo` that both need.
+
+```python
+import xlpivot
+
+info = xlpivot.add(wb["Data"], target=wb["Summary"]["A3"], rows=["Region"], values={"Revenue": "sum"})
+xlpivot.add_chart(
+    wb["Summary"], info, kind="column", anchor="E3", title="Revenue by region",
+    x_title="Region", y_title="Revenue", data_labels=True, label_format="#,##0",
+)
+xlpivot.add_slicer(wb["Summary"], info, "Region", anchor="E20")
+```
+
+The chart is a pivot chart: it follows its pivot when the pivot is filtered or refreshed, and a slicer filters it. Options of `add_chart`: `kind` (`column`, `bar`, `line`, `pie`), `title`, `width`, `height`, `colors`, `legend` (`False`, `"right"`, `"left"`, `"top"`, `"bottom"`), `x_title`, `y_title`, `data_labels`, `label_content` (any of `value`, `category`, `series`, `percent`), `label_format`, `label_position`, `gridlines`, `grouping` (`"stacked"` or `"percent"` for columns and bars), `y_min`, `y_max`, `y_format`, `x_label_rotation`, `gap_width`, `markers`, `smooth` and `font_size`. A pie chart needs one value field and one row field. Column and bar charts start at zero unless a value is negative.
+
+`add_slicer(ws, info, field, anchor=..., connect=[...], caption=..., width=..., height=...)` draws a slicer for a field of the pivot's source. `connect` lists the other pivots (of the same source and grouping) it also filters. Which items are selected when the file opens follows `hide_items` and `filter_values` of the pivots. A slicer needs all its pivots on one pivot cache, so pivots that group dates differently cannot share a slicer.
+
+`xlpivot.refresh` keeps charts and slicers, and a refresh that would change the items a slicer shows is refused with a note, so that the slicer never disagrees with its pivot.
 
 ## Column widths
 
@@ -300,7 +362,7 @@ Anything else raises `UnsupportedPivotFeature` and names the combination.
 
     import xlpivot
 
-    report = xlpivot.refresh("report.xlsx")              # rewrites the file
+    report = xlpivot.refresh("report.xlsx")              # updates the file in place
     report = xlpivot.refresh("report.xlsx", "new.xlsx")  # or write a copy
     print(report)
 
@@ -316,9 +378,11 @@ What it does:
 
 - A pivot with formatting set in Excel (bold totals, coloured cells) is left as it is and reported, because a rebuilt pivot would lose that formatting.
 
-The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes, slicers, macros, links to other workbooks or formulas, because openpyxl would drop or change them, and leaves the file untouched. Formulas are refused because openpyxl does not keep their saved results. Write the values with Python, or refresh in Excel.
+`refresh` changes only the parts of the file that hold a pivot: the pivot table, its cache and the cells of the pivot. Every other part is copied byte for byte, so charts, images, shapes, formulas, conditional formatting, tables, styles and slicers stay exactly as they were. Column widths are not changed either: Excel refits them when the pivot is refreshed in Excel, if the pivot was written with autofit.
 
-Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`). Without Pillow, `refresh` refuses a file that holds images. It also checks the image count after saving, and leaves the file as it was if any image was lost.
+- Formulas outside the pivot keep their saved results until Excel recalculates them. Formulas in the source are read through their saved results. If a formula in the source range has no saved result, the pivot is not refreshed and the note says so. Open the file in Excel and save it, then refresh again.
+- A pivot with a slicer is refreshed when the items the slicer uses are the same as before. If an item was added or removed, the pivot is reported as not refreshed, because the slicer would no longer match. The same holds for a pivot left as it is that shares its cache with a pivot that changed.
+- A macro-enabled workbook (`vbaProject.bin`) is refused, and nothing is changed.
 
 ## Sort items
 
@@ -355,6 +419,8 @@ Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending
         values={"Revenue": "sum"},
         group_dates={"Date": ["years", "months"]},   # 2023 > Feb, May ... 2024 > Jan, Feb ...
     )
+
+Pivots on one source may group a date field differently, or one of them not at all. Each grouping gets its own pivot cache over the same data sheet, as Excel does, so the data is not copied.
 
 The levels are `"years"`, `"quarters"` and `"months"`, in any case and any order. Each level becomes its own field, with the largest first (`Years (Date)`, `Quarters (Date)`, `Months (Date)`). Months of different years under one year stay apart, but with months alone, January 2023 and January 2024 add up in `Jan`, as in Excel. Grouping works in the compact layout, with the date as a row or column field, for one date field in a source. The date column must hold whole days with no blanks. Every pivot on one source must use the same `group_dates`, because they share one cache. `check` and `refresh` read the grouping back from a file.
 
@@ -394,7 +460,7 @@ Exit codes:
 |---|---|
 | 0 | Every pivot is current (`check`) or refreshed (`refresh`). A file with no pivots is also 0. |
 | 1 | A pivot is stale, not checked or not refreshed. |
-| 2 | An error: a missing or unreadable file, a file `refresh` refuses (charts, formulas, images without Pillow), or a wrong option. |
+| 2 | An error: a missing or unreadable file, a macro-enabled file that `refresh` refuses, or a wrong option. |
 
 With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's name, sheet, location, source, status, differences and notes. `refresh` prints one object with each pivot's old and new location, status and notes. An error is reported in the JSON as `"error"`, with exit code 2. When `check` is given several files, it continues after an error and exits with the worst result.
 
@@ -403,6 +469,24 @@ With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's na
 A CI step that fails when a report is out of date, or has not taken in new rows:
 
     xlpivot check --strict reports/*.xlsx
+
+## Where the parts of a pivot are
+
+`add` and `build_report` return a `PivotInfo` for each pivot with the ranges of its parts, so a formula, a chart or a dashboard can point at the pivot without counting rows. Every range is text such as `"B9:E14"` on `info.sheet`, or None when the pivot has no such part:
+
+    info = xlpivot.add(wb["Data"], target=wb["Summary"]["A6"], name="ByQuarter",
+                       rows=["Quarter"], columns=["Region"], filters=["Channel"],
+                       values={"Units": "sum", "Revenue": "sum"})
+    info.location            # 'A6:G12'
+    info.filter_range        # 'A4:B4', the filter cells above the pivot
+    info.row_labels          # 'A9:A11', the row label cells, without the grand total row
+    info.values              # 'B9:E11', without the grand total row and column
+    info.grand_total_row     # 'B12:E12', without the corner
+    info.grand_total_column  # 'F9:G11', without the corner
+    info.grand_total         # 'F12:G12', the corner where both totals meet
+    info.value_fields        # {'Sum of Units': ('B9:B11', 'D9:D11'), 'Sum of Revenue': ('C9:C11', 'E9:E11')}
+
+`values` and the ranges in `value_fields` hold the numbers of the body only. With two or more row fields in a compact layout, a parent item shows the total of its children in the same column, so sum only one level of rows. `value_fields` gives one range for each column that shows the field, and one for each run of rows when the layout puts captions between the rows.
 
 ## Read the totals with pandas
 
@@ -465,6 +549,16 @@ A report with several pivots from DataFrames you already have, with no files and
         base_dir=".",
     )
 
+A table you wrote with openpyxl next to the pivots, for example the helper table behind a chart. `xlpivot.autofit` gives its columns the same widths as the pivot columns, so a currency total does not show `########`. It works on any sheet, or on one range, widens only, and returns the columns it widened:
+
+    ws = wb.create_sheet("Charts")
+    ws["B2"] = 2410413.69
+    ws["B2"].number_format = '"$"#,##0.00'
+    xlpivot.autofit(ws)            # {'B': 12.11}
+    xlpivot.autofit(ws, "A1:D40")  # only those cells
+
+Formulas, merged cells, cells that wrap their text and titles in a font of 14 pt or more are left out, because they do not set the width of their column.
+
 A pivot that keeps the column widths you set, for a template with its own layout:
 
     wb["Summary"].column_dimensions["A"].width = 30
@@ -478,7 +572,7 @@ A CI step that fails when a committed report no longer matches its data:
 
 ## Public API
 
-The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.autofit` and `xlpivot.xml`, is internal and can change in any release.
+The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, `autofit`, `add_chart`, `add_slicer`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.widths` and `xlpivot.xml`, is internal and can change in any release.
 
 ## What is supported
 
@@ -487,7 +581,8 @@ The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from
 - Number formats on value fields, header captions, per-field subtotals and `Decimal` values.
 - sum, count, average, min and max. A group with no numbers shows an empty cell, as in Excel.
 - Grand totals, which you can turn off.
-- Several pivots in one workbook, including several on one source. They share one cache.
+- Several pivots in one workbook, including several on one source. They share one cache, except that pivots grouping dates differently each get their own.
+- Pivot charts (column, bar, line, pie), slicers, and dashboards with KPI tiles built from a spec.
 - Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as a row, column or filter field, and can be grouped by years, quarters and months.
 
 A request that is wrong raises `PivotValidationError`, a file that is not a workbook raises `PivotFileError`, and everything else xlpivot does not write raises `UnsupportedPivotFeature` with the name of the feature. All three are `PivotError`. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
@@ -510,6 +605,7 @@ For each pivot, `check` reads the definition, reads the source range, recalculat
 - [examples/sales_report_from_dataframe.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/sales_report_from_dataframe.py): a report from a pandas DataFrame
 - [examples/several_pivots_one_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/several_pivots_one_source.py): four pivots on one source
 - [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports): a cost report and a sales report, each built from a spec file
+- [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards): a finance dashboard and a Databricks cost dashboard, each built from a spec file
 - [examples/excel_table_source.py](https://github.com/ven-nbondala-tf/xlpivot/blob/main/examples/excel_table_source.py): an Excel table as the source
 
 How it works is in [docs/ARCHITECTURE.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/ARCHITECTURE.md).
@@ -536,6 +632,7 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.15: reports from a YAML spec file (`xlpivot build report.yml`, `build_report`), the `xlpivot-mcp` server, an agent skill and `llms.txt`
 - 0.16: columns that fit what they show (`autofit`), DataFrame sources and automatic placement in spec files, a Recipes section
 - 0.17: choose filter values and hide items (`filter_values`, `hide_items`), up to six row fields, ten value fields and any number of filter fields
+- 0.18: dashboards from a spec (KPI tiles, themes, charts, slicers), pivot charts and slicers from Python, several date groupings on one source, refresh that keeps charts, slicers and tiles
 
 **Next**
 
@@ -543,13 +640,11 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - [Three or more column fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
 - [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
-- Dashboards built on the pivots: a designed report sheet with KPI tiles, then pivot charts, then slicers. Every number on them comes from a pivot, and `xlpivot check` covers it
 
 **Later**
 
 - [More "Show values as" options: parent totals, running totals, differences, rank and index](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
-- [Refresh without rewriting the file](https://github.com/ven-nbondala-tf/xlpivot/issues/50), so charts, slicers and macros survive
 
 **Before 1.0**
 

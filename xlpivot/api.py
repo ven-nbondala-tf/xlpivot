@@ -7,8 +7,9 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from dataclasses import field as dc_field
 from typing import Any
 
 from openpyxl.cell.cell import Cell
@@ -18,7 +19,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter, range_bo
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from xlpivot import autofit as fit
+from xlpivot import widths as fit
 from xlpivot.compute import DIV_ZERO, Layout, compute
 from xlpivot.errors import PivotValidationError
 from xlpivot.grouping import apply_group
@@ -32,11 +33,108 @@ MAX_COLUMN = 16_384
 
 @dataclass(frozen=True)
 class PivotInfo:
-    """What ``add`` returns: where the pivot went."""
+    """What ``add`` returns: where the pivot went, and where its parts are.
+
+    Every range is text such as ``"B5:F20"`` on ``sheet``, or None when the pivot has no such
+    part. They let a chart, a formula or a dashboard point at the pivot without counting rows.
+
+    - ``location``: the pivot itself, without its filter cells.
+    - ``filter_range``: the filter cells above the pivot (the name and the chosen item).
+    - ``row_labels``: the label cells of the rows, without the grand total row.
+    - ``values``: the value cells, without the grand total row and column.
+    - ``grand_total_row``: the value cells of the grand total row (or rows), without the corner.
+    - ``grand_total_column``: the value cells of the grand total column, without the corner.
+    - ``grand_total``: the cells where both totals meet.
+    - ``value_fields``: for each value field, by its caption (such as ``"Sum of Revenue"``),
+      the ranges of its data cells. One range per column of the pivot that shows the field.
+    - ``row_fields``, ``column_fields``: how many fields are on each axis (a grouped date counts
+      once for each level). ``values_on_rows``: the value captions are rows, not columns.
+    """
 
     name: str
     sheet: str
     location: str
+    filter_range: str | None = None
+    row_labels: str | None = None
+    values: str | None = None
+    grand_total_row: str | None = None
+    grand_total_column: str | None = None
+    grand_total: str | None = None
+    value_fields: dict[str, tuple[str, ...]] = dc_field(default_factory=dict)
+    row_fields: int = 0
+    column_fields: int = 0
+    values_on_rows: bool = False
+
+
+def _range(cells: Iterable[tuple[int, int]]) -> str | None:
+    """The smallest range of (row, column) cells, or None for no cells."""
+    pairs = list(cells)
+    if not pairs:
+        return None
+    r0, r1 = min(r for r, _ in pairs), max(r for r, _ in pairs)
+    c0, c1 = min(c for _, c in pairs), max(c for _, c in pairs)
+    first, last = f"{get_column_letter(c0)}{r0}", f"{get_column_letter(c1)}{r1}"
+    return first if first == last else f"{first}:{last}"
+
+
+def _columns_of(cells: Iterable[tuple[int, int]]) -> list[str]:
+    """Each column of the cells as vertical ranges, one per run of consecutive rows."""
+    by_col: dict[int, list[int]] = {}
+    for r, c in cells:
+        by_col.setdefault(c, []).append(r)
+    out: list[str] = []
+    for c in sorted(by_col):
+        run: list[int] = []
+        for r in sorted(by_col[c]):
+            if run and r != run[-1] + 1:
+                out.append(_range((x, c) for x in run) or "")
+                run = []
+            run.append(r)
+        out.append(_range((x, c) for x in run) or "")
+    return out
+
+
+def _parts(spec: PivotSpec, laid: Layout, top: int, row0: int, col0: int) -> dict[str, Any]:
+    """The ranges of a finished pivot, from the layout that was written."""
+    n_lab = laid.n_label_cols
+    grand_rows = {i + laid.first_data_row for i, e in enumerate(laid.rows) if e.kind == "grand"}
+    grand_cols = {n_lab + j for j, c in enumerate(laid.cols) if c[2] == "grand"}
+    body_rows = [
+        i + laid.first_data_row
+        for i in range(len(laid.rows))
+        if i + laid.first_data_row not in grand_rows
+    ]
+
+    def at(i: int, j: int) -> tuple[int, int]:
+        return row0 + i, col0 + j
+
+    cells = laid.value_cells
+    plain = [(i, j) for (i, j) in cells if i not in grand_rows and j not in grand_cols]
+    plain_set = set(plain)
+    fields: dict[str, tuple[str, ...]] = {}
+    for k in range(len(spec.values)):
+        mine = [at(i, j) for (i, j), kk in cells.items() if kk == k and (i, j) in plain_set]
+        if mine:
+            fields[spec.caption(k)] = tuple(_columns_of(mine))
+    page_width = max((len(line) for line in laid.page), default=0)
+    return {
+        "filter_range": _range(
+            (top + i, col0 + j) for i in range(len(laid.page)) for j in range(max(page_width, 2))
+        ),
+        "row_labels": _range(at(i, j) for i in body_rows for j in range(n_lab)),
+        "values": _range(at(i, j) for i, j in plain),
+        "grand_total_row": _range(
+            at(i, j) for (i, j) in cells if i in grand_rows and j not in grand_cols
+        ),
+        "grand_total_column": _range(
+            at(i, j) for (i, j) in cells if j in grand_cols and i not in grand_rows
+        ),
+        "grand_total": _range(at(i, j) for (i, j) in cells if i in grand_rows and j in grand_cols),
+        "value_fields": fields,
+        "row_fields": len(spec.rows),
+        "column_fields": len(spec.columns),
+        "values_on_rows": spec.values_on_rows,
+    }
 
 
 def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int, bool]:
@@ -94,6 +192,11 @@ def _workbook_pivots(wb: Workbook) -> list[Any]:
     return [p for ws in wb.worksheets for p in ws._pivots]
 
 
+def _group_signature(group: Any) -> tuple[str, tuple[str, ...]] | None:
+    """What makes two date groupings the same cache: the field and the levels."""
+    return None if group is None else (group.field, tuple(group.levels))
+
+
 def _date_format(spec: Any, snapshot: Any, value: dt.datetime) -> str:
     """The number format of the date column that holds ``value`` on the pivot's axes."""
     for name in (*spec.rows, *spec.columns, *spec.filters):
@@ -141,6 +244,7 @@ def add(
     autofit: bool = True,
     filter_values: Mapping[str, Any] | None = None,
     hide_items: Mapping[str, Any] | None = None,
+    group_unused: bool = False,
 ) -> PivotInfo:
     """Add a native Excel pivot table to a workbook.
 
@@ -236,6 +340,10 @@ def add(
         Group one date field by ``"years"``, ``"quarters"`` and ``"months"``:
         ``{"Date": ["years", "months"]}``. Compact layout, date as a row or column field, whole
         days with no blanks.
+    group_unused : bool, default False
+        Let ``group_dates`` name a date field that is not a row or column field of this pivot.
+        The grouping is then kept in the pivot cache only. Use it so that pivots on one source
+        share one cache, and one slicer, with a pivot that does use the grouped date.
 
     Returns
     -------
@@ -288,6 +396,7 @@ def add(
         sort_by_value=sort_by_value,
         show_values_as=show_values_as,
         group_dates=group_dates,
+        group_unused=group_unused,
         filter_values=filter_values,
         hide_items=hide_items,
     )
@@ -366,15 +475,13 @@ def _add_pivot(
                 )
 
     snapshot.numfmt_ids = [_numfmt_id(wb, fmt) for fmt in snapshot.formats]
-    caches: dict[tuple[str, str], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
-    cache = caches.get(snapshot.key)
+    # Pivots on one source with the same date grouping share one pivot cache. A different grouping
+    # is a cache of its own over the same range, as Excel allows: the group is part of the cache.
+    caches: dict[tuple[Any, ...], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
+    cache_key = (*snapshot.key, _group_signature(snapshot.group))
+    cache = caches.get(cache_key)
     if cache is not None:
         old = cache.source
-        if old.group != snapshot.group:
-            raise PivotValidationError(
-                "Pivots on one source share one pivot cache, so they must group the dates the "
-                "same way. Give every pivot on this source the same group_dates, or none."
-            )
         if old.headers != snapshot.headers or old.columns != snapshot.columns:
             raise PivotValidationError(
                 "The source data changed between two xlpivot.add calls, so the pivots would "
@@ -383,7 +490,7 @@ def _add_pivot(
     else:
         used = [getattr(p, "cacheId", 0) or 0 for p in pivots]
         cache = CachePart(snapshot, max([0, *used]) + 1, refresh_on_open)
-        caches[snapshot.key] = cache
+        caches[cache_key] = cache
     if refresh_on_open:
         cache.refresh_on_open = True
     for field in (*spec.rows, *spec.columns, *spec.filters):
@@ -403,7 +510,9 @@ def _add_pivot(
 
     ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
     ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids, autofit))
-    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
+    return PivotInfo(
+        name=spec.name, sheet=ws.title, location=ref, **_parts(spec, laid, top, row0, col0)
+    )
 
 
 def _write_cells(
@@ -458,6 +567,16 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     os.close(fd)
     try:
         workbook.save(tmp)
+        specs = workbook.__dict__.get("_xlpivot_slicers")
+        if specs:
+            from xlpivot.slicers import write_slicers
+
+            write_slicers(tmp, specs)
+        kpis = workbook.__dict__.get("_xlpivot_kpis")
+        if kpis:
+            from xlpivot.dashboard import write_cached_values
+
+            write_cached_values(tmp, kpis)
         shutil.copyfile(tmp, path)
     finally:
         os.unlink(tmp)

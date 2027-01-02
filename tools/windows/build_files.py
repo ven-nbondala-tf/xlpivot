@@ -8,9 +8,12 @@ Each file is named GROUP__name.xlsx. The groups are:
     grid     the 18 layout grids Excel refreshed (tests/golden/layouts)
     dates    grouped dates, values on rows and show values as cases, built as their tests build them
     random   random audit pivots, built with a seed that is printed
+    refreshed  files `xlpivot.refresh` wrote after the source changed (charts and formulas kept)
+    caches   several pivots on one data sheet with different date grouping (one cache each)
     legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
     cli      files made by `xlpivot build` from a CSV, an Excel and a parquet source
     report   the example report specs in examples/reports, built with build_report
+    dashboard  the example dashboards and random ones (charts, slicers, KPI tiles)
     control  two controls: a broken file and a pivot Excel builds itself (made on Windows)
 """
 
@@ -35,6 +38,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 warnings.simplefilter("ignore")
 
 import openpyxl  # noqa: E402
+from openpyxl.utils import get_column_letter  # noqa: E402
 
 import xlpivot  # noqa: E402
 
@@ -111,6 +115,86 @@ def build_random(out: pathlib.Path, count: int, seed: int) -> int:
         for f in made:
             shutil.copy(f, out / f"random__{f.stem}.xlsx")
     return len(made)
+
+
+def build_caches(out: pathlib.Path, count: int, seed: int) -> int:
+    """Pivots on one data sheet with different date grouping, Excel gives each grouping a cache."""
+    rnd = random.Random(seed)
+    made = 0
+    layouts = [
+        ("same-sheet", [["years"], ["years", "months"], None], True),
+        ("own-sheets", [["years", "quarters"], ["quarters"], ["months"]], False),
+    ]
+    for name, groupings, same_sheet in layouts:
+        wb = openpyxl.Workbook()
+        data = wb.active
+        assert data is not None
+        data.title = "Data"
+        data.append(["Region", "Channel", "Day", "Units", "Revenue"])
+        for _ in range(120):
+            data.append(
+                [
+                    rnd.choice(["North", "South", "East"]),
+                    rnd.choice(["Web", "Shop"]),
+                    dt.datetime(2024, 1, 1) + dt.timedelta(days=rnd.randint(0, 800)),
+                    rnd.randint(1, 50),
+                    round(rnd.uniform(5, 500), 2),
+                ]
+            )
+        for r in range(2, 122):
+            data.cell(r, 3).number_format = "yyyy-mm-dd"
+        first = wb.create_sheet("Summary")
+        for i, levels in enumerate(groupings):
+            sheet = first if same_sheet else wb.create_sheet(f"Summary{i}")
+            where = f"{get_column_letter(i * 10 + 1)}3" if same_sheet else "A3"
+            options = (
+                {"rows": ["Day"], "group_dates": {"Day": levels}}
+                if levels
+                else {"rows": ["Region"]}
+            )
+            xlpivot.add(
+                data,
+                target=sheet[where],
+                name=f"Group{i}",
+                columns=["Channel"],
+                values=[("Units", "sum"), ("Revenue", "sum", "currency")],
+                **options,  # type: ignore[arg-type]
+            )
+        xlpivot.save(wb, out / f"caches__{name}.xlsx")
+        made += 1
+    import audit_support as a
+
+    with tempfile.TemporaryDirectory() as tmp:
+        a.fuzz_several(count * 3, seed, pathlib.Path(tmp))
+        files = sorted(
+            f for f in pathlib.Path(tmp).glob("m*.xlsx") if not f.stem.endswith(("-r", "-o"))
+        )[:count]
+        for f in files:
+            shutil.copy(f, out / f"caches__{f.stem}.xlsx")
+            made += 1
+    return made
+
+
+def build_refreshed(out: pathlib.Path, count: int, seed: int) -> int:
+    """Files written by `refresh`: Excel must refresh them to the numbers they already hold."""
+    import audit_support as a
+
+    made = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        a.fuzz(count * 3, seed + 1, pathlib.Path(tmp))
+        for f in sorted(pathlib.Path(tmp).glob("*-r.xlsx"))[:count]:
+            shutil.copy(f, out / f"refreshed__{f.stem}.xlsx")
+            made += 1
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_refresh_excel_built as eb
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = eb.edited(pathlib.Path(tmp))
+        xlpivot.refresh(path, out / "refreshed__excel-built-chart-cf.xlsx")
+        slicer = eb.slicer_edited(pathlib.Path(tmp), new_region=False)
+        xlpivot.refresh(slicer, out / "refreshed__excel-built-slicer.xlsx")
+        made += 2
+    return made
 
 
 _DUE = [dt.datetime(2024, 3, 1), dt.datetime(2024, 6, 15), dt.datetime(2024, 9, 30)]
@@ -480,6 +564,23 @@ def build_stale_on_open_control(out: pathlib.Path) -> None:
     good.unlink()
 
 
+def build_dashboards(out: pathlib.Path, count: int, seed: int) -> int:
+    """The example dashboard specs and random dashboards, built with `build_report`."""
+    import audit_support
+
+    n = 0
+    folder = ROOT / "examples" / "dashboards"
+    for spec in sorted(folder.glob("*.yml")):
+        xlpivot.build_report(spec, out=out / f"dashboard__{spec.stem}.xlsx")
+        n += 1
+    with tempfile.TemporaryDirectory() as tmp:
+        made = audit_support.fuzz_dashboards(count, seed, pathlib.Path(tmp))
+        for i, path in enumerate(made["ok"]):
+            shutil.copyfile(path, out / f"dashboard__random-{seed}-{i}.xlsx")
+            n += 1
+    return n
+
+
 def write_expected(out: pathlib.Path) -> int:
     """The stored value of every cell in each pivot's range, read from the files with openpyxl.
 
@@ -522,21 +623,31 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--random", type=int, default=200)
+    ap.add_argument(
+        "--only", default=None, help="build only this group (dashboard), for a quick rerun"
+    )
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     seed = args.seed if args.seed is not None else random.SystemRandom().randint(1, 10**6)
-    counts = {
-        "pack": build_pack(out),
-        "layout": build_layouts(out),
-        "grid": build_grids(out),
-        "cases": build_cases(out),
-        "random": build_random(out, args.random, seed),
-        "legacy": build_legacy(out),
-        "max": build_max(out),
-        "cli": build_cli(out),
-        "report": build_reports(out),
-    }
+    counts = {}
+    if args.only == "dashboard":
+        counts = {"dashboard": build_dashboards(out, 8, seed)}
+    else:
+        counts = {
+            "pack": build_pack(out),
+            "layout": build_layouts(out),
+            "grid": build_grids(out),
+            "cases": build_cases(out),
+            "random": build_random(out, args.random, seed),
+            "caches": build_caches(out, 12, seed),
+            "refreshed": build_refreshed(out, 20, seed),
+            "legacy": build_legacy(out),
+            "max": build_max(out),
+            "cli": build_cli(out),
+            "report": build_reports(out),
+            "dashboard": build_dashboards(out, 8, seed),
+        }
     build_broken_control(out)
     build_stale_control(out)
     build_stale_on_open_control(out)

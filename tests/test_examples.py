@@ -25,3 +25,22 @@ def test_example_runs(script, output, pivots, tmp_path, monkeypatch, capsys):
     assert len(report.pivots) == pivots
     assert report.ok
     assert "current" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("spec", "pivots", "slicers"),
+    [("finance-dashboard.yml", 5, 2), ("cost-dashboard.yml", 5, 2)],
+)
+def test_dashboard_example_builds_and_every_pivot_is_current(spec, pivots, slicers, tmp_path):
+    import shutil
+    import zipfile
+
+    pytest.importorskip("yaml")
+    folder = tmp_path / "dashboards"
+    shutil.copytree(EXAMPLES / "dashboards", folder, ignore=shutil.ignore_patterns("*.xlsx"))
+    info = xlpivot.build_report(folder / spec)
+    report = xlpivot.check(info.out)
+    assert len(report.pivots) == pivots
+    assert report.ok, str(report)
+    with zipfile.ZipFile(info.out) as z:
+        assert sum(n.startswith("xl/slicerCaches/") for n in z.namelist()) == slicers
