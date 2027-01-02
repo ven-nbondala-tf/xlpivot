@@ -1,6 +1,10 @@
 """Check a release before it is built: the tag, the version and the CHANGELOG agree.
 
-Usage: python tools/check_release.py vX.Y.Z
+Usage: python tools/check_release.py vX.Y.Z [--notes RELEASE_NOTES.md]
+
+With ``--notes`` the release notes must also report the Excel for Mac open check
+(``Excel for Mac: OPENED <n>``, printed by tools/mac_open_check.py) and the Windows check, so a
+release cannot go out with the Excel numbers left out.
 
 The CHANGELOG heading for the version carries the date of the tag (the tagger's date for an
 annotated tag, the commit date for a lightweight one), so the date is never typed by hand.
@@ -32,6 +36,21 @@ def problems(tag: str, version: str, changelog: str, tag_date: str) -> list[str]
     return out
 
 
+def notes_problems(notes: str) -> list[str]:
+    """What the release notes leave out of the Excel checks."""
+    out: list[str] = []
+    mac = re.search(r"Excel for Mac: OPENED (\d+)\s*$", notes, re.M)
+    if mac is None:
+        out.append(
+            "The notes have no line 'Excel for Mac: OPENED <n>' from tools/mac_open_check.py."
+        )
+    elif re.search(r"Excel for Mac:.*(REPAIRED|BLOCKED)", notes):
+        out.append("The Excel for Mac check reports files that were repaired or blocked.")
+    if not re.search(r"Windows.*\b\d+ files?\b.*SAME|SAME.*Windows", notes, re.S):
+        out.append("The notes do not report the Excel for Windows check (files and SAME).")
+    return out
+
+
 def tag_date(tag: str) -> str:
     """The date of the tag, as git prints it in the tagger's own time zone."""
     for fmt in ("%(taggerdate:short)", "%(committerdate:short)"):
@@ -45,6 +64,10 @@ def tag_date(tag: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    notes = None
+    if len(argv) == 4 and argv[2] == "--notes":
+        notes = pathlib.Path(argv[3]).read_text()
+        argv = argv[:2]
     if len(argv) != 2:
         print(__doc__)
         return 2
@@ -54,6 +77,8 @@ def main(argv: list[str]) -> int:
     found = problems(
         argv[1], xlpivot.__version__, (ROOT / "CHANGELOG.md").read_text(), tag_date(argv[1])
     )
+    if notes is not None:
+        found += notes_problems(notes)
     for line in found:
         print(f"check_release: {line}", file=sys.stderr)
     if not found:
