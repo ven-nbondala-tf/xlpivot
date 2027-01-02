@@ -12,6 +12,7 @@ import bisect
 import datetime
 import datetime as dt
 import itertools
+import json
 import os
 import random
 import traceback
@@ -210,6 +211,113 @@ def fuzz(n: int, seed: int, folder: Path, *, formats: bool = True) -> dict[str, 
         else:
             result["ok"].append({"path": path, "kw": kw, "data": data})
     return result
+
+
+def _several_book(
+    head: list[str], data: list[list[Any]], subset: list[tuple[int, dict[str, Any]]]
+) -> openpyxl.Workbook:
+    """A workbook with one data sheet and one sheet (S<j>) for each pivot in ``subset``."""
+    wb = openpyxl.Workbook()
+    d = wb.active
+    d.title = "Data"
+    d.append(head)
+    for r in data:
+        d.append(r)
+    for r in range(2, len(data) + 2):
+        d.cell(r, 4).number_format = "yyyy-mm-dd"
+    for j, kw in subset:
+        xlpivot.add(d, target=wb.create_sheet(f"S{j}")["B5"], **kw)
+    return wb
+
+
+def fuzz_several(n: int, seed: int, folder: Path) -> dict[str, Any]:
+    """Workbooks with two to four pivots on one data sheet, with mixed date grouping.
+
+    Each pivot is also built alone in its own workbook. The cells of a pivot must be the same
+    whether it shares the data sheet (and its caches) with others or not, the whole file must
+    check as current, and a refresh must not change a cell. Returns the cases that built, the
+    refused ones and every difference in ``bugs``.
+    """
+    rng = random.Random(seed)
+    result: dict[str, Any] = {"ok": [], "refused": 0, "bugs": [], "grouped": 0, "caches": set()}
+    warnings.simplefilter("ignore")
+    for k in range(n):
+        head, data = _source(rng)
+        kws = []
+        for j in range(rng.randint(2, 4)):
+            kw = _options(rng, j, True, data)
+            kw["name"] = f"P{k}x{j}"
+            if j and rng.random() < 0.5 and "Day" not in (*kw["rows"], *kw["columns"]):
+                kw["rows"] = ["Day", *kw["rows"][:5]]
+                kw["columns"] = [c for c in kw["columns"] if c != "Day"]
+                kw["filters"] = [f for f in kw["filters"] if f != "Day" and f not in kw["rows"]]
+                kw["rows"] = [r for r in kw["rows"] if r not in kw["columns"]]
+                kw.pop("layout", None)
+                kw.pop("classic", None)
+                kw.pop("show_values_as", None)
+                kw.pop("hide_items", None)
+                kw.pop("filter_values", None)
+                kw["group_dates"] = {
+                    "Day": rng.sample(["years", "quarters", "months"], rng.randint(1, 3))
+                }
+            kws.append(kw)
+
+        try:
+            alone = {}
+            for j, kw in enumerate(kws):
+                path = folder / f"a{seed}_{k}_{j}.xlsx"
+                _several_book(head, data, [(j, kw)]).save(path)
+                alone[j] = [
+                    [c.value for c in row]
+                    for row in openpyxl.load_workbook(path)[f"S{j}"].iter_rows()
+                ]
+            both = folder / f"m{seed}_{k}.xlsx"
+            _several_book(head, data, list(enumerate(kws))).save(both)
+        except PivotError:
+            result["refused"] += 1
+            continue
+        except Exception as e:  # noqa: BLE001
+            result["bugs"].append({"k": k, "stage": "add", "err": f"{type(e).__name__}: {e}"})
+            continue
+        problem = _check_several(both, alone, kws)
+        if problem:
+            result["bugs"].append({"k": k, "kws": kws, **problem})
+        else:
+            result["ok"].append(both)
+            groups = {json.dumps(kw.get("group_dates"), sort_keys=True) for kw in kws}
+            result["grouped"] += 1 if len(groups) > 1 else 0
+            result["caches"].add(len(groups))
+    return result
+
+
+def _check_several(
+    path: Path, alone: dict[int, list[list[Any]]], kws: list[dict[str, Any]]
+) -> dict[str, str] | None:
+    try:
+        report = xlpivot.check(path)
+        if not report.ok:
+            return {"stage": "check", "err": str(report)[:400]}
+        if [p.name for p in report.pivots] != [kw["name"] for kw in kws]:
+            return {"stage": "names", "err": str([p.name for p in report.pivots])}
+        wb = openpyxl.load_workbook(path)
+        for j in alone:
+            together = [[c.value for c in row] for row in wb[f"S{j}"].iter_rows()]
+            if together != alone[j]:
+                return {"stage": "shared-vs-alone", "err": f"pivot {j} differs"}
+        copy = path.with_name(path.stem + "-r.xlsx")
+        if not xlpivot.refresh(path, copy).ok:
+            return {"stage": "refresh", "err": "not ok"}
+        after = openpyxl.load_workbook(copy)
+        for j in alone:
+            if [[c.value for c in row] for row in after[f"S{j}"].iter_rows()] != alone[j]:
+                return {"stage": "refresh-changed-cells", "err": f"pivot {j} changed"}
+    except Exception as e:  # noqa: BLE001
+        return {
+            "stage": "post",
+            "err": f"{type(e).__name__}: {e}",
+            "tb": traceback.format_exc()[-600:],
+        }
+    return None
 
 
 def _grid(path: Path) -> list[list[Any]]:
