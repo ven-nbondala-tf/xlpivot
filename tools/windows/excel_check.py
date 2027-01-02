@@ -233,6 +233,7 @@ def open_workbook(excel: Excel, path: str) -> tuple[Any, str]:
 
 
 XL_SUM = -4157
+STATS = {"slicers": 0, "pivots_filtered": 0, "charts": 0}
 TILE = re.compile(r'<c r="([A-Z]+\d+)"[^>]*><f>GETPIVOTDATA[^<]*</f><v>([^<]+)</v>')
 
 
@@ -254,6 +255,7 @@ def _chart_problems(wb: Any) -> list[str]:
     for ws in wb.Worksheets:
         for co in ws.ChartObjects():
             chart = co.Chart
+            STATS["charts"] += 1
             try:
                 pt = chart.PivotLayout.PivotTable
             except pythoncom.com_error:
@@ -304,6 +306,7 @@ def _slicer_problems(wb: Any) -> list[str]:
         for j in range(1, items.Count + 1):
             items(j).Selected = j == 1
         wb.Application.CalculateUntilAsyncQueriesDone()
+        STATS["slicers"] += 1
         for p in range(1, cache.PivotTables.Count + 1):
             pt = cache.PivotTables(p)
             field = cache.SourceName
@@ -311,6 +314,7 @@ def _slicer_problems(wb: Any) -> list[str]:
                 shown = [it.Name for it in pt.PivotFields(field).VisibleItems]
             except pythoncom.com_error:
                 continue  # the field is not on an axis of this pivot
+            STATS["pivots_filtered"] += 1
             if len(shown) > 1 or (shown and shown[0] != items(1).Name):
                 problems.append(f"{cache.Name}: {pt.Name} still shows {shown}")
         problems += [f"{cache.Name} selected: {m}" for m in _chart_problems(wb)]
@@ -358,7 +362,10 @@ def check_one(
         if expected is not None:  # also what the file stores, which a refresh-on-open hides
             problems += compare_expected(expected, after)
         if name.startswith("dashboard__"):
+            for key in STATS:
+                STATS[key] = 0
             problems += patient(lambda: dashboard_problems(wb, path))
+            result["dashboard_checks"] = dict(STATS)
         if problems:
             result.update(status="DIFFERENT", details="; ".join(problems[:5]))
             result["changed_cells"] = len(problems)
