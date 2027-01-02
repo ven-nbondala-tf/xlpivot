@@ -32,9 +32,11 @@ from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.grouping import apply_group, level_name
 from xlpivot.model import PivotSpec
 from xlpivot.patch import (
+    carry_cache_extension,
     carry_chart_formats,
     carry_ids,
     cell_xml,
+    extension_id,
     format_codes,
     package_map,
     patch_sheet,
@@ -241,7 +243,10 @@ def _write(
             for sheet, _, plan, item in done:
                 old, new = old_map[(sheet, item.name)], new_map[(sheet, item.name)]
                 table = renumber_formats(zt.read(new.table), new_codes, old_codes)
-                cache = renumber_formats(zt.read(new.cache), new_codes, old_codes)
+                cache = carry_cache_extension(
+                    old_caches[old.cache],
+                    renumber_formats(zt.read(new.cache), new_codes, old_codes),
+                )
                 assert plan is not None
                 carried = carry_chart_formats(
                     plan["table_xml"], table, old_caches[old.cache], cache
@@ -277,8 +282,10 @@ def _write(
                         "cache, and the items changed, so it would no longer match. "
                         "Refresh in Excel."
                     )
-                elif old.cache_id in slicers and not _same_items(
-                    old_caches[old.cache], new_xml, slicers[old.cache_id]
+                elif (
+                    slicer_id := extension_id(old_caches[old.cache])
+                ) in slicers and not _same_items(
+                    old_caches[old.cache], new_xml, slicers[slicer_id or ""]
                 ):
                     blocked[old.cache] = (
                         "A slicer uses a field of this pivot whose items changed, so the "

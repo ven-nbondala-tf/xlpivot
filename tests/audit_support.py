@@ -15,6 +15,7 @@ import itertools
 import json
 import os
 import random
+import re
 import traceback
 import warnings
 import zipfile
@@ -340,6 +341,20 @@ def _extras(wb: Any, data: Any, pivot_sheet: Any) -> None:
     )
 
 
+def _duplicate_extension(xml: bytes) -> bool:
+    """True when one <extLst> holds two <ext> elements with the same uri."""
+    at = 0
+    while (start := xml.find(b"<extLst>", at)) >= 0:
+        end = xml.find(b"</extLst>", start)
+        if end < 0:
+            return False
+        uris = re.findall(rb'<ext\b[^>]*\buri="([^"]+)"', xml[start:end])
+        if len(uris) != len(set(uris)):
+            return True
+        at = end
+    return False
+
+
 def _only_pivot_parts_changed(before: Path, after: Path) -> str | None:
     """None when refresh left every part but the pivot parts and the pivot sheet as it was."""
     with zipfile.ZipFile(before) as a, zipfile.ZipFile(after) as b:
@@ -361,6 +376,9 @@ def _only_pivot_parts_changed(before: Path, after: Path) -> str | None:
             None,
         )
         for n in names:
+            if n.startswith(("xl/pivotTables/pivotTable", "xl/pivotCache/pivotCacheDef")):
+                if _duplicate_extension(b.read(n)):
+                    return f"{n} has two extensions with one URI in one list"
             if (
                 n.startswith(("xl/pivotTables/pivotTable", "xl/pivotCache/pivotCache"))
                 or n == sheet

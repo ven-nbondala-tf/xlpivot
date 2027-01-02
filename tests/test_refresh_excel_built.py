@@ -105,3 +105,55 @@ def test_the_chart_still_points_at_its_pivot(tmp_path, name):
     out = tmp_path / "out.xlsx"
     xlpivot.refresh(edited(tmp_path), out)
     assert re.search(rb"<c:pivotSource><c:name>\[[^\]]+\]Summary!\w+</c:name>", parts(out)[name])
+
+
+SLICER = pathlib.Path(__file__).parent / "golden" / "refresh" / "excel-slicer-chart-cf.xlsx"
+
+
+def slicer_edited(tmp_path, new_region):
+    """The slicer workbook (slicer on Region, made in Excel) with its source changed."""
+    data = parts(SLICER)
+    sheet = data["xl/worksheets/sheet2.xml"].decode()
+    sheet = sheet.replace('<c r="E2"><v>100</v></c>', '<c r="E2"><v>999</v></c>')
+    if new_region:
+        sheet = sheet.replace("</sheetData>", NEW_ROW + "</sheetData>")
+    data["xl/worksheets/sheet2.xml"] = sheet.encode()
+    path = tmp_path / ("region.xlsx" if new_region else "numbers.xlsx")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, blob in data.items():
+            z.writestr(name, blob)
+    return path
+
+
+def test_the_slicer_fixture_is_what_excel_wrote():
+    data = parts(SLICER)
+    assert b'sourceName="Region"' in data["xl/slicerCaches/slicerCache1.xml"]
+    assert b'pivotCacheId="2140868057"' in data["xl/pivotCache/pivotCacheDefinition1.xml"]
+    assert xlpivot.check(SLICER).ok
+
+
+def test_a_slicer_stays_connected_when_only_numbers_change(tmp_path):
+    path = slicer_edited(tmp_path, new_region=False)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(path, out)
+    assert report.ok, str(report)
+    before, after = parts(path), parts(out)
+    for name in before:
+        if "slicer" in name.lower() or name.startswith("xl/drawings") or name == "xl/workbook.xml":
+            assert before[name] == after[name], name
+    definition = after["xl/pivotCache/pivotCacheDefinition1.xml"].decode()
+    # Excel found this: the id slicers use for the cache lives in the cache definition, and a
+    # second extension with the same URI makes Excel drop the file's drawing and pivots
+    assert definition.count('pivotCacheId="2140868057"') == 1
+    assert definition.count("{725AE2AE-9491-48be-B2B4-4EB974FC3084}") == 1
+    assert xlpivot.check(out).ok
+
+
+def test_a_new_item_in_a_slicer_field_leaves_every_pivot_on_the_cache_alone(tmp_path):
+    path = slicer_edited(tmp_path, new_region=True)
+    before = parts(path)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(path, out)
+    assert not report.ok
+    assert all("slicer" in " ".join(p.notes) for p in report.pivots)
+    assert parts(out) == before

@@ -190,7 +190,9 @@ def build_refreshed(out: pathlib.Path, count: int, seed: int) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         path = eb.edited(pathlib.Path(tmp))
         xlpivot.refresh(path, out / "refreshed__excel-built-chart-cf.xlsx")
-        made += 1
+        slicer = eb.slicer_edited(pathlib.Path(tmp), new_region=False)
+        xlpivot.refresh(slicer, out / "refreshed__excel-built-slicer.xlsx")
+        made += 2
     return made
 
 

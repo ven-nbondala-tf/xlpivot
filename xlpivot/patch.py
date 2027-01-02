@@ -115,6 +115,45 @@ def renumber_formats(xml: bytes, new_codes: dict[int, str], old_codes: dict[int,
     return re.sub(rb'(\snumFmtId=")(\d+)(")', swap, xml)
 
 
+# ---------------------------------------------------------------- the cache's link to slicers
+
+
+def extension_id(cache_xml: bytes) -> str | None:
+    """The id that slicers and timelines use for this cache (x14:pivotCacheDefinition), or None."""
+    for node in ET.fromstring(cache_xml).iter():
+        if node.tag.rsplit("}", 1)[-1] == "pivotCacheDefinition" and node.get("pivotCacheId"):
+            return node.get("pivotCacheId")
+    return None
+
+
+_EMPTY_CACHE_EXT = re.compile(
+    rb'<ext\b[^>]*uri="\{725AE2AE-9491-48be-B2B4-4EB974FC3084\}"[^>]*>'
+    rb"<x14:pivotCacheDefinition\s*/></ext>"
+)
+
+
+def carry_cache_extension(old_cache: bytes, new_cache: bytes) -> bytes:
+    """Put the extension list of the old cache definition into the new one.
+
+    Excel keeps the id that slicers use for the cache there. Without it the slicers would no
+    longer be connected to the cache, although their own parts are unchanged. The new definition
+    has an empty extension of the same kind, which is replaced: two with one URI are an error.
+    """
+    start = old_cache.find(b"<extLst>")
+    end = old_cache.find(b"</extLst>", start)
+    if start < 0 or end < 0:
+        return new_cache
+    inner = old_cache[start + len(b"<extLst>") : end]
+    new_cache = _EMPTY_CACHE_EXT.sub(b"", new_cache)
+    if b"<extLst></extLst>" in new_cache:
+        new_cache = new_cache.replace(b"<extLst></extLst>", b"")
+    if b"<extLst>" in new_cache:
+        at = new_cache.rindex(b"</extLst>")
+        return new_cache[:at] + inner + new_cache[at:]
+    at = new_cache.rindex(b"</pivotCacheDefinition>")
+    return new_cache[:at] + b"<extLst>" + inner + b"</extLst>" + new_cache[at:]
+
+
 # ---------------------------------------------------------------- pivot charts
 
 
@@ -410,7 +449,9 @@ def write_package(src: str, dest: str, replaced: dict[str, bytes]) -> None:
 __all__ = [
     "PivotParts",
     "cell_xml",
+    "carry_cache_extension",
     "carry_chart_formats",
+    "extension_id",
     "carry_ids",
     "format_codes",
     "renumber_formats",

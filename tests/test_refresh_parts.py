@@ -203,49 +203,6 @@ def test_a_macro_file_is_refused_and_nothing_changes(tmp_path):
     assert path.read_bytes() == original
 
 
-def add_slicer(path, field="Region", items=None):
-    """Put a slicer cache into the package that points at the pivot cache, as Excel does."""
-    data = parts(path)
-    slicer = (
-        "<slicerCacheDefinition "
-        'xmlns="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" '
-        f'name="Slicer_{field}" sourceName="{field}"><pivotTables><pivotTable tabId="1" name="P"/>'
-        '</pivotTables><data><tabular pivotCacheId="1"><items>'
-        + "".join(f'<i x="{i}" s="1"/>' for i in range(items or 4))
-        + "</items></tabular></data></slicerCacheDefinition>"
-    )
-    data["xl/slicerCaches/slicerCache1.xml"] = slicer.encode()
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for n, d in data.items():
-            z.writestr(n, d)
-
-
-def test_a_slicer_is_kept_when_its_items_did_not_change(tmp_path):
-    path = rich_file(tmp_path)
-    wb = openpyxl.load_workbook(path)
-    wb["Data"]["E2"] = 999  # numbers change, no item does
-    wb.save(path)
-    source = rich_file(tmp_path / "..") if False else None  # noqa: F841
-    add_slicer(path)
-    before = parts(path)
-    report = xlpivot.refresh(path, tmp_path / "out.xlsx")
-    assert report.ok, str(report)
-    after = parts(tmp_path / "out.xlsx")
-    assert after["xl/slicerCaches/slicerCache1.xml"] == before["xl/slicerCaches/slicerCache1.xml"]
-
-
-def test_a_slicer_blocks_a_refresh_that_changes_its_items(tmp_path):
-    path = rich_file(tmp_path)
-    add_slicer(path)
-    grown = grow(path, [["Overseas", "Q1", "Online", "Gadget", 5, 1]])
-    add_slicer(grown)
-    before = parts(grown)
-    out = tmp_path / "out.xlsx"
-    report = xlpivot.refresh(grown, out)
-    assert not report.ok and "slicer" in " ".join(report.pivots[0].notes)
-    assert parts(out) == before  # not one part changed
-
-
 def test_a_number_format_the_file_has_no_cell_style_for_refuses_the_file(tmp_path):
     wb = workbook()
     xlpivot.add(
