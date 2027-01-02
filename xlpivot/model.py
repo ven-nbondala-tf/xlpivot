@@ -600,23 +600,25 @@ def build_spec(
     ]
     selected = clean_mapping("filter_values", filter_values)
     hidden = clean_mapping("hide_items", hide_items)
-    for name, _ in selected:
-        if name not in filters:
+    for field_name, _ in selected:
+        if field_name not in filters:
             raise PivotValidationError(
-                f"filter_values names {name!r}, which is not in filters. Add it to filters, or "
-                "use hide_items for a row or column field."
+                f"filter_values names {field_name!r}, which is not in filters. Add it to "
+                "filters, or use hide_items for a row or column field."
             )
-    for name, _ in hidden:
-        if name in filters:
+    for field_name, _ in hidden:
+        if field_name in filters:
             raise PivotValidationError(
-                f"hide_items names {name!r}, a filter field. Choose its values with filter_values."
+                f"hide_items names {field_name!r}, a filter field. "
+                "Choose its values with filter_values."
             )
-        if name not in (*rows, *columns):
+        if field_name not in (*rows, *columns):
             raise PivotValidationError(
-                f"hide_items names {name!r}, which is not a row or column field."
+                f"hide_items names {field_name!r}, which is not a row or column field."
             )
         if date_group is not None and (
-            name == date_group[0] or name in {level_name(lv, date_group[0]) for lv in date_group[1]}
+            field_name == date_group[0]
+            or field_name in {level_name(lv, date_group[0]) for lv in date_group[1]}
         ):
             raise UnsupportedPivotFeature(
                 "hiding items of a grouped date field",

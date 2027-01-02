@@ -185,8 +185,16 @@ def fuzz(n: int, seed: int, folder: Path, *, formats: bool = True) -> dict[str, 
         target = f"{rng.choice('ABC')}{rng.randint(4, 8)}"
         path = folder / f"f{seed}_{k}.xlsx"
         try:
-            xlpivot.add(d, target=s[target], **kw)
+            info = xlpivot.add(d, target=s[target], **kw)
             wb.save(path)
+            if info.name != kw["name"] or [p.name for p in xlpivot.check(path).pivots] != [
+                kw["name"]
+            ]:
+                result["bugs"].append(
+                    {"k": k, "stage": "name", "err": f"named {info.name!r}, asked {kw['name']!r}",
+                     "kw": kw}
+                )  # fmt: skip
+                continue
         except PivotError as e:
             key = f"{type(e).__name__}: {str(e).split('(')[0][:70]}"
             result["refused"][key] = result["refused"].get(key, 0) + 1

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.2 - 2027-01-01
+
+Fixed
+
+- A pivot built with `filter_values` or `hide_items` was named after a field (the last one checked) instead of the name you gave it. This affected `add`, `from_dataframe`, `xlpivot build` (`--name` was ignored), spec files and `xlpivot-mcp`. A second pivot with choices ending on the same field was then refused with "The workbook already has a pivot named ...". The name you give is now the name of the pivot.
+- Files written by 0.17.0 and 0.17.1 with choices have a pivot named after a field, for example `Region`. They still work: `check` and `refresh` read them as before, and renaming the pivot in Excel is fine.
+
+Changed
+
+- The random audit asserts the stored name of every pivot, which it did not do before. Ruff now also checks for a loop that reuses an argument name (PLR1704).
+
 ## 0.17.1 - 2027-01-01
 
 Fixed
