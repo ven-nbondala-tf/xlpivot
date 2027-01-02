@@ -187,6 +187,8 @@ Keys of `dashboard`:
 
 All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. A chart cannot use `filter_values` or `hide_items` on a field that is also a slicer, because the slicer filters every chart of the source and the two would disagree. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
 
+Do not load and save a dashboard with openpyxl: openpyxl drops the slicers and charts it does not read, and `xlpivot check` cannot tell. Rebuild the dashboard from its spec with `xlpivot build`, or update it with `xlpivot refresh`, which keeps everything else in the file.
+
 Two complete dashboards, a finance report of actual against budget and a Databricks cost report, are in [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards).
 
 ## Pivot charts and slicers

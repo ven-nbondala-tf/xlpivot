@@ -31,3 +31,55 @@ def test_a_formula_without_a_saved_result_in_a_table_source_is_found():
 
 def test_a_cell_is_not_a_formula_when_no_formulas_were_loaded():
     assert _holds_formula(None, "Data", 1, 1) is False
+
+
+def test_a_pivot_whose_cells_did_not_change_keeps_its_sheet_part_byte_for_byte(tmp_path):
+    import re
+    import zipfile
+
+    from helpers import workbook
+
+    import xlpivot
+
+    wb = workbook()
+    data = wb["Data"]
+    other = wb.create_sheet("East only")
+    xlpivot.add(
+        data, target=wb["Summary"]["A3"], name="All", rows=["Region"], values={"Revenue": "sum"}
+    )
+    xlpivot.add(
+        data,
+        target=other["A3"],
+        name="EastOnly",
+        rows=["Region"],
+        values={"Revenue": "sum"},
+        filters=["Channel"],
+        filter_values={"Channel": ["Online"]},
+        hide_items={"Region": ["West", "North"]},
+    )
+    path = tmp_path / "two.xlsx"
+    xlpivot.save(wb, path)
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    sheet = next(
+        n
+        for n in parts
+        if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n) and b'r="E6"' in parts[n]
+    )
+    parts[sheet] = re.sub(
+        rb'(<c r="E6"[^>]*><v>)300(</v>)', rb"\g<1>310\g<2>", parts[sheet], count=1
+    )
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in parts.items():
+            z.writestr(n, blob)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(path, out)
+    assert report.ok and xlpivot.check(out).ok
+    with zipfile.ZipFile(out) as z:
+        after = {n: z.read(n) for n in z.namelist()}
+    changed = [
+        n
+        for n in parts
+        if n.startswith("xl/worksheets/sheet") and parts[n] != after[n] and n != sheet
+    ]
+    assert len(changed) == 1, changed  # the Summary sheet; the East-only sheet is untouched

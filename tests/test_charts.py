@@ -42,7 +42,7 @@ def test_a_chart_is_tied_to_its_pivot_and_carries_the_values_of_the_cells(tmp_pa
     path = tmp_path / "c.xlsx"
     xlpivot.save(wb, path)
     xml = chart_xml(path)
-    assert "<pivotSource><name>[Book1.xlsx]Summary!One</name>" in xml
+    assert "<pivotSource><name>[c.xlsx]Summary!One</name>" in xml
     # the item rows only, without the grand total row, which no chart should draw
     assert "<f>Summary!$A$4:$A$6</f>" in xml and "<f>Summary!$B$4:$B$6</f>" in xml
     assert re.search(r"<cat><strRef>.*<strCache><ptCount val=\"3\"/>", xml)

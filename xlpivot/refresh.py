@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from typing import Any
 from xml.etree import ElementTree as ET
 
-import openpyxl
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 from openpyxl.utils import get_column_letter, range_boundaries
 
@@ -22,6 +21,7 @@ from xlpivot.check import (
     _M,
     _R,
     _Archive,
+    _load,
     _NotChecked,
     _pivot_parts,
     _read_spec,
@@ -173,8 +173,8 @@ def refresh(
             shutil.copyfile(src, dest)  # no pivot tables: the output is a copy, unchanged
         return RefreshReport(src, dest, [])
 
-    wb = openpyxl.load_workbook(src, data_only=formulas)
-    wb_formulas = openpyxl.load_workbook(src) if formulas else None
+    wb = _load(src, data_only=formulas)
+    wb_formulas = _load(src) if formulas else None
     for sheet, _, plan, item in plans:
         if plan is None:
             continue
@@ -324,6 +324,8 @@ def _write(
                 replaced[old.cache] = cache
                 replaced[old.records] = zt.read(new.records)
                 assert plan is not None
+                if plan.get("unchanged"):
+                    continue
                 boxes.setdefault(old.sheet_part, []).append(plan["old_box"])
                 for area in (plan["old_box"], plan["new_box"]):
                     cells.setdefault(old.sheet_part, {}).update(cell_xml(wb[sheet], area, styles))
@@ -616,4 +618,12 @@ def _rebuild(
             cell.number_format = fmt
         ws._pivots.append(old)
         raise
+    # a pivot whose cells came out the same keeps its sheet part as it was
+    plan["unchanged"] = plan["old_box"] == plan["new_box"] and all(
+        (r, c) in saved and (cell.value, cell.data_type, cell.number_format) == saved[(r, c)]
+        for (r, c), cell in ws._cells.items()
+        if plan["old_box"][0] <= r <= plan["old_box"][2]
+        and plan["old_box"][1] <= c <= plan["old_box"][3]
+        and (cell.value is not None or (r, c) in saved)
+    )
     return info.location

@@ -445,4 +445,29 @@ def add_chart(
     return chart
 
 
+def name_workbook(path: str, file_name: str) -> None:
+    """Write the real file name into the pivot source of each chart, as Excel does.
+
+    Charts are made with a placeholder name because the output name is not known until the
+    workbook is saved. Excel rewrites the name when it opens the file, so this only makes the
+    file read the way Excel's own do. A name Excel could not bracket is left as the placeholder.
+    """
+    import zipfile
+
+    from xlpivot.slicers import replace_package
+
+    if not file_name or any(ch in file_name for ch in "[]<>&\"'"):
+        return
+    with zipfile.ZipFile(path) as z:
+        order = z.namelist()
+        parts = {n: z.read(n) for n in order}
+    changed = False
+    for n in order:
+        if n.startswith("xl/charts/chart") and b"<name>[Book1.xlsx]" in parts[n]:
+            parts[n] = parts[n].replace(b"<name>[Book1.xlsx]", f"<name>[{file_name}]".encode(), 1)
+            changed = True
+    if changed:
+        replace_package(path, order, parts)
+
+
 __all__ = ["KINDS", "add_chart"]
