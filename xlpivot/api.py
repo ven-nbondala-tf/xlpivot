@@ -7,8 +7,9 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from dataclasses import field as dc_field
 from typing import Any
 
 from openpyxl.cell.cell import Cell
@@ -32,11 +33,100 @@ MAX_COLUMN = 16_384
 
 @dataclass(frozen=True)
 class PivotInfo:
-    """What ``add`` returns: where the pivot went."""
+    """What ``add`` returns: where the pivot went, and where its parts are.
+
+    Every range is text such as ``"B5:F20"`` on ``sheet``, or None when the pivot has no such
+    part. They let a chart, a formula or a dashboard point at the pivot without counting rows.
+
+    - ``location``: the pivot itself, without its filter cells.
+    - ``filter_range``: the filter cells above the pivot (the name and the chosen item).
+    - ``row_labels``: the label cells of the rows, without the grand total row.
+    - ``values``: the value cells, without the grand total row and column.
+    - ``grand_total_row``: the value cells of the grand total row (or rows), without the corner.
+    - ``grand_total_column``: the value cells of the grand total column, without the corner.
+    - ``grand_total``: the cells where both totals meet.
+    - ``value_fields``: for each value field, by its caption (such as ``"Sum of Revenue"``),
+      the ranges of its data cells. One range per column of the pivot that shows the field.
+    """
 
     name: str
     sheet: str
     location: str
+    filter_range: str | None = None
+    row_labels: str | None = None
+    values: str | None = None
+    grand_total_row: str | None = None
+    grand_total_column: str | None = None
+    grand_total: str | None = None
+    value_fields: dict[str, tuple[str, ...]] = dc_field(default_factory=dict)
+
+
+def _range(cells: Iterable[tuple[int, int]]) -> str | None:
+    """The smallest range of (row, column) cells, or None for no cells."""
+    pairs = list(cells)
+    if not pairs:
+        return None
+    r0, r1 = min(r for r, _ in pairs), max(r for r, _ in pairs)
+    c0, c1 = min(c for _, c in pairs), max(c for _, c in pairs)
+    first, last = f"{get_column_letter(c0)}{r0}", f"{get_column_letter(c1)}{r1}"
+    return first if first == last else f"{first}:{last}"
+
+
+def _columns_of(cells: Iterable[tuple[int, int]]) -> list[str]:
+    """Each column of the cells as vertical ranges, one per run of consecutive rows."""
+    by_col: dict[int, list[int]] = {}
+    for r, c in cells:
+        by_col.setdefault(c, []).append(r)
+    out: list[str] = []
+    for c in sorted(by_col):
+        run: list[int] = []
+        for r in sorted(by_col[c]):
+            if run and r != run[-1] + 1:
+                out.append(_range((x, c) for x in run) or "")
+                run = []
+            run.append(r)
+        out.append(_range((x, c) for x in run) or "")
+    return out
+
+
+def _parts(spec: PivotSpec, laid: Layout, top: int, row0: int, col0: int) -> dict[str, Any]:
+    """The ranges of a finished pivot, from the layout that was written."""
+    n_lab = laid.n_label_cols
+    grand_rows = {i + laid.first_data_row for i, e in enumerate(laid.rows) if e.kind == "grand"}
+    grand_cols = {n_lab + j for j, c in enumerate(laid.cols) if c[2] == "grand"}
+    body_rows = [
+        i + laid.first_data_row
+        for i in range(len(laid.rows))
+        if i + laid.first_data_row not in grand_rows
+    ]
+
+    def at(i: int, j: int) -> tuple[int, int]:
+        return row0 + i, col0 + j
+
+    cells = laid.value_cells
+    plain = [(i, j) for (i, j) in cells if i not in grand_rows and j not in grand_cols]
+    plain_set = set(plain)
+    fields: dict[str, tuple[str, ...]] = {}
+    for k in range(len(spec.values)):
+        mine = [at(i, j) for (i, j), kk in cells.items() if kk == k and (i, j) in plain_set]
+        if mine:
+            fields[spec.caption(k)] = tuple(_columns_of(mine))
+    page_width = max((len(line) for line in laid.page), default=0)
+    return {
+        "filter_range": _range(
+            (top + i, col0 + j) for i in range(len(laid.page)) for j in range(max(page_width, 2))
+        ),
+        "row_labels": _range(at(i, j) for i in body_rows for j in range(n_lab)),
+        "values": _range(at(i, j) for i, j in plain),
+        "grand_total_row": _range(
+            at(i, j) for (i, j) in cells if i in grand_rows and j not in grand_cols
+        ),
+        "grand_total_column": _range(
+            at(i, j) for (i, j) in cells if j in grand_cols and i not in grand_rows
+        ),
+        "grand_total": _range(at(i, j) for (i, j) in cells if i in grand_rows and j in grand_cols),
+        "value_fields": fields,
+    }
 
 
 def _resolve_target(target: Any, source: Any) -> tuple[Worksheet, int, int, bool]:
@@ -406,7 +496,9 @@ def _add_pivot(
 
     ref = f"{get_column_letter(col0)}{row0}:{get_column_letter(right)}{bottom}"
     ws.add_pivot(TablePart(spec, laid, cache, ref, (top, col0, bottom, right), format_ids, autofit))
-    return PivotInfo(name=spec.name, sheet=ws.title, location=ref)
+    return PivotInfo(
+        name=spec.name, sheet=ws.title, location=ref, **_parts(spec, laid, top, row0, col0)
+    )
 
 
 def _write_cells(
