@@ -28,6 +28,7 @@ from xlpivot.check import (
     _targets,
 )
 from xlpivot.compute import compute
+from xlpivot.dashboard import update_tiles
 from xlpivot.errors import PivotError, PivotValidationError, RefreshRefused
 from xlpivot.grouping import apply_group, level_name
 from xlpivot.model import PivotSpec
@@ -329,6 +330,13 @@ def _write(
         with zipfile.ZipFile(src) as zo:
             for part, box_list in boxes.items():
                 replaced[part] = patch_sheet(zo.read(part), box_list, cells[part])
+            refreshed = [(sheet, item.after, wb[sheet]) for sheet, _, _, item in live]
+            for _title, part in _sheet_parts(zo):
+                xml = replaced.get(part) or zo.read(part)
+                if b"GETPIVOTDATA" in xml:
+                    updated = update_tiles(xml, refreshed)
+                    if updated != xml:
+                        replaced[part] = updated
         write_package(src, out[1], replaced)
         shutil.copyfile(out[1], dest)
     finally:

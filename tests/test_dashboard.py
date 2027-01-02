@@ -191,3 +191,57 @@ def test_a_sheet_or_source_named_like_a_dashboard_sheet_is_refused(sales):
     data["sources"] = {"Dashboard": {"path": "sales.csv"}}
     with pytest.raises(xlpivot.ReportSpecError, match="needs it for its own sheets"):
         build(sales.parent, data)
+
+
+def _tamper(path, old, new):
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    parts["xl/worksheets/sheet1.xml"] = parts["xl/worksheets/sheet1.xml"].replace(old, new)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in parts.items():
+            z.writestr(n, blob)
+
+
+def test_check_compares_each_kpi_tile_with_its_pivot(sales):
+    info = build(sales.parent, spec())
+    assert xlpivot.check(info.out).ok
+    revenue = sum(100 + i for i in range(60))
+    _tamper(info.out, f"<v>{revenue}</v>".encode(), b"<v>1</v>")
+    report = xlpivot.check(info.out)
+    assert not report.ok
+    assert "Dashboard!" in report.formulas[0] and "gives" in report.formulas[0]
+    assert "Sum of Revenue" in str(report)
+
+
+def test_a_tile_that_reads_a_pivot_that_is_not_there_is_reported(sales):
+    info = build(sales.parent, spec())
+    _tamper(info.out, b"'Pivot data'!$A$3", b"'Pivot data'!$A$90")
+    assert "there is none" in xlpivot.check(info.out).formulas[0]
+
+
+def test_refresh_updates_the_kpi_tiles_and_leaves_the_charts_and_slicers_alone(sales):
+    info = build(sales.parent, spec())
+    with zipfile.ZipFile(info.out) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    data_part = "xl/worksheets/sheet3.xml"
+    changed = re.sub(
+        rb'(<c r="D2"[^>]*><v>)100(</v>)', rb"\g<1>1100\g<2>", parts[data_part], count=1
+    )
+    assert changed != parts[data_part], "the test must change one revenue number"
+    parts[data_part] = changed
+    edited = sales.parent / "edited.xlsx"
+    with zipfile.ZipFile(edited, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, blob in parts.items():
+            z.writestr(n, blob)
+    assert not xlpivot.check(edited).ok
+    out = sales.parent / "refreshed.xlsx"
+    report = xlpivot.refresh(edited, out)
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    with zipfile.ZipFile(out) as z:
+        after = {n: z.read(n) for n in z.namelist()}
+    tile = re.search(rb"<f>GETPIVOTDATA[^<]*</f><v>([^<]+)</v>", after["xl/worksheets/sheet1.xml"])
+    assert tile is not None and float(tile.group(1)) == sum(100 + i for i in range(60)) + 1000
+    for name in parts:
+        if "slicer" in name or name.startswith(("xl/charts/", "xl/drawings/")):
+            assert parts[name] == after[name], name

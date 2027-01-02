@@ -61,6 +61,7 @@ class CheckReport:
 
     path: str
     pivots: list[PivotReport]
+    formulas: list[str] = field(default_factory=list)  # GETPIVOTDATA cells that disagree
 
     @property
     def warnings(self) -> list[str]:
@@ -70,7 +71,7 @@ class CheckReport:
     @property
     def ok(self) -> bool:
         """True when every pivot was checked and its stored values are current."""
-        return all(p.status == "current" for p in self.pivots)
+        return all(p.status == "current" for p in self.pivots) and not self.formulas
 
     def __str__(self) -> str:
         if not self.pivots:
@@ -82,6 +83,7 @@ class CheckReport:
             if len(p.differences) > 10:
                 lines.append(f"    and {len(p.differences) - 10} more differences")
             lines += [f"    note: {n}" for n in p.notes]
+        lines += [f"- {problem}" for problem in self.formulas]
         return "\n".join(lines)
 
 
@@ -168,7 +170,71 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     command = f"xlpivot refresh {shlex.quote(path)}"
     for item in reports:
         item.notes = [n.replace("xlpivot refresh FILE", command) for n in item.notes]
-    return CheckReport(path, reports)
+    return CheckReport(path, reports, _check_formulas(reports, formula_sheets, stored, values))
+
+
+_GETPIVOT = re.compile(
+    r'^=GETPIVOTDATA\("((?:[^"]|"")*)",\s*\'?((?:[^\'!]|\'\')+)\'?!\$?([A-Z]+)\$?(\d+)\)$'
+)
+
+
+def _check_formulas(
+    reports: list[PivotReport], formula_sheets: set[str], stored: Any, values: Any
+) -> list[str]:
+    """Compare each KPI tile, a GETPIVOTDATA of a whole pivot, with the pivot it reads."""
+    if not formula_sheets:
+        return []
+    problems: list[str] = []
+    formulas = stored()
+    for name in sorted(formula_sheets):
+        if name not in formulas.sheetnames:
+            continue
+        for row in formulas[name].iter_rows():
+            for cell in row:
+                found = _GETPIVOT.match(cell.value) if isinstance(cell.value, str) else None
+                if not found:
+                    continue
+                caption = found.group(1).replace('""', '"')
+                sheet = found.group(2).replace("''", "'")
+                anchor = f"{found.group(3)}{found.group(4)}"
+                where = f"{name}!{cell.coordinate}"
+                target = next(
+                    (p for p in reports if p.sheet == sheet and p.location.split(":")[0] == anchor),
+                    None,
+                )
+                if target is None:
+                    problems.append(
+                        f"{where} reads a pivot at {sheet}!{anchor}, and there is none."
+                    )
+                    continue
+                if target.status != "current":
+                    continue  # the pivot is reported on its own
+                first, last = target.location.split(":")
+                c0, r0, c1, r1 = range_boundaries(f"{first}:{last}")
+                ws = values[sheet]
+                column = next(
+                    (
+                        c
+                        for c in range(c0, c1 + 1)
+                        for r in range(r0, r0 + 2)
+                        if ws.cell(r, c).value == caption
+                    ),
+                    None,
+                )
+                if column is None:
+                    problems.append(
+                        f"{where} asks the pivot {target.name!r} for {caption!r}, "
+                        "which it does not show."
+                    )
+                    continue
+                expected = ws.cell(r1, column).value
+                cached = values[name][cell.coordinate].value
+                if not _same(cached, expected):
+                    problems.append(
+                        f"{where} holds {_show(cached)} but the pivot {target.name!r} "
+                        f"gives {_show(expected)} for {caption!r}."
+                    )
+    return problems
 
 
 def _pivot_parts(z: _Archive, sheets: list[tuple[str, str]]) -> list[tuple[str, str]]:

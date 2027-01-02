@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import difflib
+import html
 import re
 import zipfile
 from collections.abc import Mapping
@@ -825,6 +826,38 @@ def write_cached_values(path: str, sheet_cells: dict[str, dict[str, Any]]) -> No
         for n in order:
             out.writestr(n, parts[n])
     os.replace(tmp, path)
+
+
+_TILE = re.compile(
+    rb'(<c r="[A-Z]+\d+"[^>]*>)(<f>GETPIVOTDATA\("((?:[^"]|&quot;)*)",\s*\'?((?:[^\'!]|\'\')+)\'?'
+    rb"!\$?([A-Z]+)\$?(\d+)\)</f>)<v>[^<]*</v>"
+)
+
+
+def update_tiles(xml: bytes, refreshed: list[tuple[str, str, Any]]) -> bytes:
+    """Give each GETPIVOTDATA tile of a sheet the value its refreshed pivot now shows.
+
+    ``refreshed`` lists (sheet name, new location, worksheet with the new values) for every
+    pivot that was rebuilt. A tile that reads another pivot is left as it is.
+    """
+
+    def value(match: re.Match[bytes]) -> bytes:
+        caption = html.unescape(match.group(3).decode()).replace('""', '"')
+        sheet = match.group(4).decode().replace("''", "'")
+        anchor = match.group(5).decode() + match.group(6).decode()
+        for name, location, ws in refreshed:
+            if name != sheet or location.split(":")[0] != anchor:
+                continue
+            c0, r0, c1, r1 = range_boundaries(location)
+            for column in range(c0, c1 + 1):
+                if any(ws.cell(r, column).value == caption for r in (r0, r0 + 1)):
+                    number = ws.cell(r1, column).value
+                    if isinstance(number, (int, float)) and not isinstance(number, bool):
+                        text = f"{number:.16g}".encode()
+                        return match.group(1) + match.group(2) + b"<v>" + text + b"</v>"
+        return match.group(0)
+
+    return _TILE.sub(value, xml)
 
 
 __all__ = ["THEMES", "build", "contrast", "resolve_theme", "validate"]
