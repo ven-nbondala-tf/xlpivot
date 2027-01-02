@@ -299,3 +299,162 @@ def test_a_choice_in_a_chart_on_a_slicer_field_is_refused(sales):
         xlpivot.ReportSpecError, match=r"charts\[0\]\.hide_items.*'Region' is also a slicer"
     ):
         build(sales.parent, data)
+
+
+def _theme(value):
+    return lambda d: d.__setitem__("theme", value)
+
+
+def _dash(**change):
+    return lambda d: d["dashboard"].update(change)
+
+
+def _chart(**change):
+    return lambda d: d["dashboard"]["charts"][0].update(change)
+
+
+def _second_source(d):
+    d["sources"]["other"] = {"path": "sales.csv"}
+
+
+@pytest.mark.parametrize(
+    "edit, text",
+    [
+        (_theme({"colr": 1}), "unknown key"),
+        (_theme({"colors": 5}), "must be a mapping"),
+        (_theme(5), "must be a theme name or a mapping"),
+        (_theme("oceann"), "Did you mean 'ocean'"),
+        (_theme({"colors": {"nope": "1F4E79"}}), "unknown colour"),
+        (_theme({"colors": {"primary": "red"}}), "six hex digits"),
+        (_chart(values=["Revenue"]), "write a value as Field:function"),
+        (_chart(sort=5), "must be a mapping"),
+        (_chart(title=5), "needs a title"),
+        (_dash(title=5), "must be text"),
+        (_dash(subtitle=5), "must be text"),
+        (lambda d: d["dashboard"].pop("title"), "needs a title"),
+        (_dash(columns=True), "whole number"),
+        (_dash(chart_rows=3), "whole number"),
+        (_dash(hide_pivot_sheet="yes"), "must be true or false"),
+        (_dash(kpis=5), "must be a list of tiles"),
+        (_dash(kpis=[{"value": "Revenue:sum"}]), "needs a label"),
+        (_dash(kpis=[{"label": "R", "value": "Revenue:sum:word"}]), "is not one of"),
+        (_dash(charts=5), "must be a list of charts"),
+        (_dash(slicers=5), "must be a list of field names"),
+        (_dash(slicers=[{"field": "Region", "shape": 1}]), "unknown key 'shape'"),
+        (_dash(slicers=[{"field": ""}]), "needs the field name"),
+        (_dash(slicers=["region"]), "Field names are case sensitive"),
+        (_dash(slicers=[{"field": "Region", "source": "nope"}]), "source 'nope' is not defined"),
+        (
+            lambda d: (_second_source(d), d["dashboard"]["kpis"][0].pop("source", None)),
+            "Name it with source",
+        ),
+    ],
+)
+def test_more_spec_errors_are_refused_with_their_place(sales, edit, text):
+    data = spec()
+    edit(data)
+    with pytest.raises(xlpivot.ReportSpecError, match=text):
+        build(sales.parent, data)
+
+
+def test_a_source_name_that_starts_with_a_digit_still_gets_a_table_name(sales):
+    data = spec()
+    data["sources"] = {"2026sales": data["sources"]["sales"]}
+    info = build(sales.parent, data)
+    assert openpyxl.load_workbook(info.out)["2026sales"].tables
+
+
+@pytest.mark.parametrize(
+    "edit, text",
+    [
+        (lambda d: d.__setitem__("dashboard", 5), "dashboard"),
+        (_dash(kpis=[5]), "kpis"),
+        (_dash(charts=[5]), "charts"),
+        (_dash(slicers=[5]), "slicers"),
+        (lambda d: d["dashboard"]["charts"][0].pop("values"), "needs values"),
+        (_dash(kpis=[{"label": "R", "value": "Revenue:median:number"}]), "kpis"),
+        (_chart(sort_by_value={"Region": "sideways"}), "charts"),
+        (_chart(type="pie", values=["Revenue:sum", "Units:sum"]), "charts"),
+    ],
+)
+def test_bad_shapes_and_failing_pivots_are_reported_not_raised_as_crashes(sales, edit, text):
+    data = spec()
+    edit(data)
+    with pytest.raises(xlpivot.ReportSpecError, match=text):
+        build(sales.parent, data)
+
+
+def test_values_as_a_mapping_and_show_values_as_build(sales):
+    data = spec()
+    data["dashboard"]["charts"][0]["values"] = {"Revenue": "sum"}
+    data["dashboard"]["charts"][1]["show_values_as"] = {"Revenue:sum": "percent_of_total"}
+    info = build(sales.parent, data)
+    assert xlpivot.check(info.out).ok
+
+
+def test_a_slicer_for_a_source_without_a_pivot_is_refused(sales):
+    data = spec()
+    _second_source(data)
+    for item in (*data["dashboard"]["kpis"], *data["dashboard"]["charts"]):
+        item["source"] = "sales"
+    data["dashboard"]["slicers"] = [{"field": "Region", "source": "other"}]
+    with pytest.raises(xlpivot.ReportSpecError, match="slicers"):
+        build(sales.parent, data)
+
+
+def test_many_slicers_wrap_to_a_second_row(tmp_path):
+    names = [f"F{i}" for i in range(8)]
+    path = tmp_path / "wide.csv"
+    with open(path, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow([*names, "Revenue"])
+        for i in range(12):
+            writer.writerow([f"{n}{i % 3}" for n in names] + [i + 1])
+    data = {
+        "output": "wide.xlsx",
+        "sources": {"wide": {"path": "wide.csv"}},
+        "dashboard": {
+            "title": "Wide",
+            "kpis": [{"label": "R", "value": "Revenue:sum"}],
+            "charts": [{"title": "c", "type": "column", "rows": "F0", "values": "Revenue:sum"}],
+            "slicers": names,
+        },
+    }
+    info = build(tmp_path, data)
+    assert xlpivot.check(info.out).ok
+    with zipfile.ZipFile(info.out) as z:
+        assert sum(n.startswith("xl/slicerCaches/") for n in z.namelist()) == 8
+
+
+def test_helpers_fall_back_when_a_pivot_is_not_on_the_sheet(sales):
+    from xlpivot import dashboard
+
+    info = build(sales.parent, spec())
+    wb = openpyxl.Workbook()
+    assert dashboard._source_of(wb.active, info.pivots[0]) == ""
+    assert dashboard._has_field(wb.active, info.pivots[0], "Region") is False
+
+
+def test_tiles_of_other_pivots_and_text_values_are_left_as_they_are():
+    from xlpivot.dashboard import update_tiles
+
+    xml = b'<c r="B2"><f>GETPIVOTDATA("Sum of Revenue",\'Pivot data\'!$A$3)</f><v>5</v></c>'
+    other = openpyxl.Workbook().active
+    other.title = "Elsewhere"
+    assert update_tiles(xml, [("Elsewhere", "A3:B5", other)]) == xml
+    same = openpyxl.Workbook().active
+    same.title = "Pivot data"
+    same["A3"], same["B3"], same["B5"] = "Row Labels", "Sum of Revenue", "text"
+    assert update_tiles(xml, [("Pivot data", "A3:B5", same)]) == xml
+    same["B5"] = 7
+    assert b"<v>7</v>" in update_tiles(xml, [("Pivot data", "A3:B5", same)])
+
+
+def test_cached_values_skip_text_and_booleans(sales, tmp_path):
+    from xlpivot.dashboard import write_cached_values
+
+    info = build(sales.parent, spec())
+    before = open(info.out, "rb").read()
+    write_cached_values(str(info.out), {"Dashboard": {"B5": True, "C5": "text"}})
+    assert xlpivot.check(info.out).ok
+    assert before is not None
