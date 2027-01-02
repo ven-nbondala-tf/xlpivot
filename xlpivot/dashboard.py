@@ -22,6 +22,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 from xlpivot.api import PivotInfo, add
 from xlpivot.charts import KINDS, add_chart
 from xlpivot.errors import PivotError
+from xlpivot.grouping import check_levels, level_name, outer_first
 from xlpivot.slicers import add_slicer
 
 DASHBOARD_SHEET = "Dashboard"
@@ -37,7 +38,7 @@ DASH_KEYS = (
     "chart_rows",
     "hide_pivot_sheet",
 )
-KPI_KEYS = ("label", "source", "value")
+KPI_KEYS = ("label", "source", "value", "filter_values", "hide_items")
 CHART_OPTION_KEYS = (
     "x_title",
     "y_title",
@@ -294,6 +295,13 @@ def validate(
             )
         else:
             item["value"] = parsed
+        for key in ("filter_values", "hide_items"):
+            if key in item and not isinstance(item[key], Mapping):
+                problems.add(
+                    (*where, key),
+                    "must be a mapping of a field to its items, for example "
+                    "{Entity: [EMEA, APAC]}.",
+                )
         source_of(item, where)
     charts = clean.get("charts", [])
     if not isinstance(charts, list):
@@ -393,6 +401,9 @@ def field_problems(
     for i, tile in enumerate(section["kpis"]):
         if isinstance(tile.get("value"), tuple):
             check(tile["value"][0], tile["source"], (*path, "kpis", i, "value"))
+        for key in ("filter_values", "hide_items"):
+            for name in tile.get(key, {}) if isinstance(tile.get(key), Mapping) else {}:
+                check(name, tile["source"], (*path, "kpis", i, key))
     levels: set[str] = set()
     for chart in section["charts"]:
         for field_name in chart.get("group_dates", {}):
@@ -413,6 +424,17 @@ def field_problems(
             slicer.get("field"), slicer.get("source"), (*path, "slicers", i, "field"), tuple(levels)
         )
     sliced = {(sl.get("source"), sl.get("field")) for sl in section["slicers"]}
+    for i, tile in enumerate(section["kpis"]):
+        for key in ("filter_values", "hide_items"):
+            chosen = tile.get(key)
+            for name in chosen if isinstance(chosen, Mapping) else ():
+                if (tile.get("source"), name) in sliced:
+                    problems.add(
+                        (*path, "kpis", i, key),
+                        f"{name!r} is also a slicer. A slicer filters every tile of the source, "
+                        f"so a choice on one tile would disagree with it. Remove {name!r} from "
+                        "slicers, or leave this choice out and use the slicer.",
+                    )
     for i, chart in enumerate(section["charts"]):
         for key in ("filter_values", "hide_items"):
             chosen = chart.get(key)
@@ -427,6 +449,33 @@ def field_problems(
 
 
 # ---------------------------------------------------------------- building
+
+
+def _choice_key(tile: dict[str, Any]) -> tuple[Any, ...]:
+    """What a tile filters on, as a hashable key: tiles with the same key share a pivot."""
+    return tuple(
+        (key, tuple((name, tuple(map(str, items))) for name, items in sorted(tile[key].items())))
+        for key in ("filter_values", "hide_items")
+        if tile.get(key)
+    )
+
+
+def _chosen_items(
+    tile: dict[str, Any], heads: list[str], table: list[list[Any]]
+) -> dict[str, list[Any]]:
+    """The items a tile keeps in each field it filters: chosen ones, or all but the hidden."""
+    from xlpivot.selection import _same, distinct
+
+    out: dict[str, list[Any]] = {
+        name: list(items) for name, items in (tile.get("filter_values") or {}).items()
+    }
+    for name, hidden in (tile.get("hide_items") or {}).items():
+        if name in heads:
+            column = distinct(
+                [row[heads.index(name)] for row in table if heads.index(name) < len(row)]
+            )
+            out[name] = [v for v in column if not any(_same(v, h) for h in hidden)]
+    return out
 
 
 def _cardinality(heads: list[str], table: list[list[Any]]) -> str:
@@ -505,8 +554,9 @@ def build(
         row = next_row[0] + (filters + 1 if filters else 0)
         return f"A{max(row, 3)}"
 
-    def heading(text: str, at: str) -> None:
-        ws_row = int(re.sub(r"\D", "", at)) - 1
+    def heading(text: str, at: str, filters: int = 0) -> None:
+        # above the filter rows, which sit between the heading and the pivot
+        ws_row = int(re.sub(r"\D", "", at)) - 1 - (filters + 1 if filters else 0)
         cell = pivots_ws.cell(max(ws_row, 1), 1, text)
         cell.data_type = "s"
         cell.font = Font(bold=True, size=10, color=theme["muted"])
@@ -521,36 +571,46 @@ def build(
         grouped = chart.get("group_dates")
         if not grouped:
             continue
-        known = source_group.setdefault(chart["source"], dict(grouped))
-        if {k: list(v) for k, v in known.items()} != {k: list(v) for k, v in grouped.items()}:
-            problems.fail(
-                (*path, "charts", i, "group_dates"),
-                f"the source {chart['source']!r} is grouped in another chart as {known}. "
-                "Charts on one source must group dates the same way, so that they share one "
-                "pivot cache and the slicers reach every chart.",
+        known = source_group.setdefault(chart["source"], {})
+        for grouped_field, asked in grouped.items():
+            if known and grouped_field not in known:
+                problems.fail(
+                    (*path, "charts", i, "group_dates"),
+                    f"the source {chart['source']!r} is grouped in another chart by "
+                    f"{', '.join(known)}. One source can group one date field, so that all its "
+                    "charts share one pivot cache and the slicers reach every chart.",
+                )
+            # the cache holds the levels of every chart, so that they share it
+            known[grouped_field] = check_levels(
+                grouped_field, [*known.get(grouped_field, ()), *asked]
             )
     # the pivots behind the KPI tiles: one for each source
-    kpi_pivot: dict[tuple[str, Any, Any], PivotInfo] = {}
-    by_source: dict[str, list[int]] = {}
+    kpi_pivot: dict[tuple[str, Any, Any, Any], PivotInfo] = {}
+    by_group: dict[tuple[str, Any], list[int]] = {}
     for i, tile in enumerate(section["kpis"]):
-        by_source.setdefault(tile["source"], []).append(i)
-    for source, indexes in by_source.items():
+        by_group.setdefault((tile["source"], _choice_key(tile)), []).append(i)
+    counter: dict[str, int] = {}
+    for (source, choice), indexes in by_group.items():
         values: list[tuple[Any, ...]] = []
         for i in indexes:
             spec = section["kpis"][i]["value"]
             if spec not in values:
                 values.append(spec)
         safe = re.sub(r"\W", "_", source)
+        chosen = _chosen_items(section["kpis"][indexes[0]], heads[source], tables[source][0])
         for start in range(0, len(values), 10):
             chunk = values[start : start + 10]
-            at = place()
-            heading(f"KPI values from {source}", at)
+            counter[source] = counter.get(source, 0) + 1
+            at = place(len(chosen))
+            heading(f"KPI values from {source}", at, len(chosen))
             try:
                 info = add(
                     data_sheets[source],
                     target=pivots_ws[at],
-                    name=f"KPI_{safe}_{start // 10 + 1}",
+                    name=f"KPI_{safe}_{counter[source]}",
                     rows=[_cardinality(heads[source], tables[source][0])],
+                    filters=list(chosen),
+                    filter_values=chosen or None,
                     values=chunk,
                     **_unused_group(source_group, source),
                 )
@@ -559,9 +619,11 @@ def build(
             infos.append(info)
             after(info)
             for v in chunk:
-                kpi_pivot[(source, v[0], v[1])] = info
+                kpi_pivot[(source, choice, v[0], v[1])] = info
     for tile in section["kpis"]:
-        tile["_info"] = kpi_pivot[(tile["source"], tile["value"][0], tile["value"][1])]
+        tile["_info"] = kpi_pivot[
+            (tile["source"], _choice_key(tile), tile["value"][0], tile["value"][1])
+        ]
     for i, chart in enumerate(section["charts"]):
         where = (*path, "charts", i)
         options: dict[str, Any] = {
@@ -583,20 +645,40 @@ def build(
 
             options["show_values_as"] = _show_as(options["show_values_as"], chart["values"])
         filters = chart.get("filters", [])
+        chart_rows, chart_columns = chart["rows"], chart.get("columns", [])
+        grouping: dict[str, Any] = {}
+        if chart.get("group_dates"):
+            (date_field, asked), *_ = chart["group_dates"].items()
+            own = check_levels(date_field, asked)
+            if own == source_group[chart["source"]][date_field]:
+                grouping = {}  # the chart has every level of the cache: the plain form
+            else:
+                # the cache has more levels than this chart draws: the pivot keeps them in the
+                # cache and shows only its own
+                shown = [level_name(lv, date_field) for lv in outer_first(own)]
+
+                def swap(
+                    axis: list[str], shown: list[str] = shown, name: str = date_field
+                ) -> list[str]:
+                    return [x for f in axis for x in (shown if f == name else [f])]
+
+                chart_rows, chart_columns = swap(list(chart_rows)), swap(list(chart_columns))
+                options.pop("group_dates")
+                grouping = {"group_dates": source_group[chart["source"]], "group_unused": True}
+        else:
+            grouping = _unused_group(source_group, chart["source"])
         at = place(len(filters))
-        heading(chart["title"], at)
+        heading(chart["title"], at, len(filters))
         try:
             info = add(
                 data_sheets[chart["source"]],
                 target=pivots_ws[at],
                 name=f"Chart{i + 1}",
-                rows=chart["rows"],
-                columns=chart.get("columns", []),
+                rows=chart_rows,
+                columns=chart_columns,
                 filters=filters,
                 values=chart["values"],
-                **(
-                    {} if chart.get("group_dates") else _unused_group(source_group, chart["source"])
-                ),
+                **grouping,
                 **options,
             )
         except PivotError as why:

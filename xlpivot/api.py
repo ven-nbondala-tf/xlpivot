@@ -28,6 +28,7 @@ from xlpivot.source import Source, read_source
 from xlpivot.xml.package import CachePart, TablePart
 
 MAX_ROW = 1_048_576
+CONTENTS_PROPERTY = "xlpivot-contents"
 MAX_COLUMN = 16_384
 
 
@@ -556,6 +557,24 @@ def _write_cells(
                 page_cell.data_type = "s"
 
 
+def _remember_contents(workbook: Workbook) -> None:
+    """Note how many charts and slicers the file has, so that ``check`` can tell when they are lost.
+
+    Loading and saving with openpyxl drops slicers and rewrites charts. The count travels in a
+    custom document property, which openpyxl keeps.
+    """
+    from openpyxl.packaging.custom import StringProperty
+
+    charts = sum(len(ws._charts) for ws in workbook.worksheets)
+    slicers = len(workbook.__dict__.get("_xlpivot_slicers") or [])
+    props = workbook.custom_doc_props
+    props.props = [p for p in props.props if p.name != CONTENTS_PROPERTY]
+    if charts or slicers:
+        props.append(
+            StringProperty(name=CONTENTS_PROPERTY, value=f"charts={charts};slicers={slicers}")
+        )
+
+
 def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     """Save through a temporary local file, then copy it to ``path``.
 
@@ -566,6 +585,7 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     fd, tmp = tempfile.mkstemp(suffix=".xlsx")
     os.close(fd)
     try:
+        _remember_contents(workbook)
         workbook.save(tmp)
         specs = workbook.__dict__.get("_xlpivot_slicers")
         if specs:

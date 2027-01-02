@@ -65,11 +65,12 @@ class CheckReport:
     pivots: list[PivotReport]
     formulas: list[str] = field(default_factory=list)  # GETPIVOTDATA cells that disagree
     problems: list[str] = field(default_factory=list)  # slicer fields without items: no Excel
+    notes: list[str] = field(default_factory=list)  # about the file: charts or slicers lost
 
     @property
     def warnings(self) -> list[str]:
         """The notes of every pivot, each starting with the pivot's name."""
-        return [f"{p.name}: {n}" for p in self.pivots for n in p.notes]
+        return [*self.notes, *(f"{p.name}: {n}" for p in self.pivots for n in p.notes)]
 
     @property
     def ok(self) -> bool:
@@ -82,7 +83,7 @@ class CheckReport:
 
     def __str__(self) -> str:
         if not self.pivots:
-            return f"{self.path}: no pivot tables found."
+            return "\n".join([f"{self.path}: no pivot tables found.", *self.notes])
         lines = [f"{self.path}: {len(self.pivots)} pivot table(s)"]
         for p in self.pivots:
             lines.append(f"- {p.name} on {p.sheet} at {p.location}, source {p.source}: {p.status}")
@@ -92,6 +93,7 @@ class CheckReport:
             lines += [f"    note: {n}" for n in p.notes]
         lines += [f"- {problem}" for problem in self.formulas]
         lines += [f"- {problem}" for problem in self.problems]
+        lines += [f"note: {note}" for note in self.notes]
         return "\n".join(lines)
 
 
@@ -168,8 +170,9 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
             for s in ET.fromstring(z.read(wb_part)).iter(_M + "sheet")
         ]
         found = _pivot_parts(z, sheets)
+        notes = _lost_contents(z)
         if not found:
-            return CheckReport(path, [])
+            return CheckReport(path, [], notes=notes)
         raw = _without_pivots(z)
         # openpyxl spends most of its time reading pivot caches, which are not needed here.
         values = _load(io.BytesIO(raw), data_only=True)
@@ -194,8 +197,43 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
     for item in reports:
         item.notes = [n.replace("xlpivot refresh FILE", command) for n in item.notes]
     return CheckReport(
-        path, reports, _check_formulas(reports, formula_sheets, stored, values), problems
+        path,
+        reports,
+        _check_formulas(reports, formula_sheets, stored, values),
+        problems,
+        notes,
     )
+
+
+def _lost_contents(z: _Archive) -> list[str]:
+    """A note when the file has fewer charts or slicers than xlpivot saved it with.
+
+    xlpivot stores the counts in a custom document property. A plain openpyxl load and save
+    keeps the property and drops the slicers and rewrites the charts.
+    """
+    names = z.namelist()
+    if "docProps/custom.xml" not in names:
+        return []
+    try:
+        props = ET.fromstring(z.read("docProps/custom.xml"))
+    except ET.ParseError:
+        return []
+    found = None
+    for prop in props:
+        if prop.get("name") == "xlpivot-contents":
+            found = re.fullmatch(r"charts=(\d+);slicers=(\d+)", "".join(prop.itertext()).strip())
+    if not found:
+        return []
+    want_charts, want_slicers = int(found.group(1)), int(found.group(2))
+    charts = sum(1 for n in names if re.fullmatch(r"xl/charts/chart\d+\.xml", n))
+    slicers = sum(1 for n in names if re.fullmatch(r"xl/slicerCaches/slicerCache\d+\.xml", n))
+    if charts >= want_charts and slicers >= want_slicers:
+        return []
+    return [
+        f"xlpivot saved this file with {want_charts} chart(s) and {want_slicers} slicer(s), and it "
+        f"has {charts} and {slicers} now. Loading and saving a file with openpyxl drops slicers "
+        "and charts. Rebuild it with xlpivot build, or change it with xlpivot refresh."
+    ]
 
 
 def _slicer_problems(z: _Archive, table_parts: list[str]) -> list[str]:
