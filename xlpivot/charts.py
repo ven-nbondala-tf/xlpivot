@@ -7,10 +7,20 @@ from collections.abc import Sequence
 from typing import Any
 
 from openpyxl.chart import BarChart, LineChart, PieChart, Reference, Series
-from openpyxl.chart.data_source import AxDataSource, NumData, NumVal, StrData, StrRef, StrVal
+from openpyxl.chart.data_source import (
+    AxDataSource,
+    NumData,
+    NumFmt,
+    NumVal,
+    StrData,
+    StrRef,
+    StrVal,
+)
 from openpyxl.chart.marker import Marker
 from openpyxl.chart.pivot import PivotFormat, PivotSource
 from openpyxl.chart.series import SeriesLabel
+from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.drawing.line import LineProperties
 from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -180,6 +190,17 @@ def add_chart(
             point.graphicalProperties.solidFill = palette[i % len(palette)]
             series[0].dPt.append(point)
 
+    chart.roundedCorners = False
+    if kind != "pie":
+        # openpyxl 3.1 writes axes as deleted unless told otherwise, so no labels are drawn
+        chart.x_axis.delete = False
+        chart.y_axis.delete = False
+        chart.x_axis.axPos, chart.y_axis.axPos = ("l", "b") if kind == "bar" else ("b", "l")
+        chart.x_axis.tickLblPos = chart.y_axis.tickLblPos = "nextTo"
+        chart.y_axis.majorGridlines.spPr = GraphicalProperties(
+            ln=LineProperties(solidFill="D9D9D9")
+        )
+        chart.y_axis.numFmt = NumFmt(formatCode="General", sourceLinked=True)
     chart.title = title
     chart.width, chart.height = width, height
     chart.legend = (
