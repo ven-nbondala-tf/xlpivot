@@ -1,4 +1,9 @@
-"""Write a pandas, Polars or Spark DataFrame (or rows from a file) to a workbook and add a pivot."""
+"""Write a pandas, Polars or Spark DataFrame (or rows from a file) to a workbook and add a pivot.
+
+`from_dataframe` and `from_spark` are public. Every other function here is internal and may change
+in any release. For several pivots from DataFrames use `xlpivot.build_report` with
+`{'frame': df}` sources.
+"""
 
 from __future__ import annotations
 
@@ -220,7 +225,11 @@ def fill_data_sheet(
     date_only: list[int],
     autofit: bool = True,
 ) -> None:
-    """Write the header and rows to a worksheet. Text stays text and date-only columns say so."""
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    Write the header and rows to a worksheet. Text stays text and date-only columns say so.
+    """
     data.append(heads)
     for line in table:
         data.append(line)
@@ -254,7 +263,11 @@ def write_pivot_workbook(
     target: str | None = None,
     **options: Any,
 ) -> PivotInfo:
-    """Write the table to a Data sheet, add one pivot, and save. Shared by every entry point."""
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    Write the table to a Data sheet, add one pivot, and save. Shared by every entry point.
+    """
     for label, sheet in (("data_sheet", data_sheet), ("pivot_sheet", pivot_sheet)):
         problem = _sheet_name_problem(sheet)
         if problem:
@@ -291,7 +304,11 @@ def write_pivot_workbook(
 
 
 def check_heads(heads: list[Any], what: str = "DataFrame") -> None:
-    """Refuse column names Excel or a pivot cannot use."""
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    Refuse column names Excel or a pivot cannot use.
+    """
     bad = [h for h in heads if not isinstance(h, str) or not h.strip()]
     if bad:
         raise PivotValidationError(
@@ -307,13 +324,22 @@ def check_heads(heads: list[Any], what: str = "DataFrame") -> None:
 
 
 def too_many_rows(found: str, hint: str) -> PivotValidationError:
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    The error for a source with more rows than Excel allows.
+    """
     return PivotValidationError(
         f"Excel allows {EXCEL_MAX_ROWS - 1:,} data rows, found {found}. {hint}"
     )
 
 
 def read_any_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
-    """Heads, rows and the date-only columns of a pandas, Polars or Spark DataFrame."""
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    Heads, rows and the date-only columns of a pandas, Polars or Spark DataFrame.
+    """
     kind = type(frame).__module__.split(".")[0]
     if kind == "pyspark":
         return _read_spark(frame)
@@ -372,7 +398,11 @@ def _read_frame(frame: Any) -> tuple[list[str], list[list[Any]], list[int]]:
 
 
 def plain(v: Any, column: str) -> Any:
-    """One cell value as a plain Python value openpyxl can write."""
+    """Internal: may change in any release. For several pivots from DataFrames use
+    ``xlpivot.build_report`` with ``{'frame': df}`` sources.
+
+    One cell value as a plain Python value openpyxl can write.
+    """
     if v is None:
         return None
     pandas = sys.modules.get("pandas")

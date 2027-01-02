@@ -12,6 +12,31 @@ Use it when a user wants a real pivot table in an Excel file (not a pandas summa
 - Check any file: `xlpivot check report.xlsx` (exit 0 current, 1 stale, 2 error)
 - Refresh without Excel: `xlpivot refresh report.xlsx`
 
+## Several pivots from DataFrames
+
+Use `xlpivot.build_report` with `{"frame": df}` sources. Do not import helpers from `xlpivot.frame`: they are internal and may change in any release.
+
+```python
+import xlpivot
+
+xlpivot.build_report(
+    {
+        "output": "report.xlsx",
+        "sources": {"sales": {"frame": df}},
+        "sheets": [
+            {
+                "name": "Summary",
+                "pivots": [
+                    {"source": "sales", "rows": ["Region"], "values": {"Revenue": "sum"}},
+                    {"source": "sales", "rows": ["Quarter"], "values": {"Revenue": "sum"}},
+                ],
+            }
+        ],
+    },
+    base_dir=".",
+)
+```
+
 ## Docs
 
 - [README](https://github.com/ven-nbondala-tf/xlpivot/blob/main/README.md): install, quick start, every feature

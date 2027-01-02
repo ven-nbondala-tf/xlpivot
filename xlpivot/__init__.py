@@ -13,7 +13,7 @@ from xlpivot.frame import from_dataframe, from_spark
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 from xlpivot.report import ReportInfo, ReportSpecError, build_report
 
-__version__ = "0.17.2"
+__version__ = "0.17.3"
 
 __all__ = [
     "CheckReport",

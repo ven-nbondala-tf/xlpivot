@@ -7,6 +7,10 @@
 
 Add native, interactive Excel pivot tables to workbooks built with openpyxl.
 
+![A pivot of two years by month with Department and Account rows and two filters, written by xlpivot and opened in Excel for Mac](https://raw.githubusercontent.com/ven-nbondala-tf/xlpivot/main/docs/images/autofit-after.png)
+
+A finished pivot as Excel for Mac opens it: a real pivot table that you can drag, filter and refresh, with the columns already fitted to what they show.
+
 openpyxl keeps pivot tables in files it edits, but it has no supported way to create one. xlpivot adds that, and writes the numbers into the cells too, so tools that never open Excel still see the real totals.
 
 ## Why
@@ -479,12 +483,12 @@ The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from
 ## What is supported
 
 - Sources: a worksheet's used range, an explicit range, or an Excel table.
-- Up to three row fields, two column fields, four value fields and two filter fields, in the compact, outline, tabular and classic layouts. See [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
+- Up to six row fields, two column fields, ten value fields and any number of filter fields, in the compact, outline, tabular and classic layouts. See [limits](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md).
 - Number formats on value fields, header captions, per-field subtotals and `Decimal` values.
 - sum, count, average, min and max. A group with no numbers shows an empty cell, as in Excel.
 - Grand totals, which you can turn off.
 - Several pivots in one workbook, including several on one source. They share one cache.
-- Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as the only row field or as a column the pivot does not use.
+- Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as a row, column or filter field, and can be grouped by years, quarters and months.
 
 A request that is wrong raises `PivotValidationError`, a file that is not a workbook raises `PivotFileError`, and everything else xlpivot does not write raises `UnsupportedPivotFeature` with the name of the feature. All three are `PivotError`. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.
 
@@ -526,19 +530,20 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 - 0.9: `values_on_rows` with several row fields and with column fields
 - 0.10: "Show values as" percent of grand total, column and row (`show_values_as`)
 - 0.12: group dates by years, quarters and months (`group_dates`)
+- 0.13: the outline, tabular and classic layouts compared with 56 pivots Excel for Mac built, `values_on_rows` in those layouts, a text target that creates its sheet, full docstrings
 - 0.13.2: every release is checked in Excel for Windows as well (issue #5)
 - 0.14: `xlpivot build` from CSV, parquet and Excel files, `from_spark`, Polars DataFrames
 - 0.15: reports from a YAML spec file (`xlpivot build report.yml`, `build_report`), the `xlpivot-mcp` server, an agent skill and `llms.txt`
-- 0.13: the outline, tabular and classic layouts compared with 56 pivots Excel for Mac built, `values_on_rows` in those layouts, a text target that creates its sheet, full docstrings
+- 0.16: columns that fit what they show (`autofit`), DataFrame sources and automatic placement in spec files, a Recipes section
+- 0.17: choose filter values and hide items (`filter_values`, `hide_items`), up to six row fields, ten value fields and any number of filter fields
 
 **Next**
 
 - [Subtotal functions other than the default](https://github.com/ven-nbondala-tf/xlpivot/issues/16)
-- [Four or more row fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10), now common because grouped dates add one field per level
-- [Choose which items a filter field shows](https://github.com/ven-nbondala-tf/xlpivot/issues/43)
+- [Three or more column fields](https://github.com/ven-nbondala-tf/xlpivot/issues/10)
 - [Calculated fields such as Profit = Revenue - Cost](https://github.com/ven-nbondala-tf/xlpivot/issues/44)
 - [Top 10 and value filters](https://github.com/ven-nbondala-tf/xlpivot/issues/45)
-- [More than four value fields](https://github.com/ven-nbondala-tf/xlpivot/issues/46)
+- Dashboards built on the pivots: a designed report sheet with KPI tiles, then pivot charts, then slicers. Every number on them comes from a pivot, and `xlpivot check` covers it
 
 **Later**
 
