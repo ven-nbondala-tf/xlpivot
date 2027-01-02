@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import math
 import os
 import re
 import shutil
@@ -467,6 +468,22 @@ def _block_end(sheet: Any, c0: int, c1: int, header: int, old_end: int) -> int:
     return end
 
 
+def _same_cell(new: tuple[Any, str, str], old: tuple[Any, str, str]) -> bool:
+    """Whether a rebuilt pivot cell holds what the file has: same value, same format.
+
+    Numbers are equal when they differ only by floating point rounding, and a number stored as
+    an integer or a float, or as a date, counts as the same.
+    """
+    (nv, nk, nf), (ov, ok, of) = new, old
+    if nf != of:
+        return False
+    if isinstance(nv, bool) or isinstance(ov, bool):
+        return bool(nv == ov)
+    if isinstance(nv, int | float) and isinstance(ov, int | float):
+        return math.isclose(nv, ov, rel_tol=1e-12, abs_tol=1e-12)
+    return bool(nv == ov and (nk == ok or {nk, ok} <= {"n", "d"}))
+
+
 def _keep_new_items_out(
     hidden: Any, snapshot: Any, cache_root: ET.Element | None, slicer_names: set[str]
 ) -> Any:
@@ -693,7 +710,8 @@ def _rebuild(
         raise
     # a pivot whose cells came out the same keeps its sheet part as it was
     plan["unchanged"] = plan["old_box"] == plan["new_box"] and all(
-        (r, c) in saved and (cell.value, cell.data_type, cell.number_format) == saved[(r, c)]
+        (r, c) in saved
+        and _same_cell((cell.value, cell.data_type, cell.number_format), saved[(r, c)])
         for (r, c), cell in ws._cells.items()
         if plan["old_box"][0] <= r <= plan["old_box"][2]
         and plan["old_box"][1] <= c <= plan["old_box"][3]

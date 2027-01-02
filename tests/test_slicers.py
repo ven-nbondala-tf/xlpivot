@@ -447,3 +447,29 @@ def test_a_removed_item_leaves_the_slicer(tmp_path):
     assert report.ok, str(report)
     assert xlpivot.check(out).ok
     assert len(_slicer_items(out)) == 2
+
+
+def test_the_range_items_of_a_grouped_date_are_not_listed_in_the_slicer(tmp_path):
+    import datetime as dt
+
+    wb = workbook()
+    ws = wb["Summary"]
+    data = wb.create_sheet("Days")
+    data.append(["Date", "Revenue"])
+    for i in range(1, 30):
+        data.append([dt.datetime(2026, 1 + i % 6, 1 + i % 27), float(i)])
+    pivot = xlpivot.add(
+        data,
+        target=ws["A30"],
+        name="ByMonth",
+        rows=["Date"],
+        values={"Revenue": "sum"},
+        group_dates={"Date": ["months"]},
+    )
+    xlpivot.add_slicer(ws, pivot, "Months (Date)", anchor="P3")
+    path = tmp_path / "g.xlsx"
+    xlpivot.save(wb, path)
+    cache = next(b for n, b in parts(path).items() if n.startswith("xl/slicerCaches/")).decode()
+    assert 'showMissing="0"' in cache
+    assert cache.count(' nd="1"') == 2  # the items before and after the range
+    assert xlpivot.check(path).ok
