@@ -20,6 +20,7 @@ import openpyxl
 from openpyxl.styles import Font
 from openpyxl.utils import range_boundaries
 
+from xlpivot import dashboard
 from xlpivot.api import PivotInfo, add, save_to
 from xlpivot.errors import PivotError, PivotValidationError
 from xlpivot.frame import _sheet_name_problem, fill_data_sheet, read_any_frame
@@ -27,7 +28,7 @@ from xlpivot.sources import read_file
 
 Path = tuple[str | int, ...]
 
-TOP_KEYS = ("output", "sources", "sheets")
+TOP_KEYS = ("output", "sources", "sheets", "theme", "dashboard")
 SOURCE_KEYS = ("path", "table", "frame", "sheet", "parse_dates")
 SHEET_KEYS = ("name", "title", "pivots")
 FIELD_LISTS = ("rows", "columns", "filters")
@@ -309,9 +310,11 @@ def _spec(data: Any, problems: _Problems) -> dict[str, Any] | None:
     top = _keys(data, (), TOP_KEYS, problems, "the spec")
     if top is None:
         return None
-    for key in TOP_KEYS:
-        if key not in top:
+    for key in ("output", "sources", "sheets"):
+        if key not in top and not (key == "sheets" and "dashboard" in top):
             problems.add((), f"needs {key}.")
+    if "theme" in top and "dashboard" not in top:
+        problems.add(("theme",), "applies to a dashboard, and the spec has no dashboard section.")
     sources: dict[str, dict[str, Any]] = {}
     raw = top.get("sources")
     if "sources" in top and (not isinstance(raw, Mapping) or not raw):
@@ -398,6 +401,18 @@ def _spec(data: Any, problems: _Problems) -> dict[str, Any] | None:
         isinstance(top["output"], str) and top["output"].lower().endswith(".xlsx")
     ):
         problems.add(("output",), "must be a file name ending in .xlsx.")
+    if "dashboard" in top:
+        reserved = {dashboard.DASHBOARD_SHEET.casefold(), dashboard.PIVOT_SHEET.casefold()}
+        for clash in sorted((names | taken) & reserved):
+            problems.add(
+                ("dashboard",),
+                f"the name {clash!r} is used by a sheet or a source, and the dashboard needs it "
+                f"for its own sheets ({dashboard.DASHBOARD_SHEET}, {dashboard.PIVOT_SHEET}).",
+            )
+        top["dashboard"] = dashboard.validate(
+            top["dashboard"], ("dashboard",), set(sources), problems
+        )
+        top["theme_colors"] = dashboard.resolve_theme(top.get("theme"), ("theme",), problems)
     return {**top, "sources": sources}
 
 
@@ -582,7 +597,9 @@ def build_report(
             problems.add(("sources", name), str(why))
             continue
         heads[name], tables[name] = h, (table, date_only)
-    for i, sheet in enumerate(top["sheets"]):
+    if top.get("dashboard"):
+        dashboard.field_problems(top["dashboard"], ("dashboard",), heads, problems)
+    for i, sheet in enumerate(top.get("sheets", [])):
         for j, pivot in enumerate(sheet["pivots"]):
             if pivot["source"] in heads:
                 _field_problems(
@@ -598,15 +615,19 @@ def build_report(
     first = wb.active
     assert first is not None
     wb.remove(first)
-    sheets = {s["name"]: wb.create_sheet(s["name"]) for s in top["sheets"]}
+    dash = wb.create_sheet(dashboard.DASHBOARD_SHEET) if top.get("dashboard") else None
+    sheets = {s["name"]: wb.create_sheet(s["name"]) for s in top.get("sheets", [])}
+    pivots_ws = wb.create_sheet(dashboard.PIVOT_SHEET) if top.get("dashboard") else None
     data_sheets = {n: wb.create_sheet(n) for n in top["sources"]}
     for n, ws in data_sheets.items():
         fill_data_sheet(ws, heads[n], *tables[n])
+        if dash is not None:
+            dashboard.style_data_table(ws, n, len(heads[n]), len(tables[n][0]))
     infos: list[PivotInfo] = []
     boxes: dict[str, list[tuple[tuple[int, int, int, int], str]]] = {}
     next_row: dict[str, int] = {}  # the first free row of a sheet, for pivots without "at"
     counter = 0
-    for i, sheet in enumerate(top["sheets"]):
+    for i, sheet in enumerate(top.get("sheets", [])):
         ws = sheets[sheet["name"]]
         if sheet.get("title"):
             ws["A1"] = sheet["title"]
@@ -663,6 +684,10 @@ def build_report(
             )
             infos.append(info)
     problems.raise_if_any()
+    if dash is not None and pivots_ws is not None:
+        infos += dashboard.build(
+            wb, top, data_sheets, heads, tables, dash, pivots_ws, top["theme_colors"], problems
+        )
 
     if out is not None:
         target = os.fspath(out)
@@ -688,7 +713,7 @@ def build_report(
     save_to(wb, target)
     return ReportInfo(
         out=target,
-        sheets=list(sheets),
+        sheets=([dashboard.DASHBOARD_SHEET] if dash is not None else []) + list(sheets),
         pivots=infos,
         rows={n: len(tables[n][0]) for n in tables},
     )

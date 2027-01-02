@@ -568,6 +568,7 @@ def _rebuild(
             rows=fold(spec.rows),
             columns=fold(spec.columns),
             group_dates={spec.group[0]: list(spec.group[1])} if spec.group else None,
+            group_unused=True,
             values=values,
             show_values_as={
                 (f, how): s for (f, how), s in zip(spec.values, spec.shows, strict=True) if s

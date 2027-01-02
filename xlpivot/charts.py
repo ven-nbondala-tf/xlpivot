@@ -302,13 +302,11 @@ def add_chart(
         )
     source = ws.parent[info.sheet]
     label_c, label_top, _, label_bottom = range_boundaries(info.row_labels)
-    _, pivot_top, _, pivot_bottom = range_boundaries(info.location)
+    _, pivot_top, _, _ = range_boundaries(info.location)
     items = label_bottom - label_top + 1
-    # Excel draws the series from the cells down to the last row of the pivot, so the grand total
-    # row is part of the ranges although its point is not drawn. Anything shorter and Excel
-    # drops the series when it opens the file. It also drops them when the series carry no
-    # cached values, so the values the pivot cells hold now are written into the chart.
-    cat_ref = _absolute(source.title, label_c, label_top, label_c, pivot_bottom)
+    # The series run over the item rows. Excel also needs cached values in the series, or it
+    # drops them when it opens the file, so the values the pivot cells hold now are written in.
+    cat_ref = _absolute(source.title, label_c, label_top, label_c, label_bottom)
     cat_points = [
         StrVal(idx=i, v=str(source.cell(label_top + i, label_c).value)) for i in range(items)
     ]
@@ -319,14 +317,14 @@ def add_chart(
             first = _absolute(source.title, c0, pivot_top, c0, r0 - 1)
             number_format = source.cell(r0, c0).number_format or "General"
             points = [NumVal(idx=i, v=_number(source.cell(r0 + i, c0).value)) for i in range(items)]
-            ser = Series(Reference(source, min_col=c0, min_row=r0, max_row=pivot_bottom))
-            ser.val.numRef.f = _absolute(source.title, c0, r0, c0, pivot_bottom)
+            ser = Series(Reference(source, min_col=c0, min_row=r0, max_row=r0 + items - 1))
+            ser.val.numRef.f = _absolute(source.title, c0, r0, c0, r0 + items - 1)
             ser.val.numRef.numCache = NumData(formatCode=number_format, ptCount=items, pt=points)
-            title = source.cell(r0 - 1, c0).value
+            series_name = source.cell(r0 - 1, c0).value
             ser.tx = SeriesLabel(
                 strRef=StrRef(
                     f=first,
-                    strCache=StrData(ptCount=1, pt=[StrVal(idx=0, v=str(title))]),
+                    strCache=StrData(ptCount=1, pt=[StrVal(idx=0, v=str(series_name))]),
                 )
             )
             ser.cat = AxDataSource(

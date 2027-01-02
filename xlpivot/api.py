@@ -244,6 +244,7 @@ def add(
     autofit: bool = True,
     filter_values: Mapping[str, Any] | None = None,
     hide_items: Mapping[str, Any] | None = None,
+    group_unused: bool = False,
 ) -> PivotInfo:
     """Add a native Excel pivot table to a workbook.
 
@@ -339,6 +340,10 @@ def add(
         Group one date field by ``"years"``, ``"quarters"`` and ``"months"``:
         ``{"Date": ["years", "months"]}``. Compact layout, date as a row or column field, whole
         days with no blanks.
+    group_unused : bool, default False
+        Let ``group_dates`` name a date field that is not a row or column field of this pivot.
+        The grouping is then kept in the pivot cache only. Use it so that pivots on one source
+        share one cache, and one slicer, with a pivot that does use the grouped date.
 
     Returns
     -------
@@ -391,6 +396,7 @@ def add(
         sort_by_value=sort_by_value,
         show_values_as=show_values_as,
         group_dates=group_dates,
+        group_unused=group_unused,
         filter_values=filter_values,
         hide_items=hide_items,
     )
@@ -566,6 +572,11 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
             from xlpivot.slicers import write_slicers
 
             write_slicers(tmp, specs)
+        kpis = workbook.__dict__.get("_xlpivot_kpis")
+        if kpis:
+            from xlpivot.dashboard import write_cached_values
+
+            write_cached_values(tmp, kpis)
         shutil.copyfile(tmp, path)
     finally:
         os.unlink(tmp)

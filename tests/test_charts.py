@@ -43,8 +43,8 @@ def test_a_chart_is_tied_to_its_pivot_and_carries_the_values_of_the_cells(tmp_pa
     xlpivot.save(wb, path)
     xml = chart_xml(path)
     assert "<pivotSource><name>[Book1.xlsx]Summary!One</name>" in xml
-    # to the last row of the pivot, grand total included, as Excel writes it; points for items
-    assert "<f>Summary!$A$4:$A$7</f>" in xml and "<f>Summary!$B$4:$B$7</f>" in xml
+    # the item rows only, without the grand total row, which no chart should draw
+    assert "<f>Summary!$A$4:$A$6</f>" in xml and "<f>Summary!$B$4:$B$6</f>" in xml
     assert re.search(r"<cat><strRef>.*<strCache><ptCount val=\"3\"/>", xml)
     assert '<numCache><formatCode>General</formatCode><ptCount val="3"/>' in xml
     assert xlpivot.check(path).ok
@@ -192,3 +192,10 @@ def test_a_pie_chart_can_label_categories_and_percent(tmp_path):
 def test_bad_options_name_the_option(tmp_path, kwargs, text):
     with pytest.raises(xlpivot.PivotValidationError, match=text):
         options_book(tmp_path, **kwargs)
+
+
+def test_the_chart_title_is_the_one_asked_for_not_the_series_name(tmp_path):
+    xml, _ = options_book(tmp_path, kind="line", title="Revenue by region")
+    assert "Revenue by region" in xml
+    xml, _ = options_book(tmp_path, kind="column", pivot="one")
+    assert "<title>" not in xml.split("<plotArea>")[0]

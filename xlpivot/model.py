@@ -202,6 +202,7 @@ def _expand_group(
     classic: Any,
     sort: Any,
     sort_by_value: Any,
+    allow_unused: bool = False,
 ) -> tuple[list[str], list[str], tuple[str, tuple[str, ...]]]:
     """Replace a grouped date field in rows or columns by its level fields, years first."""
     if not isinstance(request, Mapping) or not request:
@@ -215,6 +216,8 @@ def _expand_group(
     if field in filters:
         raise UnsupportedPivotFeature("a grouped date field as a filter field")
     if field not in rows and field not in columns:
+        if allow_unused:  # the group stays in the cache, so the pivot can share it
+            return list(rows), list(columns), (field, chosen)
         raise PivotValidationError(
             f"group_dates names {field!r}, which is not a row or column field."
         )
@@ -436,6 +439,7 @@ def build_spec(
     sort_by_value: Mapping[str, str] | None = None,
     show_values_as: Mapping[Any, str] | None = None,
     group_dates: Mapping[str, Sequence[str]] | None = None,
+    group_unused: bool = False,
     filter_values: Mapping[str, Any] | None = None,
     hide_items: Mapping[str, Any] | None = None,
 ) -> PivotSpec:
@@ -499,7 +503,7 @@ def build_spec(
     date_group: tuple[str, tuple[str, ...]] | None = None
     if group_dates is not None:
         rows, columns, date_group = _expand_group(
-            group_dates, rows, columns, filters, layout, classic, sort, sort_by_value
+            group_dates, rows, columns, filters, layout, classic, sort, sort_by_value, group_unused
         )
 
     axis_fields = [*rows, *columns, *filters]
