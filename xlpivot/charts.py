@@ -237,7 +237,8 @@ def add_chart(
     grouping : {"clustered", "stacked", "percent"}, default "clustered"
         How series combine in a column, bar or line chart. ``"percent"`` stacks to 100 percent.
     y_min, y_max : float or None
-        The range of the value axis. None lets Excel choose.
+        The range of the value axis. None lets Excel choose the top, and the bottom too for a
+        line chart. Column and bar charts start at zero unless a value is negative.
     y_format : str or None
         Excel number format of the value axis labels, such as ``"#,##0"``. None uses the format
         of the pivot cells.
@@ -385,6 +386,18 @@ def add_chart(
         else:
             chart.y_axis.majorGridlines = None
         chart.y_axis.numFmt = NumFmt(formatCode=y_format or "General", sourceLinked=not y_format)
+        if y_min is None and kind in ("column", "bar") and grouping != "percent":
+            # bars are read by their length, so they start at zero unless a value is negative
+            shown = [
+                source.cell(r0 + i, c0).value
+                for refs in info.value_fields.values()
+                for ref in refs
+                for c0, r0 in [range_boundaries(ref)[:2]]
+                for i in range(items)
+            ]
+            numbers = [v for v in shown if isinstance(v, (int, float))]
+            if numbers and min(numbers) >= 0:
+                y_min = 0
         chart.y_axis.scaling.min, chart.y_axis.scaling.max = y_min, y_max
         if x_title:
             chart.x_axis.title = x_title

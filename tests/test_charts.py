@@ -199,3 +199,12 @@ def test_the_chart_title_is_the_one_asked_for_not_the_series_name(tmp_path):
     assert "Revenue by region" in xml
     xml, _ = options_book(tmp_path, kind="column", pivot="one")
     assert "<title>" not in xml.split("<plotArea>")[0]
+
+
+def test_bars_start_at_zero_unless_a_value_is_negative_or_the_caller_says_otherwise(tmp_path):
+    xml, _ = options_book(tmp_path, kind="column", pivot="one")
+    assert '<min val="0"/>' in xml
+    xml, _ = options_book(tmp_path, kind="column", pivot="one", y_min=100)
+    assert '<min val="100"/>' in xml
+    xml, _ = options_book(tmp_path, kind="line", pivot="one")
+    assert "<min " not in xml
