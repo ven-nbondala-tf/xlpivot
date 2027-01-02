@@ -318,3 +318,55 @@ def test_number_format_ids_follow_the_styles_of_the_file_not_of_the_new_parts(tm
     assert codes[int(used[0])].startswith('"$"') or "$" in codes[int(used[0])]
     assert codes[int(used[1])] == "#,##0.0 &quot;u&quot;"
     assert after["xl/styles.xml"] == data["xl/styles.xml"]
+
+
+def test_a_cell_in_the_corner_between_the_old_and_the_new_area_is_left_alone(tmp_path):
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"],
+        target=wb["Summary"]["A3"],
+        name="P",
+        rows=["Region"],
+        columns=["Quarter"],
+        values={"Revenue": "sum"},
+    )
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    old = xlpivot.check(path).pivots[0].location
+    assert old == "A3:D8"
+    wb = openpyxl.load_workbook(path)
+    data = wb["Data"]
+    data.delete_rows(6, 8)  # only East is left
+    data.append(["East", "Q3", "Online", "Widget", 50, 5])  # a new column
+    wb["Summary"]["E8"] = "kept"  # below the new pivot, right of the old one
+    wb["Summary"]["E8"].font = openpyxl.styles.Font(bold=True)
+    wb.save(path)
+    before = parts(path)
+    report = xlpivot.refresh(path)
+    assert report.ok, str(report)
+    assert report.pivots[0].after == "A3:E6"
+    ws = openpyxl.load_workbook(path)["Summary"]
+    assert ws["E8"].value == "kept" and ws["E8"].font.b
+    name = sheet_part(path)
+    cell = re.search(rb'<c r="E8"[^>]*>.*?</c>', before[name], re.S).group(0)
+    assert cell in parts(path)[name]  # the very same cell, as text
+
+
+def test_a_formula_without_a_saved_result_under_the_pivot_stops_the_refresh(tmp_path):
+    wb = workbook()
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="P", rows=["Region"], values={"Revenue": "sum"}
+    )
+    path = tmp_path / "a.xlsx"
+    wb.save(path)
+    wb = openpyxl.load_workbook(path)
+    wb["Summary"]["A8"] = "=1+1"  # right under the grand total, where the new region goes
+    wb["Data"].append(["Asia", "Q1", "Online", "Widget", 5, 1])
+    wb.save(path)  # openpyxl saves the formula without a result
+    before = parts(path)
+    out = tmp_path / "out.xlsx"
+    report = xlpivot.refresh(path, out)
+    assert not report.ok and "grow into cell A8" in " ".join(report.pivots[0].notes)
+    assert "a value or a formula" in " ".join(report.pivots[0].notes)
+    assert "formula" in " ".join(report.pivots[0].notes)
+    assert parts(out) == before

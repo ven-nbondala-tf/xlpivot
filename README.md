@@ -300,7 +300,7 @@ Anything else raises `UnsupportedPivotFeature` and names the combination.
 
     import xlpivot
 
-    report = xlpivot.refresh("report.xlsx")              # rewrites the file
+    report = xlpivot.refresh("report.xlsx")              # updates the file in place
     report = xlpivot.refresh("report.xlsx", "new.xlsx")  # or write a copy
     print(report)
 
@@ -316,9 +316,11 @@ What it does:
 
 - A pivot with formatting set in Excel (bold totals, coloured cells) is left as it is and reported, because a rebuilt pivot would lose that formatting.
 
-The file is rewritten with openpyxl. xlpivot refuses a file with charts, shapes, slicers, macros, links to other workbooks or formulas, because openpyxl would drop or change them, and leaves the file untouched. Formulas are refused because openpyxl does not keep their saved results. Write the values with Python, or refresh in Excel.
+`refresh` changes only the parts of the file that hold a pivot: the pivot table, its cache and the cells of the pivot. Every other part is copied byte for byte, so charts, images, shapes, formulas, conditional formatting, tables, styles and slicers stay exactly as they were. Column widths are not changed either: Excel refits them when the pivot is refreshed in Excel, if the pivot was written with autofit.
 
-Images are kept only when Pillow is installed (`pip install 'xlpivot[images]'`). Without Pillow, `refresh` refuses a file that holds images. It also checks the image count after saving, and leaves the file as it was if any image was lost.
+- Formulas outside the pivot keep their saved results until Excel recalculates them. Formulas in the source are read through their saved results. If a formula in the source range has no saved result, the pivot is not refreshed and the note says so. Open the file in Excel and save it, then refresh again.
+- A pivot with a slicer is refreshed when the items the slicer uses are the same as before. If an item was added or removed, the pivot is reported as not refreshed, because the slicer would no longer match. The same holds for a pivot left as it is that shares its cache with a pivot that changed.
+- A macro-enabled workbook (`vbaProject.bin`) is refused, and nothing is changed.
 
 ## Sort items
 
@@ -396,7 +398,7 @@ Exit codes:
 |---|---|
 | 0 | Every pivot is current (`check`) or refreshed (`refresh`). A file with no pivots is also 0. |
 | 1 | A pivot is stale, not checked or not refreshed. |
-| 2 | An error: a missing or unreadable file, a file `refresh` refuses (charts, formulas, images without Pillow), or a wrong option. |
+| 2 | An error: a missing or unreadable file, a macro-enabled file that `refresh` refuses, or a wrong option. |
 
 With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's name, sheet, location, source, status, differences and notes. `refresh` prints one object with each pivot's old and new location, status and notes. An error is reported in the JSON as `"error"`, with exit code 2. When `check` is given several files, it continues after an error and exits with the worst result.
 
@@ -579,7 +581,6 @@ No dates, only an order. React with a thumbs-up on the matching issue to move so
 
 - [More "Show values as" options: parent totals, running totals, differences, rank and index](https://github.com/ven-nbondala-tf/xlpivot/issues/11)
 - [Times and durations in the source](https://github.com/ven-nbondala-tf/xlpivot/issues/36)
-- [Refresh without rewriting the file](https://github.com/ven-nbondala-tf/xlpivot/issues/50), so charts, slicers and macros survive
 
 **Before 1.0**
 

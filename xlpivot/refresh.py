@@ -285,10 +285,10 @@ def _write(
                 replaced[old.table] = table
                 replaced[old.cache] = cache
                 replaced[old.records] = zt.read(new.records)
-                box = plan["box"] if plan else None
-                assert box is not None
-                boxes.setdefault(old.sheet_part, []).append(box)
-                cells.setdefault(old.sheet_part, {}).update(cell_xml(wb[sheet], box, styles))
+                assert plan is not None
+                boxes.setdefault(old.sheet_part, []).append(plan["old_box"])
+                for area in (plan["old_box"], plan["new_box"]):
+                    cells.setdefault(old.sheet_part, {}).update(cell_xml(wb[sheet], area, styles))
         with zipfile.ZipFile(src) as zo:
             for part, box_list in boxes.items():
                 replaced[part] = patch_sheet(zo.read(part), box_list, cells[part])
@@ -411,6 +411,14 @@ def _formula_without_result(wb_f: Any, wb: Any, source: Any, table: str | None) 
     return False
 
 
+def _holds_formula(wb_formulas: Any, sheet: str, row: int, col: int) -> bool:
+    """True when the cell is a formula, even one whose result the file did not save."""
+    if wb_formulas is None:
+        return False
+    held = wb_formulas[sheet]._cells.get((row, col))
+    return held is not None and held.data_type == "f"
+
+
 def _rebuild(
     wb: Any,
     sheet: str,
@@ -465,17 +473,36 @@ def _rebuild(
     spec = dataclasses.replace(spec, selected=selected, hidden=hidden)
     laid = compute(spec, snapshot, r0)
     n_top, n_left, n_bottom, n_right = _box(spec, laid, r0, c0)
-    plan["box"] = (min(o_top, n_top), min(c0, n_left), max(r1, n_bottom), max(c1, n_right))
+    plan["old_box"] = (o_top, c0, r1, c1)
+    plan["new_box"] = (n_top, n_left, n_bottom, n_right)
     saved: dict[tuple[int, int], tuple[Any, str, str]] = {}
     for (r, c), held in ws._cells.items():
         in_old = o_top <= r <= r1 and c0 <= c <= c1
         if in_old:
             saved[(r, c)] = (held.value, held.data_type, held.number_format)
-        elif held.value is not None and n_top <= r <= n_bottom and n_left <= c <= n_right:
+        elif (
+            (held.value is not None or _holds_formula(wb_formulas, sheet, r, c))
+            and n_top <= r <= n_bottom
+            and n_left <= c <= n_right
+        ):
             raise PivotValidationError(
                 f"The pivot would grow into cell {get_column_letter(c)}{r}, which holds a "
-                "value. Move what is there, or move the pivot, and run refresh again."
+                "value or a formula. Move what is there, or move the pivot, and run refresh "
+                "again."
             )
+    if wb_formulas is not None:
+        for (r, c), held in wb_formulas[sheet]._cells.items():
+            if (
+                held.data_type == "f"
+                and (r, c) not in ws._cells
+                and n_top <= r <= n_bottom
+                and n_left <= c <= n_right
+                and not (o_top <= r <= r1 and c0 <= c <= c1)
+            ):
+                raise PivotValidationError(
+                    f"The pivot would grow into cell {get_column_letter(c)}{r}, which holds a "
+                    "formula. Move what is there, or move the pivot, and run refresh again."
+                )
     for r, c in saved:
         ws._cells[(r, c)].value = None
         ws._cells[(r, c)].number_format = "General"

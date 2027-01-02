@@ -225,10 +225,12 @@ def patch_sheet(
     boxes: list[tuple[int, int, int, int]],
     written: dict[tuple[int, int], str],
 ) -> bytes:
-    """Replace the cells inside the boxes by ``written``. Everything else stays as it was.
+    """Replace the cells of the old pivot areas and the cells in ``written``. The rest stays.
 
-    ``boxes`` are (top, left, bottom, right) in sheet rows and columns. ``written`` maps
-    (row, column) to the XML of the new cell.
+    ``boxes`` are the areas the pivots covered before, (top, left, bottom, right) in sheet rows
+    and columns. Their cells are removed, and ``written`` (mapping (row, column) to the XML of a
+    new cell) is put in. A cell outside the old areas is touched only where a new one replaces it,
+    so a cell that the pivot grows over keeps its style when nothing is written there.
     """
     start = xml.find(b"<sheetData")
     if start < 0:
@@ -243,7 +245,9 @@ def patch_sheet(
         head, body, tail = xml[:open_end], xml[open_end:close], xml[close:]
 
     def inside(row: int, col: int) -> bool:
-        return any(t <= row <= b and left <= col <= r for t, left, b, r in boxes)
+        return (row, col) in written or any(
+            t <= row <= b and left <= col <= r for t, left, b, r in boxes
+        )
 
     rows: dict[int, tuple[bytes, list[tuple[int, bytes]], bool]] = {}
     order: list[int] = []
@@ -261,7 +265,7 @@ def patch_sheet(
         rows[number] = (m.group(0), cells, False)
         order.append(number)
 
-    touched_rows = {r for t, _, b, _ in boxes for r in range(t, b + 1)}
+    touched_rows = {r for t, _, b, _ in boxes for r in range(t, b + 1)} | {r for r, _ in written}
     new_by_row: dict[int, list[tuple[int, bytes]]] = {}
     for (r, col), text in written.items():
         new_by_row.setdefault(r, []).append((col, text.encode()))
