@@ -13,6 +13,7 @@ from xlpivot.errors import (
 from xlpivot.frame import from_dataframe, from_spark
 from xlpivot.refresh import PivotRefresh, RefreshReport, refresh
 from xlpivot.report import ReportInfo, ReportSpecError, build_report
+from xlpivot.slicers import add_slicer
 from xlpivot.widths import autofit
 
 __version__ = "0.17.3"
@@ -33,6 +34,7 @@ __all__ = [
     "__version__",
     "add",
     "add_chart",
+    "add_slicer",
     "autofit",
     "build_report",
     "check",

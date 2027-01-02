@@ -561,6 +561,11 @@ def save_to(workbook: Workbook, path: str | os.PathLike[str]) -> None:
     os.close(fd)
     try:
         workbook.save(tmp)
+        specs = workbook.__dict__.get("_xlpivot_slicers")
+        if specs:
+            from xlpivot.slicers import write_slicers
+
+            write_slicers(tmp, specs)
         shutil.copyfile(tmp, path)
     finally:
         os.unlink(tmp)

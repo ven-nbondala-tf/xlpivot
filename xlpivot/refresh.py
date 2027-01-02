@@ -178,7 +178,16 @@ def refresh(
         if plan is None:
             continue
         try:
-            item.after = _rebuild(wb, sheet, item, plan, extend_source, wb_formulas)
+            cache_id = extension_id(old_caches[old_map[(sheet, item.name)].cache])
+            item.after = _rebuild(
+                wb,
+                sheet,
+                item,
+                plan,
+                extend_source,
+                wb_formulas,
+                slicers.get(cache_id or "", set()),
+            )
             item.status = "refreshed"
         except PivotError as why:
             item.notes.append(_sentence(str(why)))
@@ -455,6 +464,7 @@ def _rebuild(
     plan: dict[str, Any],
     extend_source: bool,
     wb_formulas: Any = None,
+    slicer_names: set[str] = frozenset(),  # type: ignore[assignment]
 ) -> str:
     ws = wb[sheet]
     spec: PivotSpec = plan["spec"]
@@ -584,6 +594,11 @@ def _rebuild(
             autofit=plan["autofit"],
             **({"style": plan["style"]} if plan["style"] else {}),
         )
+        # a field a slicer uses keeps its shared items, or the slicer would not match the cache
+        rebuilt = next(p for p in ws._pivots if p.name == item.name)
+        for name in sorted(slicer_names):
+            if name in [str(h) for h in rebuilt.cache.source.headers]:
+                rebuilt.cache.axis_fields.setdefault(name, None)
     except PivotError:
         for (r, c), (value, kind, fmt) in saved.items():
             cell = ws._cells[(r, c)]
