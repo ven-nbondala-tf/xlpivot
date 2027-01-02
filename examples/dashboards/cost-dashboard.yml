@@ -13,7 +13,7 @@ dashboard:
   kpis:
     - {label: Total cost, value: "Cost:sum:currency"}
     - {label: Total DBUs, value: "DBUs:sum:number"}
-    - {label: Average daily line, value: "Cost:average:currency"}
+    - {label: Average line cost, value: "Cost:average:currency"}
   slicers: [Workspace, SKU]
   charts:
     - title: Cost by workspace
