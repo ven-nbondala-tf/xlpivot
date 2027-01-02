@@ -4,7 +4,7 @@ Two dashboards built from a spec file with `xlpivot build`. Each one has a Dashb
 
 | Spec | Data | What it shows |
 | --- | --- | --- |
-| [finance-dashboard.yml](finance-dashboard.yml) | [gl.csv](gl.csv), 1,746 general ledger lines | Actual, budget and variance as tiles. Actual and budget by entity and by month, variance by cost center, and spend by account group. Slicers for entity and month. |
+| [finance-dashboard.yml](finance-dashboard.yml) | [gl.csv](gl.csv), 1,746 general ledger lines | Actual, budget and variance as tiles. Actual and budget by entity and by month, variance by cost center, and spend by account group. Slicers for entity and quarter. |
 | [cost-dashboard.yml](cost-dashboard.yml) | [usage.csv](usage.csv), 540 Databricks usage lines | Total cost, DBUs and average line cost as tiles. Cost by workspace and by month, DBUs by SKU, and the share of cost by SKU. Slicers for workspace and SKU. |
 
 Build one and check it:
