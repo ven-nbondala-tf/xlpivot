@@ -33,7 +33,34 @@ xlpivot.from_dataframe(df, "report.xlsx", rows=["Region"], columns=["Quarter"], 
 
 `from_dataframe` takes pandas and Polars. On Databricks use `xlpivot.from_spark(spark_df, "/Volumes/<catalog>/<schema>/<volume>/report.xlsx", ...)`. A table with more than 1,048,575 rows is refused, so filter or aggregate in Spark first. Column widths are fitted by default (`autofit=False` turns it off). For an existing openpyxl workbook use `xlpivot.add(sheet, target=..., rows=..., values=..., name=...)`.
 
-## A report with several pivots
+## Several pivots from DataFrames
+
+Use `xlpivot.build_report` with `{"frame": df}` sources. Do not import helpers from `xlpivot.frame` such as `read_any_frame` or `fill_data_sheet`: they are internal and may change in any release.
+
+```python
+import pandas as pd
+import xlpivot
+
+sales = pd.read_csv("sales.csv")
+xlpivot.build_report(
+    {
+        "output": "frames.xlsx",
+        "sources": {"sales": {"frame": sales}},
+        "sheets": [
+            {
+                "name": "Summary",
+                "pivots": [
+                    {"source": "sales", "rows": ["Region"], "values": {"Revenue": "sum"}},
+                    {"source": "sales", "rows": ["Quarter"], "values": {"Revenue": "sum"}},
+                ],
+            }
+        ],
+    },
+    base_dir=".",
+)
+```
+
+## A report with several pivots from files
 
 Put sources, sheets and pivots in a YAML spec and run `xlpivot build report.yml`, or `xlpivot.build_report("report.yml")`. Paths stay inside the spec's folder. Examples are in `examples/reports/` of the repository.
 
@@ -51,10 +78,10 @@ Exit code 0 means every pivot's stored numbers match its source. 1 means a pivot
 
 ## Limits
 
-- At most 3 row fields, 2 column fields, 2 filter fields and 4 value fields per pivot.
+- At most 6 row fields, 2 column fields and 10 value fields per pivot, and any number of filter fields. Choose filter values with `filter_values` and hide items with `hide_items`.
 - Aggregations: sum, count, average, min, max. No product, no calculated fields.
 - Show values as: percent of total, of column or of row only.
-- Date grouping: years, quarters, months, in the compact layout.
+- Date grouping: years, quarters, months, in the compact layout. Dates can also be row, column or filter fields without grouping.
 - No charts, slicers, formulas or styling beyond a built-in pivot style.
 - It writes the numbers Excel shows, so the file reads the same before and after Excel refreshes it. `xlpivot check` proves it.
 - The full list is in `docs/LIMITS.md`.

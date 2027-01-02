@@ -2,10 +2,12 @@
 
 ## 0.17.3 - 2027-01-01
 
-Documentation only. The code is the code of 0.17.2, so that the PyPI page matches the README.
+Documentation only. The code does what 0.17.2 does, so that the PyPI page matches the README.
 
 - README: a finished pivot as Excel for Mac opens it, right after the one-line description.
 - README: the roadmap lists 0.16 and 0.17 in version order, drops what 0.17 delivered from "Next" (more row fields, choosing filter items, more value fields) and adds the dashboards plan.
+- The helpers in `xlpivot.frame` (other than `from_dataframe` and `from_spark`) say in their docstrings that they are internal and may change in any release, and point to `xlpivot.build_report` with `{"frame": df}` sources for several pivots from DataFrames.
+- `llms.txt` and the agent skill have a "Several pivots from DataFrames" example that runs in the tests, and the skill's limits are current (six row fields, ten value fields, any number of filter fields).
 - README: "What is supported" gives the current limits (six row fields, two column fields, ten value fields, any number of filter fields) and says that a date column works on any axis and can be grouped.
 
 ## 0.17.2 - 2027-01-01
