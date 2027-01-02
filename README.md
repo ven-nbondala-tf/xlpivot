@@ -210,7 +210,7 @@ The chart is a pivot chart: it follows its pivot when the pivot is filtered or r
 
 `add_slicer(ws, info, field, anchor=..., connect=[...], caption=..., width=..., height=...)` draws a slicer for a field of the pivot's source. `connect` lists the other pivots (of the same source and grouping) it also filters. Which items are selected when the file opens follows `hide_items` and `filter_values` of the pivots. A slicer needs all its pivots on one pivot cache, so pivots that group dates differently cannot share a slicer.
 
-`xlpivot.refresh` keeps charts and slicers, and a refresh that would change the items a slicer shows is refused with a note, so that the slicer never disagrees with its pivot.
+`xlpivot.refresh` keeps charts and slicers. When the data gets a new item (a new entity or account, say), the slicer gets it too: it is selected if every item was selected, and left out if you had chosen only some, as Excel does. Items that are gone leave the slicer.
 
 ## Column widths
 

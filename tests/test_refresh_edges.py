@@ -83,3 +83,51 @@ def test_a_pivot_whose_cells_did_not_change_keeps_its_sheet_part_byte_for_byte(t
         if n.startswith("xl/worksheets/sheet") and parts[n] != after[n] and n != sheet
     ]
     assert len(changed) == 1, changed  # the Summary sheet; the East-only sheet is untouched
+
+
+def test_shared_items_are_read_as_typed_values():
+    import datetime as dt
+    from xml.etree import ElementTree as ET
+
+    from xlpivot.check import _M
+    from xlpivot.refresh import _keep_new_items_out, _typed_item
+
+    def node(tag, v=None):
+        e = ET.Element(_M + tag)
+        if v is not None:
+            e.set("v", v)
+        return e
+
+    assert _typed_item(node("n", "1.5")) == 1.5
+    assert _typed_item(node("b", "1")) is True
+    assert _typed_item(node("d", "2026-01-05T00:00:00")) == dt.datetime(2026, 1, 5)
+    assert _typed_item(node("s", "East")) == "East"
+    assert _typed_item(node("m")) is None
+    assert _keep_new_items_out((("Region", ("West",)),), None, None, {"Region"}) == (
+        ("Region", ("West",)),
+    )
+
+
+def test_a_timeline_on_a_changed_field_still_blocks_the_refresh(tmp_path):
+    import re
+    import zipfile
+
+    from test_refresh_excel_built import parts, slicer_edited
+
+    import xlpivot
+
+    path = slicer_edited(tmp_path, new_region=True)
+    data = parts(path)
+    cache_id = re.search(r'pivotCacheId="(\d+)"', data["xl/slicerCaches/slicerCache1.xml"].decode())
+    assert cache_id
+    data["xl/timelineCaches/timelineCache1.xml"] = (
+        '<timelineCacheDefinition sourceName="Region">'
+        f'<pivotTables/><data><tabular pivotCacheId="{cache_id.group(1)}"/></data>'
+        "</timelineCacheDefinition>"
+    ).encode()
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, blob in data.items():
+            z.writestr(name, blob)
+    report = xlpivot.refresh(path, tmp_path / "out.xlsx")
+    assert not report.ok
+    assert any("timeline" in " ".join(p.notes) for p in report.pivots)

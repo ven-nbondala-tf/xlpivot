@@ -149,11 +149,17 @@ def test_a_slicer_stays_connected_when_only_numbers_change(tmp_path):
     assert xlpivot.check(out).ok
 
 
-def test_a_new_item_in_a_slicer_field_leaves_every_pivot_on_the_cache_alone(tmp_path):
+def test_a_new_item_in_a_slicer_field_joins_the_slicer_and_every_pivot_on_the_cache(tmp_path):
     path = slicer_edited(tmp_path, new_region=True)
     before = parts(path)
     out = tmp_path / "out.xlsx"
     report = xlpivot.refresh(path, out)
-    assert not report.ok
-    assert all("slicer" in " ".join(p.notes) for p in report.pivots)
-    assert parts(out) == before
+    assert report.ok, str(report)
+    assert xlpivot.check(out).ok
+    after = parts(out)
+    cache = "xl/slicerCaches/slicerCache1.xml"
+    assert len(re.findall(r"<i x=", before[cache].decode())) == 3
+    items = re.findall(r'<i x="\d+"( s="1")?/>', after[cache].decode())
+    assert len(items) == 4 and all(items), "every item was selected, so the new one is too"
+    changed = {n for n in before if before[n] != after.get(n)}
+    assert not any(n.startswith(("xl/charts/", "xl/drawings/")) for n in changed)

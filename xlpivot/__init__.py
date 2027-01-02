@@ -16,7 +16,7 @@ from xlpivot.report import ReportInfo, ReportSpecError, build_report
 from xlpivot.slicers import add_slicer
 from xlpivot.widths import autofit
 
-__version__ = "0.18.0"
+__version__ = "0.18.1"
 
 __all__ = [
     "CheckReport",

@@ -424,6 +424,69 @@ def replace_package(path: str, names: Sequence[str], parts: dict[str, bytes]) ->
             os.unlink(tmp)
 
 
+def carry_slicer_selection(
+    slicer_caches: dict[str, bytes],
+    old_caches: dict[str, bytes],
+    new_caches: dict[str, bytes],
+    tables: dict[str, bytes],
+    pivot_parts: dict[str, str],
+) -> dict[str, bytes]:
+    """Bring slicer caches and their pivots up to the items of a refreshed cache.
+
+    ``slicer_caches`` are the slicer cache parts of the file, ``old_caches`` and ``new_caches`` the
+    pivot cache definitions before and after the refresh (by part name), ``tables`` the new pivot
+    table definitions (by part name) and ``pivot_parts`` maps a pivot's name to its table part.
+    Items are matched by value. An item that stays keeps its selection. An item that is new is
+    selected when every item was selected before, and not selected otherwise, as Excel does after
+    a refresh. An item that is gone is dropped. Returns the parts that changed: the slicer caches
+    and the pivot tables whose field items were rewritten.
+    """
+    from xlpivot.patch import extension_id
+
+    by_id = {extension_id(xml): part for part, xml in new_caches.items() if extension_id(xml)}
+    changed: dict[str, bytes] = {}
+    for name, blob in slicer_caches.items():
+        text = blob.decode()
+        field = html.unescape(_attr(text, "sourceName") or "")
+        found = re.search(r'pivotCacheId="(\d+)"', text)
+        part = by_id.get(found.group(1)) if found else None
+        if part is None or part not in old_caches:
+            continue
+        index, old_labels = _cache_field(old_caches[part].decode(), field)
+        index, new_labels = _cache_field(new_caches[part].decode(), field)
+        if old_labels == new_labels:
+            continue
+        chosen = {
+            old_labels[int(_attr(tag, "x") or 0)]
+            for tag in re.findall(r"<i\b[^>]*>", text)
+            if _attr(tag, "s") == "1" and int(_attr(tag, "x") or 0) < len(old_labels)
+        }
+        everything = len(chosen) == len(old_labels)
+        wanted = [(label in chosen) if label in old_labels else everything for label in new_labels]
+        first: list[tuple[int, bool]] = []
+        for pivot in re.findall(r'<pivotTable\b[^>]*name="([^"]*)"', text):
+            table = pivot_parts.get(html.unescape(pivot))
+            if table is None or table not in tables:
+                continue
+            xml = changed.get(table, tables[table]).decode()
+            blocks = _field_blocks(xml)
+            if index >= len(blocks):
+                continue
+            m = blocks[index]
+            items = [(x, not wanted[x]) for x, _hidden in _items(m.group(0), new_labels)]
+            shown = sum(not h for _x, h in items)
+            block = _rebuild_field(m.group(0), items, 1 < shown < len(items))
+            changed[table] = (xml[: m.start()] + block + xml[m.end() :]).encode()
+            first = first or items
+        flag = ' s="1"'
+        rows = "".join(f'<i x="{x}"{"" if h else flag}/>' for x, h in first)
+        replacement = f'<items count="{len(first)}">{rows}</items>'
+        start = text.index("<items")
+        text = text[:start] + replacement + text[text.index("</items>", start) + len("</items>") :]
+        changed[name] = text.encode()
+    return changed
+
+
 _AFTER_DRAWING = (
     "legacyDrawing",
     "legacyDrawingHF",

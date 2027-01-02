@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 import os
 import re
 import shutil
@@ -45,9 +46,11 @@ from xlpivot.patch import (
     shared_items,
     slicer_fields,
     style_map,
+    timeline_cache_ids,
     write_package,
 )
-from xlpivot.selection import reconcile
+from xlpivot.selection import _same, distinct, reconcile
+from xlpivot.slicers import carry_slicer_selection
 from xlpivot.source import read_source, rows_with_data
 
 
@@ -101,9 +104,12 @@ def refresh(
     pivot. Every other part of the file is copied byte for byte, so charts, images, shapes,
     formulas, conditional formatting, tables and slicers are kept exactly. Formulas outside the
     pivot keep their saved results until Excel recalculates them. A macro-enabled file
-    (``vbaProject.bin``) is refused with ``RefreshRefused`` and nothing is changed. A pivot with a
-    slicer is refreshed when the items the slicer uses did not change, and is otherwise reported
-    as not refreshed.
+    (``vbaProject.bin``) is refused with ``RefreshRefused`` and nothing is changed. A slicer keeps
+    its selection when items are added or removed: an item that stays keeps its selection, and a
+    new item is selected when every item was selected and left out otherwise, as Excel does. The
+    slicer cache and the hidden items of every connected pivot are rewritten to match. A pivot
+    that shares its cache with one that cannot be refreshed, or a timeline whose items changed,
+    is reported as not refreshed.
 
     Parameters
     ----------
@@ -168,6 +174,7 @@ def refresh(
         style_xml = z.read("xl/styles.xml") if "xl/styles.xml" in z.namelist() else None
         old_caches = {o.cache: z.read(o.cache) for o in old_map.values()}
         slicers = slicer_fields(z)
+        timelines = timeline_cache_ids(z)
     if not plans:
         if dest != src:
             shutil.copyfile(src, dest)  # no pivot tables: the output is a copy, unchanged
@@ -199,7 +206,7 @@ def refresh(
         if dest != src:
             shutil.copyfile(src, dest)
         return RefreshReport(src, dest, [item for *_, item in plans])
-    _write(src, dest, wb, done, plans, old_map, old_caches, slicers, style_xml)
+    _write(src, dest, wb, done, plans, old_map, old_caches, slicers, timelines, style_xml)
     return RefreshReport(src, dest, [item for *_, item in plans])
 
 
@@ -229,6 +236,7 @@ def _write(
     old_map: dict[tuple[str, str], Any],
     old_caches: dict[str, bytes],
     slicers: dict[str, set[str]],
+    timelines: set[str],
     style_xml: bytes | None,
 ) -> None:
     """Build the new parts in a temporary file, then copy the original with only those replaced."""
@@ -293,13 +301,13 @@ def _write(
                         "Refresh in Excel."
                     )
                 elif (
-                    slicer_id := extension_id(old_caches[old.cache])
-                ) in slicers and not _same_items(
-                    old_caches[old.cache], new_xml, slicers[slicer_id or ""]
+                    (slicer_id := extension_id(old_caches[old.cache])) in timelines
+                    and slicer_id in slicers
+                    and not _same_items(old_caches[old.cache], new_xml, slicers[slicer_id or ""])
                 ):
                     blocked[old.cache] = (
-                        "A slicer uses a field of this pivot whose items changed, so the "
-                        "slicer would no longer match. Refresh in Excel."
+                        "A timeline uses a field of this pivot whose items changed, so the "
+                        "timeline would no longer match. Refresh in Excel."
                     )
             for sheet, _, _, item in done:
                 old = old_map[(sheet, item.name)]
@@ -330,6 +338,30 @@ def _write(
                 for area in (plan["old_box"], plan["new_box"]):
                     cells.setdefault(old.sheet_part, {}).update(cell_xml(wb[sheet], area, styles))
         with zipfile.ZipFile(src) as zo:
+            slicer_parts = {
+                n: zo.read(n)
+                for n in zo.namelist()
+                if n.startswith("xl/slicerCaches/") and n.endswith(".xml")
+            }
+            if slicer_parts:
+                replaced.update(
+                    carry_slicer_selection(
+                        slicer_parts,
+                        {
+                            old_map[(s_, i_.name)].cache: old_caches[old_map[(s_, i_.name)].cache]
+                            for s_, _, _, i_ in live
+                        },
+                        {
+                            old_map[(s_, i_.name)].cache: replaced[old_map[(s_, i_.name)].cache]
+                            for s_, _, _, i_ in live
+                        },
+                        {
+                            old_map[(s_, i_.name)].table: replaced[old_map[(s_, i_.name)].table]
+                            for s_, _, _, i_ in live
+                        },
+                        {i_.name: old_map[(s_, i_.name)].table for s_, _, _, i_ in live},
+                    )
+                )
             for part, box_list in boxes.items():
                 replaced[part] = patch_sheet(zo.read(part), box_list, cells[part])
             refreshed = [(sheet, item.after, wb[sheet]) for sheet, _, _, item in live]
@@ -408,6 +440,7 @@ def _plan(z: _Archive, part: str, root: ET.Element, styles: dict[int, str]) -> d
     style = root.find(_M + "pivotTableStyleInfo")
     return {
         "table_xml": z.read(part),
+        "cache_root": cache,
         "spec": spec,
         "formats": formats,
         "style": style.get("name") if style is not None else None,
@@ -432,6 +465,45 @@ def _block_end(sheet: Any, c0: int, c1: int, header: int, old_end: int) -> int:
     if end < old_end and any(end + 2 <= r <= old_end for r in rows):
         return old_end
     return end
+
+
+def _keep_new_items_out(
+    hidden: Any, snapshot: Any, cache_root: ET.Element | None, slicer_names: set[str]
+) -> Any:
+    """Hide the items that are new in a field a slicer uses, when the selection is partial.
+
+    Excel leaves a new item out of a slicer that had only some items selected, and selects it
+    when every item was selected. A field with nothing hidden is a full selection.
+    """
+    if cache_root is None:
+        return hidden
+    out = dict(hidden)
+    for name in sorted(slicer_names):
+        if name not in out or name not in snapshot.headers:
+            continue
+        field = next((f for f in cache_root.iter(_M + "cacheField") if f.get("name") == name), None)
+        shared = field.find(_M + "sharedItems") if field is not None else None
+        if shared is None or not len(shared):
+            continue
+        old = [_typed_item(node) for node in shared]
+        seen = distinct(snapshot.columns[snapshot.index(name)])
+        new = [v for v in seen if not any(_same(v, o) for o in old)]
+        if new:
+            out[name] = (*out[name], *new)
+    return tuple(out.items())
+
+
+def _typed_item(node: ET.Element) -> Any:
+    tag, raw = node.tag.removeprefix(_M), node.get("v")
+    if raw is None:
+        return None
+    if tag == "n":
+        return float(raw)
+    if tag == "b":
+        return raw == "1"
+    if tag == "d":
+        return dt.datetime.fromisoformat(raw)
+    return raw
 
 
 def _box(spec: PivotSpec, laid: Any, row0: int, col0: int) -> tuple[int, int, int, int]:
@@ -518,6 +590,7 @@ def _rebuild(
     if spec.group is not None:
         apply_group(snapshot, spec.group[0], spec.group[1])
     selected, hidden, notes = reconcile(spec, snapshot)
+    hidden = _keep_new_items_out(hidden, snapshot, plan.get("cache_root"), slicer_names)
     item.notes.extend(notes)
     spec = dataclasses.replace(spec, selected=selected, hidden=hidden)
     laid = compute(spec, snapshot, r0)
