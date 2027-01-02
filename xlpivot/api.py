@@ -47,6 +47,8 @@ class PivotInfo:
     - ``grand_total``: the cells where both totals meet.
     - ``value_fields``: for each value field, by its caption (such as ``"Sum of Revenue"``),
       the ranges of its data cells. One range per column of the pivot that shows the field.
+    - ``row_fields``, ``column_fields``: how many fields are on each axis (a grouped date counts
+      once for each level). ``values_on_rows``: the value captions are rows, not columns.
     """
 
     name: str
@@ -59,6 +61,9 @@ class PivotInfo:
     grand_total_column: str | None = None
     grand_total: str | None = None
     value_fields: dict[str, tuple[str, ...]] = dc_field(default_factory=dict)
+    row_fields: int = 0
+    column_fields: int = 0
+    values_on_rows: bool = False
 
 
 def _range(cells: Iterable[tuple[int, int]]) -> str | None:
@@ -126,6 +131,9 @@ def _parts(spec: PivotSpec, laid: Layout, top: int, row0: int, col0: int) -> dic
         ),
         "grand_total": _range(at(i, j) for (i, j) in cells if i in grand_rows and j in grand_cols),
         "value_fields": fields,
+        "row_fields": len(spec.rows),
+        "column_fields": len(spec.columns),
+        "values_on_rows": spec.values_on_rows,
     }
 
 

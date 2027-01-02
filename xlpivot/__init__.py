@@ -1,6 +1,7 @@
 """xlpivot: native, interactive Excel pivot tables for workbooks built with openpyxl."""
 
 from xlpivot.api import PivotInfo, add, save
+from xlpivot.charts import add_chart
 from xlpivot.check import CheckReport, PivotReport, check
 from xlpivot.errors import (
     PivotError,
@@ -31,6 +32,7 @@ __all__ = [
     "UnsupportedPivotFeature",
     "__version__",
     "add",
+    "add_chart",
     "autofit",
     "build_report",
     "check",
