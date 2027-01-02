@@ -168,14 +168,39 @@ def test_dates_with_blanks_or_times_cannot_be_grouped():
             )  # fmt: skip
 
 
-def test_two_pivots_on_one_source_must_group_the_same_way():
+def test_pivots_on_one_source_with_different_grouping_get_their_own_caches(tmp_path):
+    import zipfile
+
+    wb = source(SPREAD)
+    before = len(wb.sheetnames)
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["A3"], name="A", rows=["Date"], values=V1,
+        group_dates={"Date": ["years"]},
+    )  # fmt: skip
+    xlpivot.add(wb["Data"], target=wb["Summary"]["J3"], name="B", rows=["Region"], values=V1)
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["S3"], name="C", rows=["Date"], values=V1,
+        group_dates={"Date": ["years", "months"]},
+    )  # fmt: skip
+    xlpivot.add(
+        wb["Data"], target=wb["Summary"]["AB3"], name="D", rows=["Date", "Region"], values=V1,
+        group_dates={"Date": ["years"]},
+    )  # fmt: skip
+    path = tmp_path / "caches.xlsx"
+    wb.save(path)
+    names = zipfile.ZipFile(path).namelist()
+    assert len([n for n in names if n.startswith("xl/pivotCache/pivotCacheDefinition")]) == 3
+    assert len(wb.sheetnames) == before  # no second data sheet
+    assert xlpivot.check(path).ok
+    assert xlpivot.refresh(path, tmp_path / "again.xlsx").ok
+
+
+def test_two_pivots_on_one_source_can_group_the_same_way():
     wb = source(SPREAD)
     xlpivot.add(
         wb["Data"], target=wb["Summary"]["A3"], name="A", rows=["Date"], values=V1,
         group_dates={"Date": ["years"]},
     )  # fmt: skip
-    with pytest.raises(PivotValidationError, match="group the dates the same way"):
-        xlpivot.add(wb["Data"], target=wb["Summary"]["J3"], name="B", rows=["Region"], values=V1)
     xlpivot.add(
         wb["Data"], target=wb["Summary"]["J3"], name="B", rows=["Date", "Region"], values=V1,
         group_dates={"Date": ["years"]},

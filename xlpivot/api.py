@@ -94,6 +94,11 @@ def _workbook_pivots(wb: Workbook) -> list[Any]:
     return [p for ws in wb.worksheets for p in ws._pivots]
 
 
+def _group_signature(group: Any) -> tuple[str, tuple[str, ...]] | None:
+    """What makes two date groupings the same cache: the field and the levels."""
+    return None if group is None else (group.field, tuple(group.levels))
+
+
 def _date_format(spec: Any, snapshot: Any, value: dt.datetime) -> str:
     """The number format of the date column that holds ``value`` on the pivot's axes."""
     for name in (*spec.rows, *spec.columns, *spec.filters):
@@ -366,15 +371,13 @@ def _add_pivot(
                 )
 
     snapshot.numfmt_ids = [_numfmt_id(wb, fmt) for fmt in snapshot.formats]
-    caches: dict[tuple[str, str], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
-    cache = caches.get(snapshot.key)
+    # Pivots on one source with the same date grouping share one pivot cache. A different grouping
+    # is a cache of its own over the same range, as Excel allows: the group is part of the cache.
+    caches: dict[tuple[Any, ...], CachePart] = wb.__dict__.setdefault("_xlpivot_caches", {})
+    cache_key = (*snapshot.key, _group_signature(snapshot.group))
+    cache = caches.get(cache_key)
     if cache is not None:
         old = cache.source
-        if old.group != snapshot.group:
-            raise PivotValidationError(
-                "Pivots on one source share one pivot cache, so they must group the dates the "
-                "same way. Give every pivot on this source the same group_dates, or none."
-            )
         if old.headers != snapshot.headers or old.columns != snapshot.columns:
             raise PivotValidationError(
                 "The source data changed between two xlpivot.add calls, so the pivots would "
@@ -383,7 +386,7 @@ def _add_pivot(
     else:
         used = [getattr(p, "cacheId", 0) or 0 for p in pivots]
         cache = CachePart(snapshot, max([0, *used]) + 1, refresh_on_open)
-        caches[snapshot.key] = cache
+        caches[cache_key] = cache
     if refresh_on_open:
         cache.refresh_on_open = True
     for field in (*spec.rows, *spec.columns, *spec.filters):

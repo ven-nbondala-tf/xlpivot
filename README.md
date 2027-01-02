@@ -76,7 +76,7 @@ Or from Python, with a file or a dict: `xlpivot.build_report("report.yml")`.
 - In a Python dict spec a source can also be `{frame: df}`, a pandas, Polars or Spark DataFrame, as `xlpivot.build_report({"output": ..., "sources": {"sales": {"frame": df}}, ...})`.
 - Paths are relative to the spec file. Without `output`, `-o` names the workbook.
 - The whole spec is checked before anything is written. Every error names its place and line, for example `sheets[0].pivots[1].values (line 14): the source 'sales' has no field 'Revenu'. Fields found: Region, Quarter, Revenue. Did you mean 'Revenue'?`. Overlapping pivots, an unknown source and unknown keys are refused the same way.
-- Pivots that share a source must group dates the same way. Give a pivot with `group_dates` its own source that points at the same file.
+- Pivots on one source may group dates differently. Each grouping gets its own pivot cache over the same data sheet, as Excel does, so the data is not copied.
 
 Two complete specs, with the data they read and the workbooks they produce, are in [examples/reports](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/reports).
 
