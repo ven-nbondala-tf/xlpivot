@@ -37,6 +37,11 @@ xlpivot.build_report(
 )
 ```
 
+## Ranges and widths
+
+- `xlpivot.add` and `xlpivot.build_report` return `PivotInfo` with the ranges of the filter cells, row labels, values, grand total row and column, and the data cells of each value field (`info.value_fields`), for charts and formulas.
+- `xlpivot.autofit(ws)` fits the columns of any openpyxl sheet to what the cells show (or `xlpivot.autofit(ws, "A1:D40")`). It only widens and returns the columns it widened.
+
 ## Docs
 
 - [README](https://github.com/ven-nbondala-tf/xlpivot/blob/main/README.md): install, quick start, every feature

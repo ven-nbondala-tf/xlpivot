@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.18)
+
+- `xlpivot.autofit(ws, cells=None)` is public: it fits the columns of any openpyxl sheet or range to what the cells show, with the rules of the pivot columns (number formats, bold and indent, at least 8, at most 60, widen only). It returns the columns it widened. The module `xlpivot.autofit` is now `xlpivot.widths`; it was internal.
+- Report titles (`title:` of a sheet in a spec) are bold at 14 pt, and the first row is 22 points high.
+- Pivots on one source can group a date field differently. Each grouping gets its own pivot cache over the same data sheet, so no second data sheet is needed. Before, the second pivot was refused.
+- `PivotInfo` (from `add` and `build_report`) has the ranges of the filter cells, the row labels, the values, the grand total row and column, and the data cells of each value field.
+- The random audit builds several pivots per source with mixed grouping and compares each with the same pivot built alone. The Windows check has a `caches` group for the same files.
+
 ## 0.17.3 - 2027-01-01
 
 Documentation only. The code does what 0.17.2 does, so that the PyPI page matches the README.

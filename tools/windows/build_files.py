@@ -8,6 +8,7 @@ Each file is named GROUP__name.xlsx. The groups are:
     grid     the 18 layout grids Excel refreshed (tests/golden/layouts)
     dates    grouped dates, values on rows and show values as cases, built as their tests build them
     random   random audit pivots, built with a seed that is printed
+    caches   several pivots on one data sheet with different date grouping (one cache each)
     legacy   files written by xlpivot 0.12.0 and 0.6.0, kept in tests/golden/legacy
     cli      files made by `xlpivot build` from a CSV, an Excel and a parquet source
     report   the example report specs in examples/reports, built with build_report
@@ -35,6 +36,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 warnings.simplefilter("ignore")
 
 import openpyxl  # noqa: E402
+from openpyxl.utils import get_column_letter  # noqa: E402
 
 import xlpivot  # noqa: E402
 
@@ -111,6 +113,64 @@ def build_random(out: pathlib.Path, count: int, seed: int) -> int:
         for f in made:
             shutil.copy(f, out / f"random__{f.stem}.xlsx")
     return len(made)
+
+
+def build_caches(out: pathlib.Path, count: int, seed: int) -> int:
+    """Pivots on one data sheet with different date grouping, Excel gives each grouping a cache."""
+    rnd = random.Random(seed)
+    made = 0
+    layouts = [
+        ("same-sheet", [["years"], ["years", "months"], None], True),
+        ("own-sheets", [["years", "quarters"], ["quarters"], ["months"]], False),
+    ]
+    for name, groupings, same_sheet in layouts:
+        wb = openpyxl.Workbook()
+        data = wb.active
+        assert data is not None
+        data.title = "Data"
+        data.append(["Region", "Channel", "Day", "Units", "Revenue"])
+        for _ in range(120):
+            data.append(
+                [
+                    rnd.choice(["North", "South", "East"]),
+                    rnd.choice(["Web", "Shop"]),
+                    dt.datetime(2024, 1, 1) + dt.timedelta(days=rnd.randint(0, 800)),
+                    rnd.randint(1, 50),
+                    round(rnd.uniform(5, 500), 2),
+                ]
+            )
+        for r in range(2, 122):
+            data.cell(r, 3).number_format = "yyyy-mm-dd"
+        first = wb.create_sheet("Summary")
+        for i, levels in enumerate(groupings):
+            sheet = first if same_sheet else wb.create_sheet(f"Summary{i}")
+            where = f"{get_column_letter(i * 10 + 1)}3" if same_sheet else "A3"
+            options = (
+                {"rows": ["Day"], "group_dates": {"Day": levels}}
+                if levels
+                else {"rows": ["Region"]}
+            )
+            xlpivot.add(
+                data,
+                target=sheet[where],
+                name=f"Group{i}",
+                columns=["Channel"],
+                values=[("Units", "sum"), ("Revenue", "sum", "currency")],
+                **options,  # type: ignore[arg-type]
+            )
+        xlpivot.save(wb, out / f"caches__{name}.xlsx")
+        made += 1
+    import audit_support as a
+
+    with tempfile.TemporaryDirectory() as tmp:
+        a.fuzz_several(count * 3, seed, pathlib.Path(tmp))
+        files = sorted(
+            f for f in pathlib.Path(tmp).glob("m*.xlsx") if not f.stem.endswith(("-r", "-o"))
+        )[:count]
+        for f in files:
+            shutil.copy(f, out / f"caches__{f.stem}.xlsx")
+            made += 1
+    return made
 
 
 _DUE = [dt.datetime(2024, 3, 1), dt.datetime(2024, 6, 15), dt.datetime(2024, 9, 30)]
@@ -532,6 +592,7 @@ def main() -> None:
         "grid": build_grids(out),
         "cases": build_cases(out),
         "random": build_random(out, args.random, seed),
+        "caches": build_caches(out, 12, seed),
         "legacy": build_legacy(out),
         "max": build_max(out),
         "cli": build_cli(out),

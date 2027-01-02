@@ -60,6 +60,10 @@ xlpivot.build_report(
 )
 ```
 
+## Where the parts of a pivot are
+
+`xlpivot.add` and `xlpivot.build_report` return `PivotInfo` with `location`, `filter_range`, `row_labels`, `values`, `grand_total_row`, `grand_total_column`, `grand_total` and `value_fields` (the data cells of each value field, as ranges on `info.sheet`). Use them for a chart or a formula instead of counting rows.
+
 ## Widths for other tables on the sheet
 
 `xlpivot.autofit(ws)` fits the columns of any openpyxl sheet (or `xlpivot.autofit(ws, "A1:D40")` for one range) to what the cells show, with the same rules as the pivot columns. It only widens and returns the columns it widened. Use it for a helper table written next to a pivot, or a chart's data.

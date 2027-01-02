@@ -356,6 +356,8 @@ Use `"ascending"` or `"descending"` (`"asc"` and `"desc"` also work). Descending
         group_dates={"Date": ["years", "months"]},   # 2023 > Feb, May ... 2024 > Jan, Feb ...
     )
 
+Pivots on one source may group a date field differently, or one of them not at all. Each grouping gets its own pivot cache over the same data sheet, as Excel does, so the data is not copied.
+
 The levels are `"years"`, `"quarters"` and `"months"`, in any case and any order. Each level becomes its own field, with the largest first (`Years (Date)`, `Quarters (Date)`, `Months (Date)`). Months of different years under one year stay apart, but with months alone, January 2023 and January 2024 add up in `Jan`, as in Excel. Grouping works in the compact layout, with the date as a row or column field, for one date field in a source. The date column must hold whole days with no blanks. Every pivot on one source must use the same `group_dates`, because they share one cache. `check` and `refresh` read the grouping back from a file.
 
 ## Show values as
@@ -403,6 +405,24 @@ With `--json`, `check` prints `{"ok": ..., "files": [...]}` with each pivot's na
 A CI step that fails when a report is out of date, or has not taken in new rows:
 
     xlpivot check --strict reports/*.xlsx
+
+## Where the parts of a pivot are
+
+`add` and `build_report` return a `PivotInfo` for each pivot with the ranges of its parts, so a formula, a chart or a dashboard can point at the pivot without counting rows. Every range is text such as `"B9:E14"` on `info.sheet`, or None when the pivot has no such part:
+
+    info = xlpivot.add(wb["Data"], target=wb["Summary"]["A6"], name="ByQuarter",
+                       rows=["Quarter"], columns=["Region"], filters=["Channel"],
+                       values={"Units": "sum", "Revenue": "sum"})
+    info.location            # 'A6:G12'
+    info.filter_range        # 'A4:B4', the filter cells above the pivot
+    info.row_labels          # 'A9:A11', the row label cells, without the grand total row
+    info.values              # 'B9:E11', without the grand total row and column
+    info.grand_total_row     # 'B12:E12', without the corner
+    info.grand_total_column  # 'F9:G11', without the corner
+    info.grand_total         # 'F12:G12', the corner where both totals meet
+    info.value_fields        # {'Sum of Units': ('B9:B11', 'D9:D11'), 'Sum of Revenue': ('C9:C11', 'E9:E11')}
+
+`values` and the ranges in `value_fields` hold the numbers of the body only. With two or more row fields in a compact layout, a parent item shows the total of its children in the same column, so sum only one level of rows. `value_fields` gives one range for each column that shows the field, and one for each run of rows when the layout puts captions between the rows.
 
 ## Read the totals with pandas
 
