@@ -728,6 +728,7 @@ def build(
                 height=(rows_high * row_px - 8) / _PX_PER_CM,
                 **chart_options,
             )
+            _fill_cells(dash, col, top_row, span, rows_high)
         except PivotError as why:
             problems.fail((*path, "charts", i), str(why))
     if section["charts"]:
@@ -763,6 +764,18 @@ def build(
         pivots_ws.sheet_state = "hidden"
     wb.active = 0
     return infos
+
+
+def _fill_cells(ws: Any, col: int, top: int, span: int, rows: int) -> None:
+    """Anchor the chart just added to its grid cells, so it fills them on any platform."""
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
+
+    chart = ws._charts[-1]
+    chart.anchor = TwoCellAnchor(
+        editAs="oneCell",
+        _from=AnchorMarker(col=col - 1, row=top - 1, colOff=0, rowOff=0),
+        to=AnchorMarker(col=col - 2 + span, row=top - 2 + rows, colOff=430000, rowOff=114300),
+    )
 
 
 def _unused_group(groups: dict[str, dict[str, Any]], source: str) -> dict[str, Any]:

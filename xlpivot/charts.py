@@ -363,6 +363,7 @@ def add_chart(
             s.marker = Marker(symbol="circle" if markers else "none", size=6)
             if tint and markers:
                 s.marker.graphicalProperties = GraphicalProperties(solidFill=tint)
+                s.marker.graphicalProperties.line.solidFill = tint
     if kind == "pie" and palette:
         from openpyxl.chart.series import DataPoint
 
@@ -401,8 +402,10 @@ def add_chart(
         chart.y_axis.scaling.min, chart.y_axis.scaling.max = y_min, y_max
         if x_title:
             chart.x_axis.title = x_title
+            chart.x_axis.title.overlay = False
         if y_title:
             chart.y_axis.title = y_title
+            chart.y_axis.title.overlay = False
         if x_label_rotation is not None:
             chart.x_axis.txPr = _text(font_size, rotation=x_label_rotation)
         elif font_size:
@@ -412,6 +415,8 @@ def add_chart(
     if data_labels:
         chart.dataLabels = _labels(kind, label_content, label_format, label_position, font_size)
     chart.title = title
+    if chart.title is not None:
+        chart.title.overlay = False
     chart.width, chart.height = width, height
     show_legend = legend if legend is not None else (len(series) > 1 or kind == "pie")
     if not show_legend:
