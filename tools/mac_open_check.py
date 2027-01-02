@@ -21,9 +21,19 @@ from pathlib import Path
 WAIT = 40  # seconds to wait for one file
 
 
-def excel(script: str) -> str:
+def excel(script: str, *args: str) -> str:
+    """Run one line of AppleScript in Excel. Names reach it as arguments, never as script text."""
     done = subprocess.run(
-        ["osascript", "-e", f'tell application "Microsoft Excel" to {script}'],
+        [
+            "osascript",
+            "-e",
+            "on run argv",
+            "-e",
+            f'tell application "Microsoft Excel" to {script}',
+            "-e",
+            "end run",
+            *args,
+        ],
         capture_output=True,
         text=True,
         timeout=30,
@@ -38,8 +48,8 @@ def open_one(path: Path) -> str:
     while time.time() < deadline:
         names = excel("return name of every workbook")
         if path.name in names:
-            title = excel(f'return name of workbook "{path.name}"')
-            excel(f'close workbook "{path.name}" saving no')
+            title = excel("return name of workbook (item 1 of argv)", path.name)
+            excel("close workbook (item 1 of argv) saving no", path.name)
             return "OPENED" if "Repaired" not in title else "REPAIRED"
         time.sleep(1)
     return "BLOCKED"

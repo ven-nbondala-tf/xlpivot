@@ -274,6 +274,11 @@ def _chart_problems(wb: Any) -> list[str]:
                 problems.append(f"{co.Name} on {ws.Name} is not tied to a pivot table")
                 continue
             wanted = pt.DataFields.Count
+            has_columns = pt.ColumnFields.Count > 0
+            if has_columns and pt.DataBodyRange is not None:
+                # one series for each column item of each value field
+                grand = wanted if pt.ColumnGrand else 0
+                wanted = max(pt.DataBodyRange.Columns.Count - grand, 1)
             got = chart.SeriesCollection().Count
             if got != wanted:
                 problems.append(
@@ -284,7 +289,7 @@ def _chart_problems(wb: Any) -> list[str]:
             if body is None:
                 continue
             rows = body.Rows.Count
-            for k in range(1, wanted + 1):
+            for k in range(1, 1 if has_columns else wanted + 1):
                 df = pt.DataFields(k)
                 if df.Function != XL_SUM or not pt.ColumnGrand:
                     continue

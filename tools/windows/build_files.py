@@ -643,7 +643,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--random", type=int, default=200)
     ap.add_argument(
-        "--only", default=None, help="build only this group (dashboard), for a quick rerun"
+        "--only",
+        default=None,
+        help="build only this group (dashboard or chartslicer), for a quick rerun",
     )
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -652,6 +654,8 @@ def main() -> None:
     counts = {}
     if args.only == "dashboard":
         counts = {"dashboard": build_dashboards(out, 8, seed)}
+    elif args.only == "chartslicer":
+        counts = {"chartslicer": build_chart_slicers(out, 8, seed)}
     else:
         counts = {
             "pack": build_pack(out),
