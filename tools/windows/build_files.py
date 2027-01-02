@@ -623,24 +623,31 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--random", type=int, default=200)
+    ap.add_argument(
+        "--only", default=None, help="build only this group (dashboard), for a quick rerun"
+    )
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     seed = args.seed if args.seed is not None else random.SystemRandom().randint(1, 10**6)
-    counts = {
-        "pack": build_pack(out),
-        "layout": build_layouts(out),
-        "grid": build_grids(out),
-        "cases": build_cases(out),
-        "random": build_random(out, args.random, seed),
-        "caches": build_caches(out, 12, seed),
-        "refreshed": build_refreshed(out, 20, seed),
-        "legacy": build_legacy(out),
-        "max": build_max(out),
-        "cli": build_cli(out),
-        "report": build_reports(out),
-        "dashboard": build_dashboards(out, 8, seed),
-    }
+    counts = {}
+    if args.only == "dashboard":
+        counts = {"dashboard": build_dashboards(out, 8, seed)}
+    else:
+        counts = {
+            "pack": build_pack(out),
+            "layout": build_layouts(out),
+            "grid": build_grids(out),
+            "cases": build_cases(out),
+            "random": build_random(out, args.random, seed),
+            "caches": build_caches(out, 12, seed),
+            "refreshed": build_refreshed(out, 20, seed),
+            "legacy": build_legacy(out),
+            "max": build_max(out),
+            "cli": build_cli(out),
+            "report": build_reports(out),
+            "dashboard": build_dashboards(out, 8, seed),
+        }
     build_broken_control(out)
     build_stale_control(out)
     build_stale_on_open_control(out)

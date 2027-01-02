@@ -29,7 +29,7 @@ def test_example_runs(script, output, pivots, tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize(
     ("spec", "pivots", "slicers"),
-    [("finance-dashboard.yml", 5, 3), ("cost-dashboard.yml", 5, 2)],
+    [("finance-dashboard.yml", 5, 2), ("cost-dashboard.yml", 5, 2)],
 )
 def test_dashboard_example_builds_and_every_pivot_is_current(spec, pivots, slicers, tmp_path):
     import shutil

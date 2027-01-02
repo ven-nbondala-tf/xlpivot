@@ -412,6 +412,18 @@ def field_problems(
         check(
             slicer.get("field"), slicer.get("source"), (*path, "slicers", i, "field"), tuple(levels)
         )
+    sliced = {(sl.get("source"), sl.get("field")) for sl in section["slicers"]}
+    for i, chart in enumerate(section["charts"]):
+        for key in ("filter_values", "hide_items"):
+            chosen = chart.get(key)
+            for name in chosen if isinstance(chosen, Mapping) else ():
+                if (chart.get("source"), name) in sliced:
+                    problems.add(
+                        (*path, "charts", i, key),
+                        f"{name!r} is also a slicer. A slicer filters every chart of the source, "
+                        f"so a choice in one chart would disagree with it. Remove {name!r} from "
+                        "slicers, or leave this choice out and use the slicer.",
+                    )
 
 
 # ---------------------------------------------------------------- building

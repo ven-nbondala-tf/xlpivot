@@ -185,7 +185,7 @@ Keys of `dashboard`:
 - `columns` (1 to 3, default 2) and `chart_rows` (default 16): the grid of charts.
 - `theme`, at the top of the spec: `ocean`, `slate`, `forest` or `mono`, or `{colors: {primary: "1F4E79", accent: "..."}}`. A colour whose text would be below 4.5:1 contrast is refused with the measured ratio.
 
-All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
+All pivots of one source share one pivot cache, which is what lets a slicer reach all of them. When a chart groups a date, every other pivot of that source carries the same grouping unused, and two charts of one source cannot group dates differently. A chart cannot use `filter_values` or `hide_items` on a field that is also a slicer, because the slicer filters every chart of the source and the two would disagree. The whole section is checked before anything is written, and each error names its line, for example `dashboard.kpis[0].value (line 7)`.
 
 Two complete dashboards, a finance report of actual against budget and a Databricks cost report, are in [examples/dashboards](https://github.com/ven-nbondala-tf/xlpivot/tree/main/examples/dashboards).
 

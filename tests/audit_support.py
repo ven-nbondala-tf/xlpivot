@@ -1012,8 +1012,17 @@ def _dash_spec(rng: random.Random, csv_name: str, rows: list[dict[str, Any]]) ->
                 chart["gridlines"] = False
             if kind != "line" and count == 2 and rng.random() < 0.5:
                 chart["grouping"] = rng.choice(["stacked", "percent"])
+        if chart["rows"] != "Date" and rng.random() < 0.3:
+            names = sorted({r[chart["rows"]] for r in rows})
+            if len(names) > 2:
+                chart["hide_items"] = {chart["rows"]: [rng.choice(names)]}
         charts.append(chart)
-    fields = [*cats, *(["Months (Date)"] if group and "months" in group["Date"] else [])]
+    chosen = {name for c in charts for name in c.get("hide_items", {})}
+    fields = [
+        f
+        for f in [*cats, *(["Months (Date)"] if group and "months" in group["Date"] else [])]
+        if f not in chosen
+    ]
     slicers = rng.sample(fields, rng.randint(0, min(2, len(fields))))
     return {
         "output": "d.xlsx",

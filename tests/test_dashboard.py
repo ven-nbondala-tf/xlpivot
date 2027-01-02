@@ -290,3 +290,12 @@ def test_chart_pivot_source_names_the_sheet_without_quotes(sales):
     with zipfile.ZipFile(info.out) as z:
         xml = z.read("xl/charts/chart1.xml").decode()
     assert re.search(r"<pivotSource><name>\[[^\]]+\]Pivot data!Chart\d", xml)
+
+
+def test_a_choice_in_a_chart_on_a_slicer_field_is_refused(sales):
+    data = spec()
+    data["dashboard"]["charts"][0]["hide_items"] = {"Region": ["East"]}
+    with pytest.raises(
+        xlpivot.ReportSpecError, match=r"charts\[0\]\.hide_items.*'Region' is also a slicer"
+    ):
+        build(sales.parent, data)
