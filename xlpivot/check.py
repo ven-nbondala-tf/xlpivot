@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import html
 import io
 import math
 import os
@@ -64,6 +65,7 @@ class CheckReport:
     path: str
     pivots: list[PivotReport]
     formulas: list[str] = field(default_factory=list)  # GETPIVOTDATA cells that disagree
+    problems: list[str] = field(default_factory=list)  # slicer fields without items: no Excel
 
     @property
     def warnings(self) -> list[str]:
@@ -73,7 +75,11 @@ class CheckReport:
     @property
     def ok(self) -> bool:
         """True when every pivot was checked and its stored values are current."""
-        return all(p.status == "current" for p in self.pivots) and not self.formulas
+        return (
+            all(p.status == "current" for p in self.pivots)
+            and not self.formulas
+            and not self.problems
+        )
 
     def __str__(self) -> str:
         if not self.pivots:
@@ -86,6 +92,7 @@ class CheckReport:
                 lines.append(f"    and {len(p.differences) - 10} more differences")
             lines += [f"    note: {n}" for n in p.notes]
         lines += [f"- {problem}" for problem in self.formulas]
+        lines += [f"- {problem}" for problem in self.problems]
         return "\n".join(lines)
 
 
@@ -177,13 +184,71 @@ def check(path: str | os.PathLike[str]) -> CheckReport:
                 loaded["wb"] = _load(io.BytesIO(raw))
             return loaded["wb"]
 
+        problems = _slicer_problems(z, [part for _, part in found])
         sources: dict[str, Any] = {}
         for sheet, part in found:
             reports.append(_check_one(z, sheet, part, (stored, formula_sheets), values, sources))
     command = f"xlpivot refresh {shlex.quote(path)}"
     for item in reports:
         item.notes = [n.replace("xlpivot refresh FILE", command) for n in item.notes]
-    return CheckReport(path, reports, _check_formulas(reports, formula_sheets, stored, values))
+    return CheckReport(
+        path, reports, _check_formulas(reports, formula_sheets, stored, values), problems
+    )
+
+
+def _slicer_problems(z: _Archive, table_parts: list[str]) -> list[str]:
+    """Slicer fields that a connected pivot table has no item list for.
+
+    A slicer points into the items of its field in every pivot it is connected to. Without the
+    list Excel says the file has a problem and cannot open it.
+    """
+    from xlpivot.patch import extension_id  # patch imports this module
+
+    names = z.namelist()
+    slicers = [n for n in names if n.startswith("xl/slicerCaches/") and n.endswith(".xml")]
+    if not slicers:
+        return []
+    caches: dict[str, tuple[str, list[str]]] = {}
+    for part in (
+        n for n in names if re.fullmatch(r"xl/pivotCache/pivotCacheDefinition\d+\.xml", n)
+    ):
+        raw_cache = z.read(part)
+        ident = extension_id(raw_cache)
+        if ident:
+            fields = re.findall(rb'<cacheField\b[^>]*?name="([^"]*)"', raw_cache)
+            caches[ident] = (part, [html.unescape(f.decode()) for f in fields])
+    tables: dict[str, str] = {}
+    for part in table_parts:
+        head = z.read(part)[:2000].decode("utf-8", "replace")
+        named = re.search(r'<pivotTableDefinition\b[^>]*?\bname="([^"]*)"', head)
+        if named:
+            tables[html.unescape(named.group(1))] = part
+    out: list[str] = []
+    for name in slicers:
+        text = z.read(name).decode("utf-8", "replace")
+        src = re.search(r'sourceName="([^"]*)"', text)
+        cid = re.search(r'pivotCacheId="(\d+)"', text)
+        if not src or not cid or cid.group(1) not in caches:
+            continue
+        field_name = html.unescape(src.group(1))
+        labels = caches[cid.group(1)][1]
+        if field_name not in labels:
+            continue  # a grouped date such as Months (Date) has its own level field
+        index = labels.index(field_name)
+        for pivot in re.findall(r'<pivotTable\b[^>]*?\bname="([^"]*)"', text):
+            table = tables.get(html.unescape(pivot))
+            if table is None:
+                continue
+            table_xml = z.read(table).decode("utf-8", "replace")
+            blocks = re.findall(
+                r"<pivotField\b[^>]*?/>|<pivotField\b.*?</pivotField>", table_xml, re.DOTALL
+            )
+            if index < len(blocks) and "<items" not in blocks[index]:
+                out.append(
+                    f"slicer field {field_name} has no items on pivot {html.unescape(pivot)}; "
+                    "Excel can't open this file. Run xlpivot refresh on it, or rebuild it."
+                )
+    return out
 
 
 def _check_formulas(
