@@ -274,7 +274,13 @@ def _chart_problems(wb: Any) -> list[str]:
                 problems.append(f"{co.Name} on {ws.Name} is not tied to a pivot table")
                 continue
             wanted = pt.DataFields.Count
-            has_columns = pt.ColumnFields.Count > 0
+            try:  # several value fields add a "Values" field to the columns
+                values_name = pt.DataPivotField.Name
+            except pythoncom.com_error:
+                values_name = None
+            has_columns = any(
+                pt.ColumnFields(i).Name != values_name for i in range(1, pt.ColumnFields.Count + 1)
+            )
             if has_columns and pt.DataBodyRange is not None:
                 # one series for each column item of each value field
                 grand = wanted if pt.ColumnGrand else 0
