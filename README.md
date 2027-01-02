@@ -181,7 +181,7 @@ Keys of `dashboard`:
 - `title`, `subtitle`: the banner and the line below it. The date the workbook was built is shown on the right.
 - `kpis`: a list of `{label, value}`. `value` is `Field:function` or `Field:function:format`, such as `Revenue:sum:currency`. Add `source:` when the spec has more than one source.
 - `charts`: a list of `{title, type, rows, values, ...}`. `type` is `column`, `bar` (or `clustered bar`), `line` or `pie`. Each chart has exactly one row field. Besides `source`, `rows`, `columns`, `filters` and `values`, a chart accepts `group_dates`, `sort`, `sort_by_value`, `filter_values`, `hide_items`, `show_values_as` and `subtotals`, and every chart option listed under "Pivot charts" below.
-- `slicers`: the fields to offer as slicers. Each slicer filters every pivot, chart and KPI tile built on the same source. A date grouped in a chart is offered as `Months (Date)`, `Quarters (Date)` or `Years (Date)`.
+- `slicers`: the fields to offer as slicers. Each slicer filters every pivot, chart and KPI tile built on the same source. A date grouped in a chart is offered as `Months (Date)`, `Quarters (Date)` or `Years (Date)`. Excel adds two items to a grouped date, one for dates before the range and one for dates after it, and Excel for Mac always lists them in the slicer (greyed, because they hold no data). For a cleaner slicer, add a text column such as `Quarter` to the source and slice on that, as the finance example does.
 - `columns` (1 to 3, default 2) and `chart_rows` (default 16): the grid of charts.
 - `theme`, at the top of the spec: `ocean`, `slate`, `forest` or `mono`, or `{colors: {primary: "1F4E79", accent: "..."}}`. A colour whose text would be below 4.5:1 contrast is refused with the measured ratio.
 

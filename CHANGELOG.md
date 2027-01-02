@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.3 - 2027-01-02
+
+Fixed
+
+- The value axis of a clustered column or bar chart with data labels leaves room past the longest bars, with round axis limits, so a label no longer runs into the category names or the chart's edge.
+- The finance example dashboard slices on a `Quarter` column instead of the grouped months, because Excel for Mac always lists the items it adds around a grouped date. README and LIMITS say so.
+- `llms.txt` and the skill say not to load and save a dashboard with openpyxl.
+
 ## 0.18.2 - 2027-01-02
 
 Fixed

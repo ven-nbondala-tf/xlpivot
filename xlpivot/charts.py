@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 from typing import Any
@@ -423,6 +424,16 @@ def add_chart(
         )
         if negative and kind in ("column", "bar", "line"):
             chart.x_axis.tickLblPos = "low"  # category names stay at the edge, off the bars
+        if (
+            data_labels
+            and kind in ("column", "bar")
+            and grouping == "clustered"
+            and label_position in (None, "outside_end")
+            and y_max is None
+        ):
+            y_min, y_max, unit = _room_for_labels(_plotted(info, source, items), y_min)
+            if unit:
+                chart.y_axis.majorUnit = unit
         chart.y_axis.scaling.min, chart.y_axis.scaling.max = y_min, y_max
         if x_title:
             chart.x_axis.title = x_title
@@ -456,6 +467,40 @@ def add_chart(
     ]
     ws.add_chart(chart, anchor)
     return chart
+
+
+def _plotted(info: Any, source: Any, items: int) -> list[float]:
+    """The numbers the chart draws, read from the pivot cells."""
+    return [
+        float(v)
+        for refs in info.value_fields.values()
+        for ref in refs
+        for c0, r0 in [range_boundaries(ref)[:2]]
+        for v in (source.cell(r0 + i, c0).value for i in range(items))
+        if isinstance(v, (int, float)) and not isinstance(v, bool)
+    ]
+
+
+def _room_for_labels(
+    numbers: list[float], y_min: float | None
+) -> tuple[float | None, float | None, float | None]:
+    """Axis limits that leave room for the value labels outside the longest bars.
+
+    The labels sit past the end of a bar. With the axis cut at the bar, a label on the negative
+    side runs into the category names and one on the positive side into the chart's edge.
+    Returns the minimum, the maximum and the major unit, or None for a limit to leave to Excel.
+    """
+    if not numbers:
+        return y_min, None, None
+    low, high = min(numbers), max(numbers)
+    biggest = max(abs(low), abs(high))
+    if biggest == 0:
+        return y_min, None, None
+    step = 10 ** math.floor(math.log10(biggest)) * 2
+    unit = step if biggest / step >= 2 else step / 2
+    top = math.ceil(high * 1.3 / unit) * unit if high > 0 else 0.0
+    bottom = math.floor(low * 1.3 / unit) * unit if low < 0 else y_min
+    return bottom, top, unit
 
 
 def name_workbook(path: str, file_name: str) -> None:

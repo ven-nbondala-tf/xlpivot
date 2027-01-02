@@ -14,7 +14,7 @@ dashboard:
     - {label: Actual (all accounts), value: "Actual:sum:currency"}
     - {label: Budget (all accounts), value: "Budget:sum:currency"}
     - {label: Variance (all accounts), value: "Variance:sum:currency"}
-  slicers: [Entity, Months (PostingMonth)]
+  slicers: [Entity, Quarter]
   charts:
     - title: Actual and budget by entity
       type: column

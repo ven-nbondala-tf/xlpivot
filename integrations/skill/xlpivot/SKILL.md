@@ -82,7 +82,7 @@ For a dashboard add a `dashboard:` section to the spec: `title`, `kpis` (`{label
 xlpivot check report.xlsx
 ```
 
-Exit code 0 means every pivot's stored numbers match its source. 1 means a pivot is stale (run `xlpivot refresh report.xlsx`). 2 means an error. `xlpivot build` already runs this check and uses the same exit codes. Report the check result to the user.
+Exit code 0 means every pivot's stored numbers match its source. 1 means a pivot is stale (run `xlpivot refresh report.xlsx`). 2 means an error. `xlpivot build` already runs this check and uses the same exit codes. Report the check result to the user. Never load and save a dashboard with openpyxl, which drops its slicers and charts: rebuild it with `xlpivot build` or use `xlpivot refresh`.
 
 ## MCP server
 

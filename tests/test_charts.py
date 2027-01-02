@@ -233,3 +233,19 @@ def test_negative_bars_keep_their_fill_and_the_names_stay_at_the_edge(tmp_path):
     xml = chart_xml(path)
     assert '<invertIfNegative val="0"/>' in xml
     assert '<tickLblPos val="low"/>' in xml
+
+
+def test_the_axis_leaves_room_for_labels_past_the_longest_bars(tmp_path):
+    from xlpivot.charts import _room_for_labels
+
+    assert _room_for_labels([-646451.3, -290606.4, 333122.1], None) == (-1000000, 600000, 200000)
+    assert _room_for_labels([10.0, 42.0], 0) == (0, 60, 20)
+    assert _room_for_labels([], 0) == (0, None, None)
+    assert _room_for_labels([0.0, 0.0], 0) == (0, None, None)
+
+    wb, ws, one, _, _ = built(tmp_path)
+    xlpivot.add_chart(ws, one, kind="column", anchor="H3", data_labels=True)
+    path = tmp_path / "c.xlsx"
+    xlpivot.save(wb, path)
+    xml = chart_xml(path)
+    assert "<max val=" in xml and "<majorUnit val=" in xml
