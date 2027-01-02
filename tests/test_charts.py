@@ -4,9 +4,9 @@ import re
 import zipfile
 
 import pytest
+from helpers import workbook
 
 import xlpivot
-from tests.helpers import workbook
 
 
 def built(tmp_path):

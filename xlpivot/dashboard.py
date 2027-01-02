@@ -823,9 +823,7 @@ def _same_cache(ws: Any, a: PivotInfo, b: PivotInfo) -> bool:
 
 def write_cached_values(path: str, sheet_cells: dict[str, dict[str, Any]]) -> None:
     """Store the last result next to each KPI formula, as Excel does when it saves."""
-    import os
-
-    from xlpivot.slicers import _attr, _rels
+    from xlpivot.slicers import _attr, _rels, replace_package
 
     with zipfile.ZipFile(path) as z:
         order = z.namelist()
@@ -846,11 +844,7 @@ def write_cached_values(path: str, sheet_cells: dict[str, dict[str, Any]]) -> No
             pattern = re.compile(rf'(<c r="{ref}"[^>]*>)(<f>.*?</f>)(<v></v>|<v\s*/>)', re.DOTALL)
             xml = pattern.sub(rf"\g<1>\g<2><v>{text}</v>", xml, count=1)
         parts[part] = xml.encode()
-    tmp = path + ".values"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
-        for n in order:
-            out.writestr(n, parts[n])
-    os.replace(tmp, path)
+    replace_package(path, order, parts)
 
 
 # One formula is at most 8192 characters in Excel. The sheet name is either quoted or has no
@@ -860,7 +854,7 @@ GETPIVOT = re.compile(
     r'GETPIVOTDATA\("((?:[^"]|"")*)",\s*(?:\'((?:[^\']|\'\')+)\'|([^\s\'!]+))'
     r"!\$?([A-Z]+)\$?(\d+)\)"
 )
-_CELL = re.compile(rb'(<c r="[A-Z]+\d+"[^>]*>)<f>([^<]{1,%d})</f><v>[^<]*</v>' % MAX_FORMULA)
+_CELL = re.compile(rb'(<c r="[A-Z]+\d+"[^<>]*>)<f>([^<]{1,%d})</f><v>[^<]*</v>' % MAX_FORMULA)
 
 
 def tile_target(formula: str) -> tuple[str, str, str] | None:

@@ -572,7 +572,7 @@ A CI step that fails when a committed report no longer matches its data:
 
 ## Public API
 
-The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, `autofit`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.widths` and `xlpivot.xml`, is internal and can change in any release.
+The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from_spark`, `build_report`, `refresh`, `check`, `save`, `autofit`, `add_chart`, `add_slicer`, the result and error classes, and `__version__`. Everything else, including modules such as `xlpivot.compute`, `xlpivot.widths` and `xlpivot.xml`, is internal and can change in any release.
 
 ## What is supported
 
@@ -581,7 +581,8 @@ The public API is the names in `xlpivot.__all__`: `add`, `from_dataframe`, `from
 - Number formats on value fields, header captions, per-field subtotals and `Decimal` values.
 - sum, count, average, min and max. A group with no numbers shows an empty cell, as in Excel.
 - Grand totals, which you can turn off.
-- Several pivots in one workbook, including several on one source. They share one cache.
+- Several pivots in one workbook, including several on one source. They share one cache, except that pivots grouping dates differently each get their own.
+- Pivot charts (column, bar, line, pie), slicers, and dashboards with KPI tiles built from a spec.
 - Text, numbers, `Decimal` values, true/false values, dates and blanks in the source. A date column works as a row, column or filter field, and can be grouped by years, quarters and months.
 
 A request that is wrong raises `PivotValidationError`, a file that is not a workbook raises `PivotFileError`, and everything else xlpivot does not write raises `UnsupportedPivotFeature` with the name of the feature. All three are `PivotError`. See [docs/LIMITS.md](https://github.com/ven-nbondala-tf/xlpivot/blob/main/docs/LIMITS.md) for the full list.

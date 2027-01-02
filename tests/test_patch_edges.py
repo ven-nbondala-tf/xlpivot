@@ -5,9 +5,9 @@ import re
 import zipfile
 
 import pytest
+from helpers import workbook
 
 import xlpivot
-from tests.helpers import workbook
 from xlpivot.errors import RefreshRefused
 from xlpivot.patch import (
     PivotParts,

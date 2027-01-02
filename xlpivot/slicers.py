@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import tempfile
 import uuid
 import zipfile
 from collections.abc import Sequence
@@ -406,11 +407,21 @@ def write_slicers(path: str, specs: list[dict[str, Any]]) -> None:
     for sheet_title, group in per_sheet.items():
         _write_sheet_slicers(parts, sheet_parts[sheet_title], group, len(new_caches))
 
-    tmp = path + ".slicers"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
-        for n in [*order, *[n for n in parts if n not in order]]:
-            out.writestr(n, parts[n])
-    os.replace(tmp, path)
+    replace_package(path, [*order, *[n for n in parts if n not in order]], parts)
+
+
+def replace_package(path: str, names: Sequence[str], parts: dict[str, bytes]) -> None:
+    """Write the parts to a private new file next to ``path``, then put it in place of ``path``."""
+    fd, tmp = tempfile.mkstemp(suffix=".xlsx", dir=os.path.dirname(os.path.abspath(path)))
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+            for n in names:
+                out.writestr(n, parts[n])
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 _AFTER_DRAWING = (

@@ -5,9 +5,9 @@ import xml.dom.minidom
 import zipfile
 
 import pytest
+from helpers import workbook
 
 import xlpivot
-from tests.helpers import workbook
 
 
 def parts(path):

@@ -458,3 +458,25 @@ def test_cached_values_skip_text_and_booleans(sales, tmp_path):
     write_cached_values(str(info.out), {"Dashboard": {"B5": True, "C5": "text"}})
     assert xlpivot.check(info.out).ok
     assert before is not None
+
+
+def test_many_unterminated_cell_prefixes_are_scanned_in_linear_time():
+    from xlpivot.dashboard import update_tiles
+
+    hostile = b"<!--" + b'<c r="A1" ' * 40000 + b"-->"
+    started = time.perf_counter()
+    assert update_tiles(hostile, []) == hostile
+    assert time.perf_counter() - started < 2
+
+
+def test_the_package_is_replaced_through_a_private_temporary_file(sales):
+    import os
+
+    info = build(sales.parent, spec())
+    folder = os.path.dirname(info.out)
+    before = set(os.listdir(folder))
+    from xlpivot.dashboard import write_cached_values
+
+    write_cached_values(str(info.out), {"Dashboard": {}})
+    assert set(os.listdir(folder)) == before
+    assert oct(os.stat(info.out).st_mode & 0o777) in ("0o600", "0o644", "0o664")
