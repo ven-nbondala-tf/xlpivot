@@ -3,6 +3,7 @@
 import csv
 import datetime
 import re
+import time
 import zipfile
 
 import openpyxl
@@ -245,3 +246,24 @@ def test_refresh_updates_the_kpi_tiles_and_leaves_the_charts_and_slicers_alone(s
     for name in parts:
         if "slicer" in name or name.startswith(("xl/charts/", "xl/drawings/")):
             assert parts[name] == after[name], name
+
+
+def test_the_tile_pattern_does_not_backtrack_on_many_escaped_quotes():
+    from xlpivot.dashboard import update_tiles
+
+    hostile = b'<c r="B2"><f>GETPIVOTDATA("' + b"&quot;" * 40000 + b"</f><v>1</v></c>"
+    started = time.perf_counter()
+    assert update_tiles(hostile, []) == hostile
+    assert time.perf_counter() - started < 1
+
+
+def test_check_reads_only_the_cells_a_sparse_sheet_holds(sales):
+    info = build(sales.parent, spec())
+    _tamper(
+        info.out,
+        b"</sheetData>",
+        b'<row r="1048576"><c r="XFD1048576"><v>1</v></c></row></sheetData>',
+    )
+    started = time.perf_counter()
+    assert xlpivot.check(info.out).ok
+    assert time.perf_counter() - started < 10

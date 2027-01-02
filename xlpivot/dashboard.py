@@ -829,7 +829,7 @@ def write_cached_values(path: str, sheet_cells: dict[str, dict[str, Any]]) -> No
 
 
 _TILE = re.compile(
-    rb'(<c r="[A-Z]+\d+"[^>]*>)(<f>GETPIVOTDATA\("((?:[^"]|&quot;)*)",\s*\'?((?:[^\'!]|\'\')+)\'?'
+    rb'(<c r="[A-Z]+\d+"[^>]*>)(<f>GETPIVOTDATA\("((?:[^"<]|"")*)",\s*\'?((?:[^\'!]|\'\')+)\'?'
     rb"!\$?([A-Z]+)\$?(\d+)\)</f>)<v>[^<]*</v>"
 )
 

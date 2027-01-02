@@ -189,51 +189,49 @@ def _check_formulas(
     for name in sorted(formula_sheets):
         if name not in formulas.sheetnames:
             continue
-        for row in formulas[name].iter_rows():
-            for cell in row:
-                found = _GETPIVOT.match(cell.value) if isinstance(cell.value, str) else None
-                if not found:
-                    continue
-                caption = found.group(1).replace('""', '"')
-                sheet = found.group(2).replace("''", "'")
-                anchor = f"{found.group(3)}{found.group(4)}"
-                where = f"{name}!{cell.coordinate}"
-                target = next(
-                    (p for p in reports if p.sheet == sheet and p.location.split(":")[0] == anchor),
-                    None,
+        # only the cells the file holds, so a sparse sheet costs no more than its size
+        for _position, cell in sorted(formulas[name]._cells.items()):
+            found = _GETPIVOT.match(cell.value) if isinstance(cell.value, str) else None
+            if not found:
+                continue
+            caption = found.group(1).replace('""', '"')
+            sheet = found.group(2).replace("''", "'")
+            anchor = f"{found.group(3)}{found.group(4)}"
+            where = f"{name}!{cell.coordinate}"
+            target = next(
+                (p for p in reports if p.sheet == sheet and p.location.split(":")[0] == anchor),
+                None,
+            )
+            if target is None:
+                problems.append(f"{where} reads a pivot at {sheet}!{anchor}, and there is none.")
+                continue
+            if target.status != "current":
+                continue  # the pivot is reported on its own
+            first, last = target.location.split(":")
+            c0, r0, c1, r1 = range_boundaries(f"{first}:{last}")
+            ws = values[sheet]
+            column = next(
+                (
+                    c
+                    for c in range(c0, c1 + 1)
+                    for r in range(r0, r0 + 2)
+                    if ws.cell(r, c).value == caption
+                ),
+                None,
+            )
+            if column is None:
+                problems.append(
+                    f"{where} asks the pivot {target.name!r} for {caption!r}, "
+                    "which it does not show."
                 )
-                if target is None:
-                    problems.append(
-                        f"{where} reads a pivot at {sheet}!{anchor}, and there is none."
-                    )
-                    continue
-                if target.status != "current":
-                    continue  # the pivot is reported on its own
-                first, last = target.location.split(":")
-                c0, r0, c1, r1 = range_boundaries(f"{first}:{last}")
-                ws = values[sheet]
-                column = next(
-                    (
-                        c
-                        for c in range(c0, c1 + 1)
-                        for r in range(r0, r0 + 2)
-                        if ws.cell(r, c).value == caption
-                    ),
-                    None,
+                continue
+            expected = ws.cell(r1, column).value
+            cached = values[name][cell.coordinate].value
+            if not _same(cached, expected):
+                problems.append(
+                    f"{where} holds {_show(cached)} but the pivot {target.name!r} "
+                    f"gives {_show(expected)} for {caption!r}."
                 )
-                if column is None:
-                    problems.append(
-                        f"{where} asks the pivot {target.name!r} for {caption!r}, "
-                        "which it does not show."
-                    )
-                    continue
-                expected = ws.cell(r1, column).value
-                cached = values[name][cell.coordinate].value
-                if not _same(cached, expected):
-                    problems.append(
-                        f"{where} holds {_show(cached)} but the pivot {target.name!r} "
-                        f"gives {_show(expected)} for {caption!r}."
-                    )
     return problems
 
 

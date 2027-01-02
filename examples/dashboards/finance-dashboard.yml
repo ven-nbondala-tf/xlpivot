@@ -1,0 +1,47 @@
+# Actual against budget from a general ledger extract, as a dashboard.
+# Build it with:  xlpivot build finance-dashboard.yml
+output: finance-dashboard.xlsx
+theme: slate
+sources:
+  gl:
+    path: gl.csv
+    parse_dates: [PostingMonth]
+dashboard:
+  title: Finance dashboard
+  subtitle: Actual against budget by entity, cost center and month
+  columns: 2
+  kpis:
+    - {label: Actual (all accounts), value: "Actual:sum:currency"}
+    - {label: Budget (all accounts), value: "Budget:sum:currency"}
+    - {label: Variance (all accounts), value: "Variance:sum:currency"}
+  slicers: [Entity, AccountGroup, Months (PostingMonth)]
+  charts:
+    - title: Actual and budget by entity
+      type: column
+      rows: Entity
+      values: ["Actual:sum:currency", "Budget:sum:currency"]
+      legend: bottom
+      y_format: '$#,##0'
+      x_title: Entity
+    - title: Actual and budget by month
+      type: line
+      rows: PostingMonth
+      group_dates: {PostingMonth: [months]}
+      values: ["Actual:sum:currency", "Budget:sum:currency"]
+      legend: bottom
+      markers: false
+    - title: Variance by cost center
+      type: bar
+      rows: CostCenter
+      values: "Variance:sum:currency"
+      data_labels: true
+      label_format: '$#,##0'
+      label_position: outside_end
+    - title: Spend by account group
+      type: pie
+      rows: AccountGroup
+      hide_items: {AccountGroup: [Revenue]}
+      values: "Actual:sum"
+      data_labels: true
+      label_content: [category, percent]
+      label_format: "0%"

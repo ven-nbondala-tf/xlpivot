@@ -1,0 +1,45 @@
+# Databricks cost by workspace, SKU and month, as a dashboard.
+# Build it with:  xlpivot build cost-dashboard.yml
+output: cost-dashboard.xlsx
+theme: ocean
+sources:
+  usage:
+    path: usage.csv
+    parse_dates: [Date]
+dashboard:
+  title: Databricks cost dashboard
+  subtitle: Spend and DBUs by workspace, SKU and month
+  columns: 2
+  kpis:
+    - {label: Total cost, value: "Cost:sum:currency"}
+    - {label: Total DBUs, value: "DBUs:sum:number"}
+    - {label: Average daily line, value: "Cost:average:currency"}
+  slicers: [Workspace, SKU]
+  charts:
+    - title: Cost by workspace
+      type: column
+      rows: Workspace
+      values: "Cost:sum:currency"
+      data_labels: true
+      label_format: '$#,##0'
+      y_title: Cost
+    - title: DBUs by SKU
+      type: bar
+      rows: SKU
+      values: "DBUs:sum"
+      sort_by_value: {SKU: descending}
+    - title: Cost by month
+      type: line
+      rows: Date
+      group_dates: {Date: [months]}
+      values: "Cost:sum:currency"
+      x_title: Month
+      y_format: '$#,##0'
+    - title: Share of cost by SKU
+      type: pie
+      rows: SKU
+      values: "Cost:sum"
+      data_labels: true
+      label_content: [category, percent]
+      label_format: "0%"
+      legend: right
